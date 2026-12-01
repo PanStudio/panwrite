@@ -1,5 +1,5 @@
 const fs = require('fs');
-const s2 = require('../citation/semantic-scholar.js');
+const s2 = require('../support/semantic-scholar.js');
 const ranker = require('../citation/rank.js');
 const bibIndex = require('./index.js');
 

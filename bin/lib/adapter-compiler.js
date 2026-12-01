@@ -76,8 +76,8 @@ const EFFECT_CAPABILITY_BINDINGS = Object.freeze({
 // every envelope carries. It is never a grant for an arbitrary external
 // toolchain, so a host binds it only when its shell tool name is verified.
 // PanCode's `network.search` is bound to the same executor because the only
-// scholarly search PanWrite declares is the bundled Semantic Scholar / Google
-// Scholar client; PanCode exposes `web_fetch` but no native web-search tool.
+// scholarly search PanWrite declares is `citation-search` through the PanCite
+// companion; PanCode exposes `web_fetch` but no native web-search tool.
 //
 // `workflow.drive` is a host driver that selects each next step from portable
 // project state and confines that step to its own action contract. Only the
@@ -1913,9 +1913,7 @@ const TOOL_COMMANDS = Object.freeze([
   { command: 'bib-index', tool: 'bibliography.index', usage: 'bib-index <bib-file> [--key=<citation-key>] [--query=<text>]' },
   { command: 'bib-format', tool: 'bibliography.format', usage: 'bib-format <bib-file> --key=<citation-key> [--style=<bibtex|al-folio>]' },
   { command: 'bib-impact', tool: 'bibliography.analyze-impact', usage: 'bib-impact <bib-file> [--timeout=<seconds>]' },
-  { command: 'citation-search', tool: 'citation.fetch', usage: 'citation-search --query=<text> [--backend=<legacy|pancite>] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=<seminal|recent|balanced>] [--year=<yyyy>] [--timeout=<seconds>]' },
-  { command: 'scholar-search', tool: 'citation.scholar-lookup', usage: 'scholar-search --query=<text> [--limit=<1-25>] [--timeout=<seconds>]' },
-  { command: 's2-search', tool: 'citation.semantic-scholar', usage: 's2-search --query=<text> [--limit=<1-25>] [--year=<yyyy>] [--timeout=<seconds>]' },
+  { command: 'citation-search', tool: 'citation.fetch', usage: 'citation-search --query=<text> [--backend=pancite] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=balanced] [--year=<yyyy>] [--timeout=<seconds>]' },
   { command: 'rank', tool: 'citation.rank', usage: 'rank <papers.json> [--intent=<seminal|recent|balanced>]' }
 ]);
 
@@ -2088,7 +2086,6 @@ async function main(rawArgv) {
   const allowedFlags = {
     'bib-index': ['key', 'query'], 'bib-format': ['key', 'style'],
     'bib-impact': ['timeout'], 'citation-search': ['query', 'backend', 'providers', 'limit', 'intent', 'year', 'timeout'],
-    'scholar-search': ['query', 'limit', 'timeout'], 's2-search': ['query', 'limit', 'year', 'timeout'],
     'rank': ['intent']
   };
   for (const key of flags.keys()) if (!allowedFlags[command].includes(key)) fail(\`unknown --\${key} for \${command}\`);
@@ -2126,24 +2123,10 @@ async function main(rawArgv) {
     const query = requireText(flags.get('query'), '--query');
     const year = yearOf(flags);
     const seconds = timeoutOf(flags);
-    const backend = flags.get('backend') || 'legacy';
-    if (!['legacy', 'pancite'].includes(backend)) fail('--backend must be legacy or pancite');
+    const backend = flags.get('backend') || 'pancite';
+    if (backend !== 'pancite') fail('--backend must be pancite; the legacy backend was removed');
     const providers = flags.has('providers') ? flags.get('providers').split(',').map((p) => p.trim()) : undefined;
-    if (providers && backend !== 'pancite') fail('--providers requires --backend=pancite');
     return emit(await withTimeout(load().search(query, { backend, providers, timeoutSeconds: seconds, limit: limitOf(flags), intent: intentOf(flags), ...(year ? { year } : {}) }), seconds, command));
-  }
-  if (command === 'scholar-search') {
-    if (positional.length > 0) fail(\`\${command} takes its query through --query: \${declared.usage}\`);
-    const query = requireText(flags.get('query'), '--query');
-    const seconds = timeoutOf(flags);
-    return emit(await withTimeout(load().search(query, { limit: limitOf(flags) }), seconds, command));
-  }
-  if (command === 's2-search') {
-    if (positional.length > 0) fail(\`\${command} takes its query through --query: \${declared.usage}\`);
-    const query = requireText(flags.get('query'), '--query');
-    const year = yearOf(flags);
-    const seconds = timeoutOf(flags);
-    return emit(await withTimeout(load().search(query, { limit: limitOf(flags), ...(year ? { year } : {}) }), seconds, command));
   }
   if (command === 'rank') {
     const papers = JSON.parse(readTextFile(positional[0]));
@@ -2165,10 +2148,13 @@ if (require.main === module) {
 function addToolBundle(plan) {
   const registry = readJson(path.join(PROTOCOL_ROOT, 'tools.json'));
   const byLegacyName = new Map(registry.tools.map((tool) => [tool.legacyName, toolOutputPath(tool)]));
-  // One private companion dependency, owned and hashed with every envelope.
-  // It is not a logical tool and receives no independent execution grant.
-  byLegacyName.set('pancite-client', 'tools/support/pancite-client.js');
-  addFile(plan, 'tools/support/pancite-client.js', fs.readFileSync(path.join(ROOT, 'bin', 'lib', 'pancite-client.js'), 'utf8'));
+  // Private dependencies, owned and hashed with every envelope: the PanCite
+  // companion client, and the Semantic Scholar client bib-impact reads counts
+  // through. Neither is a logical tool or receives an execution grant.
+  for (const support of ['pancite-client', 'semantic-scholar']) {
+    byLegacyName.set(support, `tools/support/${support}.js`);
+    addFile(plan, `tools/support/${support}.js`, fs.readFileSync(path.join(ROOT, 'bin', 'lib', `${support}.js`), 'utf8'));
+  }
   const byToolId = new Map(registry.tools.map((tool) => [tool.id, toolOutputPath(tool)]));
   const effectsByToolId = new Map(registry.tools.map((tool) => [tool.id, [...tool.effects]]));
   for (const entry of TOOL_COMMANDS) {

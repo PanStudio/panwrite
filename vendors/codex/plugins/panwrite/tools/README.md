@@ -9,8 +9,6 @@ Only implementations declared by `tools.json`, the dispatcher, and its private P
 - `panwrite://tools/bibliography/index` → `tools/bibliography/index.js` (legacy module `bib-index.js`)
 - `panwrite://tools/citation/fetch` → `tools/citation/fetch.js` (legacy module `citation-fetcher.js`)
 - `panwrite://tools/citation/rank` → `tools/citation/rank.js` (legacy module `citation-ranker.js`)
-- `panwrite://tools/citation/scholar-lookup` → `tools/citation/scholar-lookup.js` (legacy module `scholar-lookup.js`)
-- `panwrite://tools/citation/semantic-scholar` → `tools/citation/semantic-scholar.js` (legacy module `semantic-scholar.js`)
 - Private dependency: `tools/support/pancite-client.js`; reached only through `citation.fetch`, never executed directly.
 
 ## Executing a bundled tool
@@ -26,9 +24,7 @@ Run it with no argument, or with `list`, to print the declared command set as JS
 - `bib-index <bib-file> [--key=<citation-key>] [--query=<text>]` → `bibliography.index` (filesystem.read)
 - `bib-format <bib-file> --key=<citation-key> [--style=<bibtex|al-folio>]` → `bibliography.format` (filesystem.read)
 - `bib-impact <bib-file> [--timeout=<seconds>]` → `bibliography.analyze-impact` (filesystem.read, network.search)
-- `citation-search --query=<text> [--backend=<legacy|pancite>] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=<seminal|recent|balanced>] [--year=<yyyy>] [--timeout=<seconds>]` → `citation.fetch` (network.search)
-- `scholar-search --query=<text> [--limit=<1-25>] [--timeout=<seconds>]` → `citation.scholar-lookup` (network.search)
-- `s2-search --query=<text> [--limit=<1-25>] [--year=<yyyy>] [--timeout=<seconds>]` → `citation.semantic-scholar` (network.fetch, network.search)
+- `citation-search --query=<text> [--backend=pancite] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=balanced] [--year=<yyyy>] [--timeout=<seconds>]` → `citation.fetch` (network.search)
 - `rank <papers.json> [--intent=<seminal|recent|balanced>]` → `citation.rank` (no declared effects)
 
 For declared scholarly discovery, `citation-search --backend=pancite --query="<topic>"` uses the separately installed `pancite-panwrite` companion and its real MCP stdio server. Defaults are Crossref, DataCite and Europe PMC. Select providers explicitly with `--providers`. The `research-gap` yolo route may use only free no-key public indexes (`crossref`, `datacite`, `europe_pmc`, `arxiv`) without another per-query gate; other routes require action approval naming providers and query scope. PanCite supports only balanced provider ordering, so omit `--intent` or use `--intent=balanced`. Results remain candidates: retain `pancite.sources`, field attribution, metrics, warnings and `metadata.errors`; do not infer verification or combine citation counts. The result limit is a displayed total; `metadata.total` counts the fetched deduplicated page, not the full corpus. Unavailable enrichment fails explicitly without falling back to another vendor. `PANWRITE_PANCITE_COMMAND` may name an absolute installed companion executable; it is operator configuration, never source content. No package is installed, server registered, or user profile changed by a tool call. Offline mode refuses this backend before process launch. Host capability blockers still apply.

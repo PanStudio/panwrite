@@ -130,7 +130,7 @@ Compiler output must be deterministic across machines and isolated homes. Adapte
 - target-native command syntax and invocation-argument forwarding;
 - contained resource references with no unresolved include;
 - exact, fail-closed generated inventories and stale-file cleanup;
-- only the seven tools declared by `protocol/tools.json`;
+- only the tools declared by `protocol/tools.json`;
 - marketplace/plugin manifests that native validators accept;
 - no incidental network, VCS, package-publish, or profile mutation behavior.
 

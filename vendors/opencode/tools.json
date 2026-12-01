@@ -3,28 +3,37 @@
   "tools": [
     {
       "deterministic": false,
-      "effects": ["filesystem.read", "network.search"],
+      "effects": [
+        "filesystem.read",
+        "network.search"
+      ],
       "id": "bibliography.analyze-impact",
       "implementation": "panwrite://tools/bibliography/analyze-impact",
       "legacyName": "analyze-impact"
     },
     {
       "deterministic": false,
-      "effects": ["filesystem.read"],
+      "effects": [
+        "filesystem.read"
+      ],
       "id": "bibliography.format",
       "implementation": "panwrite://tools/bibliography/format",
       "legacyName": "bib-format"
     },
     {
       "deterministic": true,
-      "effects": ["filesystem.read"],
+      "effects": [
+        "filesystem.read"
+      ],
       "id": "bibliography.index",
       "implementation": "panwrite://tools/bibliography/index",
       "legacyName": "bib-index"
     },
     {
       "deterministic": false,
-      "effects": ["network.search"],
+      "effects": [
+        "network.search"
+      ],
       "id": "citation.fetch",
       "implementation": "panwrite://tools/citation/fetch",
       "legacyName": "citation-fetcher"
@@ -35,20 +44,6 @@
       "id": "citation.rank",
       "implementation": "panwrite://tools/citation/rank",
       "legacyName": "citation-ranker"
-    },
-    {
-      "deterministic": false,
-      "effects": ["network.search"],
-      "id": "citation.scholar-lookup",
-      "implementation": "panwrite://tools/citation/scholar-lookup",
-      "legacyName": "scholar-lookup"
-    },
-    {
-      "deterministic": false,
-      "effects": ["network.fetch", "network.search"],
-      "id": "citation.semantic-scholar",
-      "implementation": "panwrite://tools/citation/semantic-scholar",
-      "legacyName": "semantic-scholar"
     }
   ]
 }

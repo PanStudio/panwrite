@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "claude",
-  "sourceHash": "85fae0c5e6c56a068886c2bbfe4e8a5fbd4f7215bf61957b6cb0d8cc0d9c3612",
+  "sourceHash": "fdf3135d7f6f9caaafeae2d7eea0a588766d85320787af89a691ef286b88c3d4",
   "files": [
     {
       "path": ".claude-plugin/marketplace.json",
@@ -18,7 +18,7 @@
     },
     {
       "path": "actions/advance.json",
-      "sha256": "636e6defe3a4567523548a1895b818eb66bce1945f5fd5edacadfbfb7817ca6b"
+      "sha256": "f239e5cb3a3c152b7880068e9b3cca466bc0a7c5e7f7eb67aa1975ceb7f1f3ce"
     },
     {
       "path": "actions/analyze-bib.json",
@@ -130,7 +130,7 @@
     },
     {
       "path": "actions/research-gap.json",
-      "sha256": "84c7c666634144eacda3fe04709eb60cc5ba1af9d2ba1ed8dc1bf7b73de5edc9"
+      "sha256": "3d5525b7410103fe8877eba4c8b7ea07a3a8e4e132b6825f5e32099e0ab02872"
     },
     {
       "path": "actions/resume-writing.json",
@@ -686,7 +686,7 @@
     },
     {
       "path": "repository/CONTRIBUTING.md",
-      "sha256": "2d6685ef3cc120331a8bb29d7d7c09d508d41626b14d07f20cda992f962dc258"
+      "sha256": "183af48ef673fe236b7041e061965a1ebfe69ca2191222d959532eabf2143a78"
     },
     {
       "path": "roles/argument-verifier.md",
@@ -870,11 +870,11 @@
     },
     {
       "path": "tools.json",
-      "sha256": "878e35c26eb2a28c2aafdf1db6e0956f6d94e98ce6a9dd5e71958fbcedbcd743"
+      "sha256": "6defcfd0f6c57387d198c55f823ea82b0dea740af394723b78f82ceaca8924af"
     },
     {
       "path": "tools/bibliography/analyze-impact.js",
-      "sha256": "be341b28eabe26bf0a4867ee083abbfaaba7869e41e84af526ff9203f4c85d6f"
+      "sha256": "0cdd188a20a7f8685709b66bdc9ba64de8cb4a070dfcaaeec1d1634da09454c6"
     },
     {
       "path": "tools/bibliography/format.js",
@@ -886,19 +886,11 @@
     },
     {
       "path": "tools/citation/fetch.js",
-      "sha256": "d5961064cace2e694d39f36386ac128c0daa4f2726a5dd9b28aa03d9a1c4520e"
+      "sha256": "13bfec64a720eee8292d4b2fae921256f1ddb817f5f408fbbc9ff031a296a9dd"
     },
     {
       "path": "tools/citation/rank.js",
       "sha256": "e47e19d0505d218f367b830a17f106c34564bfe73109d00609051b998b8ca99a"
-    },
-    {
-      "path": "tools/citation/scholar-lookup.js",
-      "sha256": "fb1a32567620780257f25df44bc8ce5a737dd760178a7a450320b686503426a5"
-    },
-    {
-      "path": "tools/citation/semantic-scholar.js",
-      "sha256": "52248d654fd946f5021511ab738a1c408bd50a6975a18f3736fd1bd6d4baa9dc"
     },
     {
       "path": "tools/package.json",
@@ -906,15 +898,19 @@
     },
     {
       "path": "tools/panwrite-tool.js",
-      "sha256": "d225a3bb26c7f1f21b3f0ac15bc2d4572a0a511851c10ea4d1433bb14e1d90d9"
+      "sha256": "4677176d29470938d0e39bcff4cc752e640dd9540c841dae0bd7a16b81abfab2"
     },
     {
       "path": "tools/README.md",
-      "sha256": "2bf3860421af3002ecedea8cce3cc459c4bbf43a35fa7b9e3865662911944539"
+      "sha256": "b9d8d749509375f80980f48423b80ce2052c1794265cb1c109d26fa29b2fcd3b"
     },
     {
       "path": "tools/support/pancite-client.js",
       "sha256": "acff935e2031351123165143f704b5fcd7bca5e50c7138477892265b6cc78600"
+    },
+    {
+      "path": "tools/support/semantic-scholar.js",
+      "sha256": "52248d654fd946f5021511ab738a1c408bd50a6975a18f3736fd1bd6d4baa9dc"
     },
     {
       "path": "workflows/add-todo.md",

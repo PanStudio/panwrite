@@ -724,7 +724,8 @@ record('every envelope exposes only declared tools plus the bounded dispatcher',
   const expected = [
     ...toolsRegistry.map((tool) => `tools/${tool.implementation.slice('panwrite://tools/'.length)}.js`),
     'tools/panwrite-tool.js',
-    'tools/support/pancite-client.js'
+    'tools/support/pancite-client.js',
+    'tools/support/semantic-scholar.js'
   ].sort((left, right) => left.localeCompare(right));
   for (const target of [...Object.keys(EXPECTED_ROOTS), 'pancode']) {
     const plan = plansById.get(target);

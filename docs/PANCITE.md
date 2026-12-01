@@ -3,7 +3,8 @@
 PanCite supplies source-backed scholarly discovery to PanWrite. PanWrite owns the writing
 workflow, approval gates and durable project state; PanCite owns provider queries,
 metadata normalization, provenance and deterministic citation export. The integration
-has shipped since `wtf-p@0.7.0` as an optional backend. PanCite itself is a separate Python
+shipped in `wtf-p@0.7.0` as an optional backend and is now PanWrite's only scholarly
+search: `citation-search` has no other backend. PanCite itself is a separate Python
 package that PanWrite never installs, registers or updates.
 
 ## Install the companion
@@ -88,14 +89,14 @@ requires them is unsupported by this backend.
 It ignores `.env` files, unrelated tokens and `PANCITE_DEFAULT_PROVIDERS`.
 Set optional credentials in the launching process environment. Supplying a key
 never selects a paid provider. No automatic install, vendor fallback, bibliography
-write or client configuration change occurs. Remove the flag to use the existing
-legacy backend; `--offline` refuses both network backends.
+write or client configuration change occurs. `--offline` refuses the backend before
+process launch.
 
 ## Result contract
 
 The companion uses `pancite.panwrite/v1` over one JSON stdin/stdout exchange, then calls
-the official MCP `search-papers` tool through stdio. The seven canonical logical
-tools and declared `network.search` effect stay intact. Other PanCite tools can be
+the official MCP `search-papers` tool through stdio. The `citation.fetch` logical
+tool and its declared `network.search` effect stay intact. Other PanCite tools can be
 configured separately in a host's MCP client; this search backend does not call
 identifier-resolution tools under a search-only permission.
 
@@ -139,7 +140,8 @@ MCP stdio transport and fixture provider responses. It does not contact vendors
 or modify a client profile. Companion process tests exercise Linux only; Windows
 and macOS are not qualified.
 
-To stop using the integration, omit `--backend=pancite` and remove
+Without the companion, `citation-search` fails with a PanCite-unavailable error and
+no search runs. To stop using it, remove
 `PANWRITE_PANCITE_COMMAND` from the launching environment. There is no background
 service or MCP registration to remove. The independently installed companion may
 be removed with its Python environment.

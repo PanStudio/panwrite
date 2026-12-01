@@ -132,7 +132,7 @@ try {
   });
 
   test('<command> --help prints that command and exits 0', () => {
-    for (const command of ['bib-index', 'bib-impact', 's2-search']) {
+    for (const command of ['bib-index', 'bib-impact', 'citation-search']) {
       for (const flag of ['--help', '-h']) {
         const result = run([command, flag]);
         assert.strictEqual(result.status, 0, result.stderr);
@@ -150,7 +150,8 @@ try {
       assert.match(errorOf(run(['citation-search', '--query=topic', flag])), /must be an integer/);
     }
     assert.match(errorOf(run(['citation-search', '--query=topic', '--backend=unknown'])), /--backend/);
-    assert.match(errorOf(run(['citation-search', '--query=topic', '--providers=crossref'])), /requires/);
+    assert.match(errorOf(run(['citation-search', '--query=topic', '--backend=legacy'])), /legacy backend was removed/);
+    for (const removed of ['s2-search', 'scholar-search']) assert.match(errorOf(run([removed, '--query=topic'])), /unknown command/);
     assert.match(errorOf(run(['citation-search', '--query=topic', '--provider=crossref'])), /unknown --provider/);
     assert.match(errorOf(run(['citation-search', '--query=topic', '--backend=pancite', '--intent=seminal'])), /provider ordering/);
   });
@@ -202,7 +203,7 @@ try {
   });
 
   test('search commands take their query only through --query', () => {
-    for (const command of ['citation-search', 'scholar-search', 's2-search']) {
+    for (const command of ['citation-search']) {
       assert.match(errorOf(run([command, 'positional query'])), /takes its query through --query/, command);
     }
   });

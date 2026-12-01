@@ -23,7 +23,7 @@ async function main() {
   }
   assert.throws(() => client.requestFor('x'.repeat(513), {}));
   await assert.rejects(fetcher.search('topic', { backend: 'unknown' }), /Unknown/);
-  await assert.rejects(fetcher.search('topic', { providers: ['crossref'] }), /requires/);
+  await assert.rejects(fetcher.search('topic', { backend: 'legacy' }), /removed/);
   assert.strictEqual(client.validateResponse(JSON.stringify(envelope), 1).results[0].verification, 'candidate');
   assert.throws(() => client.validateResponse('{broken', 1), /malformed/);
   assert.throws(() => client.validateResponse(JSON.stringify({ ...envelope, schema_version: 'future/v2' }), 1), /incompatible/);

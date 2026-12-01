@@ -23,11 +23,12 @@ coding-agent hosts. Version `1.0.0` is the current stable release and is
 what npm `latest` resolves to. WTF-P releases up to 0.9.1 stay on npm under
 the old `wtf-p` package name.
 
-**Optional PanCite research backend (since 0.7.0):** `citation-search --backend=pancite`
+**Literature search runs through PanCite:** `citation-search --backend=pancite`
 queries Crossref, DataCite and Europe PMC by default, plus explicitly selected academic
 APIs, through the [PanCite](docs/PANCITE.md) MCP server. Results keep their source
 evidence and stay candidates. PanCite is a separate Python package
-(`pip install pancite==0.3.0`) that PanWrite never installs for you. Research
+(`pip install pancite==0.3.0`) that PanWrite never installs for you; without it the
+research actions run no search. Research
 actions reach it on PanCode and Claude Code; the other hosts keep their existing
 capability blockers.
 

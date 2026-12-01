@@ -33,7 +33,7 @@ Each envelope contains `.panwrite-generated.json`, which authenticates every com
 npm run build:adapters       # Regenerate all ten plugin/marketplace envelopes
 npm run check:adapters       # Read-only reproducibility check
 npm run test:protocol        # Canonical contracts, skills, roles, schemas, compiler
-npm run test:tools           # Seven bounded bibliography/citation implementations
+npm run test:tools           # Bounded bibliography tools and the PanCite client
 npm run test:installer       # Paths, receipts, races, native registration, lifecycle
 npm run test:compatibility   # Package structure, content lint, dry-run wiring, feature checks
 npm run test:integration     # Isolated end-to-end installer scenarios

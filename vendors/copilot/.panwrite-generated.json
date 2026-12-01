@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "copilot-marketplace",
-  "sourceHash": "036151d1a16eb4406f7c478c94eadd34d2a9d6b98815e8b4a50ab96bef100190",
+  "sourceHash": "c727a74f8a8c6bbfb00377887648748bcde47dc3fb9c3310a9298c572175240c",
   "files": [
     {
       "path": "marketplace.json",
@@ -62,7 +62,7 @@
     },
     {
       "path": "project/.github/panwrite/actions/advance.json",
-      "sha256": "636e6defe3a4567523548a1895b818eb66bce1945f5fd5edacadfbfb7817ca6b"
+      "sha256": "f239e5cb3a3c152b7880068e9b3cca466bc0a7c5e7f7eb67aa1975ceb7f1f3ce"
     },
     {
       "path": "project/.github/panwrite/actions/analyze-bib.json",
@@ -174,7 +174,7 @@
     },
     {
       "path": "project/.github/panwrite/actions/research-gap.json",
-      "sha256": "84c7c666634144eacda3fe04709eb60cc5ba1af9d2ba1ed8dc1bf7b73de5edc9"
+      "sha256": "3d5525b7410103fe8877eba4c8b7ea07a3a8e4e132b6825f5e32099e0ab02872"
     },
     {
       "path": "project/.github/panwrite/actions/resume-writing.json",
@@ -498,7 +498,7 @@
     },
     {
       "path": "project/.github/panwrite/tools.json",
-      "sha256": "878e35c26eb2a28c2aafdf1db6e0956f6d94e98ce6a9dd5e71958fbcedbcd743"
+      "sha256": "6defcfd0f6c57387d198c55f823ea82b0dea740af394723b78f82ceaca8924af"
     },
     {
       "path": "project/.github/panwrite/workflows/add-todo.md",
