@@ -230,10 +230,7 @@ function copyCompilerFixture(destination) {
   const copies = [
     ['bin/lib', 'bin/lib'],
     ['protocol', 'protocol'],
-    ['hosts/pancode', 'hosts/pancode'],
-    ['evaluation/lib/json-schema.js', 'evaluation/lib/json-schema.js'],
-    ['evaluation/lib/claim-coverage.js', 'evaluation/lib/claim-coverage.js'],
-    ['evaluation/lib/desk-trust.js', 'evaluation/lib/desk-trust.js']
+    ['hosts/pancode', 'hosts/pancode']
   ];
   for (const [source, target] of copies) {
     fs.cpSync(path.join(ROOT, source), path.join(destination, target), { recursive: true });
@@ -1270,7 +1267,7 @@ record('standard plugin graph resolves and retains portable host boundaries', ()
   assert.strictEqual(manifest.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
   assert.strictEqual(manifest.name, 'panwrite');
   assert.strictEqual(manifest.version, PACKAGE_VERSION);
-  const { SchemaRegistry, validateInstance } = require('../evaluation/lib/json-schema');
+  const { SchemaRegistry, validateInstance } = require('../hosts/pancode/lib/json-schema');
   const schemaFile = path.join(ROOT, 'test/fixtures/agent-plugin-1.0.0.schema.json');
   const registry = new SchemaRegistry([schemaFile]);
   assert.deepStrictEqual(validateInstance(manifest, registry.get(schemaFile), schemaFile, registry), []);

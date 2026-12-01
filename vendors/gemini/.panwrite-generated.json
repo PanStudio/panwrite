@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "gemini",
-  "sourceHash": "cbf8291c585bcf5afeba8690862bdb27ff8f4b7be44265e14e474d7dd9d47516",
+  "sourceHash": "ac78fd97cbaae3631a0fd5319a90566d58b080499b5c4ca1875fa5d313610ee1",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -474,7 +474,7 @@
     },
     {
       "path": "repository/CONTRIBUTING.md",
-      "sha256": "99d04a87731d982fcaff651ea6246e95e604e4a0ceec38cfbb9d8d6afb9deede"
+      "sha256": "7113ad4bb2a085eea1abcbac545f410ce5faa7b44b63f5865da41c902f2f3c64"
     },
     {
       "path": "roles/argument-verifier.md",

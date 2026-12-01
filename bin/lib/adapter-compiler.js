@@ -1812,9 +1812,9 @@ function addPanCodeRuntime(plan, model, availabilityById) {
   // `pancode extensions test pancode/extension` runs the package tests from here.
   addFile(plan, 'runtime/extension.test.ts', `${generatedScriptBanner('hosts/pancode', 'runtime/extension.test.ts')}\n${source('runtime/extension.test.ts')}`);
   addFile(plan, 'runtime/package.json', source('runtime/package.json'));
-  addFile(plan, 'runtime/json-schema.cjs', `${generatedScriptBanner('evaluation', 'lib/json-schema.js')}\n${fs.readFileSync(path.join(ROOT, 'evaluation', 'lib', 'json-schema.js'), 'utf8')}`);
-  addFile(plan, 'runtime/claim-coverage.cjs', `${generatedScriptBanner('evaluation', 'lib/claim-coverage.js')}\n${fs.readFileSync(path.join(ROOT, 'evaluation', 'lib', 'claim-coverage.js'), 'utf8')}`);
-  addFile(plan, 'runtime/desk-trust.cjs', `${generatedScriptBanner('evaluation', 'lib/desk-trust.js')}\n${fs.readFileSync(path.join(ROOT, 'evaluation', 'lib', 'desk-trust.js'), 'utf8')}`);
+  addFile(plan, 'runtime/json-schema.cjs', `${generatedScriptBanner('hosts/pancode', 'lib/json-schema.js')}\n${source('lib/json-schema.js')}`);
+  addFile(plan, 'runtime/claim-coverage.cjs', `${generatedScriptBanner('hosts/pancode', 'lib/claim-coverage.js')}\n${source('lib/claim-coverage.js')}`);
+  addFile(plan, 'runtime/desk-trust.cjs', `${generatedScriptBanner('hosts/pancode', 'lib/desk-trust.js')}\n${source('lib/desk-trust.js')}`);
   addFile(plan, 'runtime/write-guard.json', pancodeWriteGuard(model, availabilityById));
   addFile(plan, 'runtime/help.json', pancodeHelpData(model));
   addFile(plan, 'skins/panwrite.json', source('skins/panwrite.json'));

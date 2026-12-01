@@ -9,8 +9,9 @@ emits a standalone extension into `pancode/extension/`:
 | `runtime/extension.ts`, `runtime/extension.test.ts`, `runtime/package.json` | `runtime/` |
 | `skins/panwrite.json` | `skins/panwrite.json` |
 | generated from the action contracts | `runtime/write-guard.json` |
-| `evaluation/lib/json-schema.js` | `runtime/json-schema.cjs` |
-| `evaluation/lib/claim-coverage.js` | `runtime/claim-coverage.cjs` |
+| `lib/json-schema.js` | `runtime/json-schema.cjs` |
+| `lib/claim-coverage.js` | `runtime/claim-coverage.cjs` |
+| `lib/desk-trust.js` | `runtime/desk-trust.cjs` |
 | `protocol/project/schemas/`, `protocol/project/templates/`, `protocol/actions/` | `project/schemas/`, `project/templates/`, `actions/` |
 | generated PanCode action availability | `compatibility/action-availability.json` |
 
@@ -30,8 +31,7 @@ interview, as a sealed `project://interactions/` record bound to the checkpoint
 and artifact the author saw; the seal key lives in PanCode's extension store under
 PanCode's state directory, never in the project. A resolution without a matching
 seal is unattested and keeps its gate closed until the author confirms it. The
-trust rule is `evaluation/lib/desk-trust.js`, which the campaign collector
-shares. A seal is tamper evidence against workers, hand edits and other
+trust rule is `lib/desk-trust.js`. A seal is tamper evidence against workers, hand edits and other
 machines, not against the main agent: its shell runs unsandboxed as the
 operator's user and can read the key, as can any process the operator lets
 read PanCode's state directory.

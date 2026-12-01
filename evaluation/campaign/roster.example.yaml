@@ -1,0 +1,7 @@
+# Copy and edit: each entry names one of your PanCode connections and a model it serves.
+roster:
+  - connection: openai-codex
+    model: gpt-6-luna
+    thinking: high
+  - connection: anthropic
+    model: claude-sonnet-5

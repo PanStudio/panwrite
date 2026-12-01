@@ -6,7 +6,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const { analyzeCoverage, citationKeys, indexRecords, unsupportedRequired, STRUCTURAL_SCOPE } = require('../evaluation/lib/claim-coverage');
+const { analyzeCoverage, citationKeys, indexRecords, unsupportedRequired, STRUCTURAL_SCOPE } = require('../hosts/pancode/lib/claim-coverage');
 
 const templates = path.join(__dirname, '..', 'protocol', 'project', 'templates');
 const read = (name) => JSON.parse(fs.readFileSync(path.join(templates, `${name}.json`), 'utf8'));

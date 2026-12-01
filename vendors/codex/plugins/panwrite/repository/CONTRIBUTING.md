@@ -134,7 +134,7 @@ Compiler output must be deterministic across machines and isolated homes. Adapte
 - marketplace/plugin manifests that native validators accept;
 - no incidental network, VCS, package-publish, or profile mutation behavior.
 
-Update `test/adapter-compiler.test.js` for a new invariant. Never loosen a test merely to accept nondeterminism or a broader permission projection. Any change to a generated envelope also requires resealing the routing-matrix evidence; see the reseal procedure in `docs/BUILD_AND_RELEASE.md`.
+Update `test/adapter-compiler.test.js` for a new invariant. Never loosen a test merely to accept nondeterminism or a broader permission projection.
 
 ## Installer and uninstaller safety
 

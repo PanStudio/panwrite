@@ -119,7 +119,7 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 - [x] Canonicalize both Clio fleets, ship them as playbooks, and validate their write boundaries on the pinned Clio 0.6.2 build (first validated with Clio 0.3.8)
 - [x] Retain exact `dynamo/qwen3.8-27b` blocked lifecycle and mixed fleet readings without promoting them to a baseline
 - [x] Exercise a monitored one-section NSF 25-531 write/review/pause path and a corrected fresh-process resume/progress path with 25/25 schema-valid records
-- [ ] Complete the paid skill-routing matrix and the model-backed Clio 0.6.2 reference campaign, which is prepared and awaits resources and the author brief
+- [ ] Run `pancode campaign run` over `evaluation/campaign/` across a model roster
 - [ ] Establish observed cross-version academic-output baselines
 - [x] Publish `0.6.0-rc.1` under the npm `next` tag
 - [x] Publish `0.6.0-rc.2` under the npm `next` tag

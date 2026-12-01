@@ -476,7 +476,7 @@ function planningRecords(workspace: string, relative = ".planning"): string[] {
 
 // --- seals -------------------------------------------------------------------
 
-/** The desk's seal over an interaction record (evaluation/lib/desk-trust.js, shared with the campaign collector). */
+/** The desk's seal over an interaction record (hosts/pancode/lib/desk-trust.js). */
 function sealed(record: Json, key: Buffer): Json {
 	return deskTrust.seal(record, key);
 }

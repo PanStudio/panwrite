@@ -34,7 +34,6 @@ npm run build:adapters       # Regenerate all ten plugin/marketplace envelopes
 npm run check:adapters       # Read-only reproducibility check
 npm run test:protocol        # Canonical contracts, skills, roles, schemas, compiler
 npm run test:tools           # Seven bounded bibliography/citation implementations
-npm run test:evaluation      # Routing, semantic-baseline, and lifecycle contracts
 npm run test:installer       # Paths, receipts, races, native registration, lifecycle
 npm run test:compatibility   # Package structure, content lint, dry-run wiring, feature checks
 npm run test:integration     # Isolated end-to-end installer scenarios
@@ -54,22 +53,6 @@ The test suite must never use a developer's live agent configuration. Tests set 
 CI runs `npm test`, whose first step is the read-only adapter check. A contributor cannot make a canonical change while silently leaving tracked host projections stale.
 
 `CONTRIBUTING.md` is also a generator source: it is projected as `repository/CONTRIBUTING.md` into every envelope except `pancode/extension` and the root Codex and Copilot marketplaces, so editing it changes seven inventories.
-
-## Resealing the routing matrix
-
-`evaluation/v1/routing/manifest.json` binds nine of the ten generated inventories by SHA-256 (every one except the desk extension's `pancode/extension`) and names the commit (`panwrite_commit`) whose envelopes it seals; `evaluation/v1/baselines/hpc-checkpointing.json` and `test/evaluation-routing-runner.test.js` pin the same identity. Any commit that changes a bound envelope, including a version bump, therefore has to be followed by a reseal commit or `npm run test:evaluation` fails with an inventory drift error.
-
-1. Commit the source change together with its regenerated envelopes.
-2. Run the reseal helper against that commit. It rewrites `panwrite_commit`, each envelope's `manifest_sha256` (the digest of the committed `.panwrite-generated.json`) and `source_sha256` (that inventory's `sourceHash`), the baseline's canonical source pair, and the runner test pins, then loads the suite once to confirm the seal verifies:
-
-   ```bash
-   node scripts/reseal-evaluation.js HEAD
-   node test/evaluation-routing-runner.test.js
-   ```
-
-3. Commit the three files as `test(evaluation): reseal the routing matrix on <what changed>`, naming the envelope commit in the body.
-
-Fixture, corpus, and case seals are never touched by this procedure. Running the helper again against the sealed commit is a no-op.
 
 ## Package preflight
 
@@ -105,13 +88,10 @@ npm run build:adapters
 git diff --check
 git add package.json CHANGELOG.md vendors
 git commit -m "chore(release): prepare ${panwrite_release_version}"
-node scripts/reseal-evaluation.js HEAD
-git add evaluation/v1/routing/manifest.json evaluation/v1/baselines/hpc-checkpointing.json test/evaluation-routing-runner.test.js
-git commit -m "test(evaluation): reseal the routing matrix on ${panwrite_release_version}"
 npm run test:all
 ```
 
-The version string is embedded in every envelope manifest, so the bump always changes all ten inventories and always needs the reseal. If a lockfile exists, include it in the version-preparation commit. Never use a broad add command without inspecting the worktree; generated adapters can coexist with operator-owned local files. A version whose changelog entry was never tagged or published may be folded into the next entry rather than kept as a phantom release.
+The version string is embedded in every envelope manifest, so the bump always changes all ten inventories. If a lockfile exists, include it in the version-preparation commit. Never use a broad add command without inspecting the worktree; generated adapters can coexist with operator-owned local files. A version whose changelog entry was never tagged or published may be folded into the next entry rather than kept as a phantom release.
 
 ## Tagging and publication
 
@@ -179,7 +159,7 @@ TMPDIR=<disposable-tmp> PANWRITE_PANCODE_ENTRY=/path/to/node_modules/pancode/bin
 
 Evidence requirements and boundaries:
 - **Explicit entry and disposable isolation**: The test requires `PANWRITE_PANCODE_ENTRY` pointing to an absolute built CLI file and isolates all profiles, data, state, cache, and scratch directories under disposable roots. It forwards no credentials and makes no model call.
-- **Pinned reference build**: Qualify against the build `evaluation/v2/campaigns/pancode-0.9.0-reference.json` pins, not an operator's working checkout. Follow the `pancode.build.procedure` recorded there: check out the pinned commit, install with `corepack pnpm install --frozen-lockfile`, run `corepack pnpm run build` and `corepack pnpm pack`, then `npm install <tarball>` into a clean prefix. Confirm with `node evaluation/tools/run-pancode-campaign.js plan --pancode-entry <prefix>/node_modules/pancode/bin/pancode.cjs` that `pancode.mismatches` is empty. A rebuild whose digests differ is a new binary identity; record it and requalify rather than editing the pin.
+- **Released build**: Qualify against a released PanCode, installed into a clean prefix with `npm install pancode@<version>`, not an operator's working checkout, and record its version.
 - **Same build for the desk**: Run the desk package tests through the same build, `TMPDIR=<disposable-tmp> node <prefix>/node_modules/pancode/bin/pancode.cjs extensions test pancode/extension`, and record the pass count.
 - **Historical snapshot**: Earlier native verification of the previous host rested on an interim frozen Clio 0.4.7 snapshot (entry SHA-256 `97c11656520161dcec48600786ecc128f1ae2cde660e7fb99a6d9f347e3a9f39`, dist digest `13b913e506a34e0532119c2cb27b8d7d38dd52431ca8d3e2ba0805f7313003dc`, source HEAD `b7d9e591` plus uncommitted changes). It is retained with that meaning and does not qualify the current packages.
 
@@ -196,14 +176,12 @@ not merely a valid JSON manifest. PanCode compatibility is declared by
 ## CI and release checklist
 
 - [ ] `npm run check:adapters` reports current output
-- [ ] the routing matrix is resealed on the last envelope-changing commit
 - [ ] `npm run test:all` passes
 - [ ] native validators and isolated discovery pass for every advertised target
 - [ ] the real-agent fixture passes the exact scope claimed; partial and failed phases are documented without promotion to a full-lifecycle result
-- [ ] applicable routing/lifecycle evidence passes its sealed matrix or records an honest capability limitation
 - [ ] certifying PanCode lifecycle evidence runs at `default` autonomy and fails on every undeclared tool call; exploratory `yolo` runs are labeled non-certifying
 - [ ] both generated PanCode playbooks validate, and their graphed write roots match `protocol/fleets/*.json`
-- [ ] `run-pancode-campaign.js prepare` passes on the release commit against the pinned PanCode build; an author-led campaign is reported separately from it
+- [ ] `pancode campaign run` over `evaluation/campaign/` stops at the first author gate for every roster entry; an author-led run is reported separately from it
 - [ ] `git diff --check` passes
 - [ ] `CHANGELOG.md`, README capability matrix, and migration notes match observed behavior
 - [ ] `npm run preflight` passes on the release commit

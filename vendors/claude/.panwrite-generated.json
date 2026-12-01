@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "claude",
-  "sourceHash": "8de92664e112298fb930260d31b3bb792a249cc917727f6b4f0e88f0c943f2bc",
+  "sourceHash": "a3a211255eef74b8a5036b753f6ec8184f8bac5087ff1550e738148ce108c220",
   "files": [
     {
       "path": ".claude-plugin/marketplace.json",
@@ -686,7 +686,7 @@
     },
     {
       "path": "repository/CONTRIBUTING.md",
-      "sha256": "99d04a87731d982fcaff651ea6246e95e604e4a0ceec38cfbb9d8d6afb9deede"
+      "sha256": "7113ad4bb2a085eea1abcbac545f410ce5faa7b44b63f5865da41c902f2f3c64"
     },
     {
       "path": "roles/argument-verifier.md",
