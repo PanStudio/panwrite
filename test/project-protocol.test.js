@@ -672,6 +672,13 @@ function main() {
   assertInvalid('interaction', misdirected, /does not match/);
   const weakSeal = { ...clone(templates.interaction), channel: 'attested-interview', seal: { method: 'hmac-sha256', key_id: 'short', mac: 'a'.repeat(64) } };
   assertInvalid('interaction', weakSeal, /does not match/);
+  // A scripted answer names the answers-file entry behind it; an author's answer names none.
+  const schemaFile = path.join(schemasRoot, 'interaction.schema.json');
+  const scriptedAnswer = { ...clone(templates.interaction), answered_by: 'scripted', script: { file: 'answers.yaml', rule: 'answers[0] match "."' } };
+  assert.deepStrictEqual(validate(scriptedAnswer, loadSchema(schemaFile), schemaFile), []);
+  assertInvalid('interaction', { ...clone(templates.interaction), answered_by: 'scripted' }, /missing required property script/);
+  assertInvalid('interaction', { ...scriptedAnswer, answered_by: 'author' }, /forbidden schema/);
+  assertInvalid('interaction', { ...scriptedAnswer, answered_by: 'operator' }, /must be one of/);
 
   console.log('✓ cross-record identifiers, dependencies, evidence, progress, and safety invariants align');
   console.log('✓ interaction records bind an answer to the checkpoint content and options presented');

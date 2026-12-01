@@ -6,10 +6,11 @@
 // it into the desk as runtime/desk-trust.cjs, so it stays pure and depends on
 // nothing but node:crypto.
 //
-// `attested` means an interaction sealed under this key, given at the desk's
-// interview, still matches the checkpoint it answered; `unattested` is a
-// resolution no such interaction stands behind; `foreign` was sealed under
-// another key and cannot be checked here.
+// `attested` means an interaction sealed under this key, given by the author at
+// the desk's interview, still matches the checkpoint it answered; `scripted` is
+// the same, but the answer came from a run's answers file and not from the
+// author; `unattested` is a resolution no such interaction stands behind;
+// `foreign` was sealed under another key and cannot be checked here.
 
 const crypto = require('crypto');
 
@@ -71,10 +72,19 @@ function sealState(record, key) {
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected) ? 'valid' : 'invalid';
 }
 
+/** Who gave a sealed answer: `author` (also every record from before `answered_by`), `scripted`, or null for anything else. */
+function answeredBy(interaction) {
+  const by = interaction.answered_by;
+  return by === undefined || by === 'author' ? 'author' : by === 'scripted' ? 'scripted' : null;
+}
+
 /** The outcome an interaction must carry to stand behind a checkpoint's recorded resolution. */
 function matchesResolution(interaction, checkpoint) {
   if (interaction.kind !== 'checkpoint-answer' || interaction.channel !== CHANNEL) return false;
   if (interaction.subject_uri !== `project://checkpoints/${checkpoint.id}`) return false;
+  // A scripted answer stands only behind a resolution recorded as scripted, and an author's only behind one recorded as the author's.
+  const by = checkpoint.resolution && checkpoint.resolution.resolved_by;
+  if ((by !== 'author' && by !== 'scripted') || answeredBy(interaction) !== by) return false;
   if (checkpoint.status === 'waived') return interaction.outcome === 'waived';
   const option = checkpoint.resolution && checkpoint.resolution.selected_option;
   return option ? interaction.outcome === 'selected' && interaction.selected_option === option : interaction.outcome === 'done';
@@ -83,8 +93,9 @@ function matchesResolution(interaction, checkpoint) {
 /**
  * The trust of one checkpoint's recorded state: `snapshot`, `pending`,
  * `expired` and `policy` come from the checkpoint alone; a resolution is
- * `attested` only by the newest matching interaction with a valid seal, for
- * this project and for exactly what the checkpoint asks.
+ * `attested` (or `scripted`, when a run's answers file gave it) only by the
+ * newest matching interaction with a valid seal, for this project and for
+ * exactly what the checkpoint asks.
  */
 function trustOf(checkpoint, interactions, key, projectId) {
   if (checkpoint.kind === 'state-snapshot') return { trust: 'snapshot' };
@@ -102,10 +113,10 @@ function trustOf(checkpoint, interactions, key, projectId) {
     .sort((a, b) => String(b.answered_at || '').localeCompare(String(a.answered_at || '')));
   for (const interaction of answers) {
     const state = sealState(interaction, key);
-    if (state === 'valid') return { trust: 'attested', answer: interaction };
+    if (state === 'valid') return { trust: answeredBy(interaction) === 'scripted' ? 'scripted' : 'attested', answer: interaction };
     if (state === 'foreign') foreign = true;
   }
   return { trust: foreign ? 'foreign' : 'unattested' };
 }
 
-module.exports = { CHANNEL, SEAL_METHOD, canonical, checkpointDigest, keyId, matchesResolution, seal, sealState, trustOf };
+module.exports = { CHANNEL, SEAL_METHOD, answeredBy, canonical, checkpointDigest, keyId, matchesResolution, seal, sealState, trustOf };

@@ -147,11 +147,19 @@ type ServedPlugin = ExtensionContextV2["snapshot"]["plugin"];
 
 /**
  * How far an author answer can be trusted. `attested` means a sealed desk
- * interaction still matches the checkpoint; `unattested` is a resolution the
- * desk never observed (a hand edit, another host or an older desk); `foreign`
- * was sealed with another machine's key and cannot be checked here.
+ * interaction given by the author still matches the checkpoint; `scripted` is
+ * the same seal over an answer a `pancode run --answers` file gave, which the
+ * desk records as the script's and never as the author's; `unattested` is a
+ * resolution the desk never observed (a hand edit, another host or an older
+ * desk); `foreign` was sealed with another machine's key and cannot be checked here.
  */
-type Trust = "pending" | "attested" | "unattested" | "foreign" | "policy" | "expired" | "snapshot";
+type Trust = "pending" | "attested" | "scripted" | "unattested" | "foreign" | "policy" | "expired" | "snapshot";
+
+/** The answers-file entry behind a scripted answer, as the desk seals it. */
+interface Script {
+	file: string;
+	rule: string;
+}
 
 interface Checkpoint {
 	file: string;
@@ -177,7 +185,7 @@ interface PlanState {
 	file: string | null;
 	sha256: string | null;
 	reason: string;
-	/** When the author's sealed approval of these bytes was given. */
+	/** When the sealed approval of these bytes was given. */
 	approvedAt?: string;
 }
 
@@ -212,9 +220,11 @@ interface Acceptance {
 	reviewed: boolean;
 	/** A verify-work validation is at least as new as the latest review. */
 	verified: boolean;
-	/** The attested author answer on that validation's acceptance checkpoint, if any. */
+	/** The sealed answer on that validation's acceptance checkpoint, if any. */
 	decision: "accept" | "revise" | null;
-	/** The note the author attached to that answer, if any. */
+	/** Who gave that answer: the author, or a run's answers file. */
+	by?: "author" | "scripted";
+	/** The note attached to that answer, if any. */
 	note?: string;
 }
 
@@ -495,6 +505,24 @@ function trustOf(checkpoint: Checkpoint, interactions: Json[], key: Buffer | nul
 	return deskTrust.trustOf(checkpoint, interactions, key, projectId);
 }
 
+/** A resolution a valid desk seal stands behind, whether the author or a run's answers file gave it. */
+function sealedAnswer(checkpoint: Checkpoint | undefined): boolean {
+	return checkpoint?.trust === "attested" || checkpoint?.trust === "scripted";
+}
+
+/** The answers-file entry behind a scripted resolution; null when the author gave it or nothing sealed it. */
+function scriptBehind(checkpoint: Checkpoint | undefined): Script | null {
+	if (checkpoint?.trust !== "scripted") return null;
+	const script = isObject(checkpoint.answer?.script) ? (checkpoint.answer.script as Json) : {};
+	return { file: text(script.file, "an answers file"), rule: text(script.rule, "an unnamed rule") };
+}
+
+/** Who decided a sealed answer, in the words the desk shows. */
+function decider(checkpoint: Checkpoint | undefined): string {
+	const script = scriptBehind(checkpoint);
+	return script ? `a scripted answer from ${script.file} (${script.rule})` : "the author";
+}
+
 /** Recorded as answered, but with no author answer sealed by this desk behind it. */
 function unconfirmed(checkpoint: Checkpoint): boolean {
 	return checkpoint.trust === "unattested" || checkpoint.trust === "foreign" || checkpoint.trust === "policy";
@@ -589,23 +617,26 @@ function acceptanceOf(validations: Json[], checkpoints: Checkpoint[], id: string
 	const verified = verify !== undefined && (review === undefined || text(verify.executed_at) >= text(review.executed_at));
 	if (!verified || verify === undefined) return { reviewed, verified: false, decision: null };
 	const answered = checkpoints
-		.filter((checkpoint) => checkpoint.scope_uri === `project://validations/${text(verify.id)}` && checkpoint.trust === "attested" && checkpoint.status === "resolved")
+		.filter((checkpoint) => checkpoint.scope_uri === `project://validations/${text(verify.id)}` && sealedAnswer(checkpoint) && checkpoint.status === "resolved")
 		.sort((a, b) => text(b.answer?.answered_at).localeCompare(text(a.answer?.answered_at)))[0];
 	const picked = answered?.resolution?.selected_option;
-	const note = authorNote(answered);
-	return { reviewed, verified: true, decision: picked === ACCEPT || picked === REVISE ? picked : null, ...(note ? { note } : {}) };
+	const note = gateNote(answered);
+	const decision = picked === ACCEPT || picked === REVISE ? picked : null;
+	return { reviewed, verified: true, decision, ...(decision ? { by: answered?.trust === "scripted" ? ("scripted" as const) : ("author" as const) } : {}), ...(note ? { note } : {}) };
 }
 
-/** How the desk records the text an author attaches to a gate answer, inside the checkpoint's resolution summary. */
+/** How the desk records the text attached to a gate answer, inside the checkpoint's resolution summary. */
 const NOTE_LEAD = " The author's note: ";
+const SCRIPT_NOTE_LEAD = " The script's note: ";
 const NOTE_LIMIT = 4000;
 
-/** The note an author attached to an answer this desk attested; null when there is none or the answer is not the author's. */
-function authorNote(checkpoint: Checkpoint | undefined): string | null {
-	if (!checkpoint || checkpoint.trust !== "attested") return null;
+/** The note attached to an answer this desk sealed; null when there is none or no seal stands behind the answer. */
+function gateNote(checkpoint: Checkpoint | undefined): string | null {
+	if (!checkpoint || !sealedAnswer(checkpoint)) return null;
+	const lead = checkpoint.trust === "scripted" ? SCRIPT_NOTE_LEAD : NOTE_LEAD;
 	const summary = checkpoint.resolution?.summary ?? "";
-	const at = summary.indexOf(NOTE_LEAD);
-	return at < 0 ? null : summary.slice(at + NOTE_LEAD.length).trim() || null;
+	const at = summary.indexOf(lead);
+	return at < 0 ? null : summary.slice(at + lead.length).trim() || null;
 }
 
 // --- the approved-plan predicate ---------------------------------------------
@@ -630,25 +661,26 @@ function planState(workspace: string, id: string, record: Json | null, checkpoin
 	const policy: PlanState = { state: "policy", uri, file, sha256: digest, reason: "confirm_plan is off, so the linked plan stands without an author approval" };
 	const asked = checkpoints.filter((checkpoint) => checkpoint.scope_uri === uri && checkpoint.kind !== "state-snapshot");
 	const answered = asked
-		.filter((checkpoint) => checkpoint.trust === "attested" && checkpoint.answer)
+		.filter((checkpoint) => sealedAnswer(checkpoint) && checkpoint.answer)
 		.sort((a, b) => text(b.answer?.answered_at).localeCompare(text(a.answer?.answered_at)));
 	const latest = answered[0];
-	// An author's explicit answer on this plan decides even when confirm_plan is off: a rejection is never overridden by policy.
+	// An explicit sealed answer on this plan decides even when confirm_plan is off: a rejection is never overridden by policy.
 	if (latest) {
+		const by = decider(latest);
 		if (latest.resolution?.selected_option !== APPROVE || latest.status !== "resolved") {
-			const note = authorNote(latest);
+			const note = gateNote(latest);
 			return {
 				state: "declined",
 				uri,
 				file,
 				sha256: digest,
-				reason: `the author answered "${latest.resolution?.selected_option ?? latest.status}" on ${latest.id}, not approve${note ? `, with this note for the next plan: ${note}` : ""}`,
+				reason: `${by} answered "${latest.resolution?.selected_option ?? latest.status}" on ${latest.id}, not approve${note ? `, with this note for the next plan: ${note}` : ""}`,
 			};
 		}
 		const shown = ((latest.answer?.presented as Json | undefined)?.artifact as Json | undefined)?.sha256;
 		if (shown !== digest)
-			return confirmPlan ? { state: "changed", uri, file, sha256: digest, reason: `the plan changed after the author approved it on ${latest.id}` } : policy;
-		return { state: "approved", uri, file, sha256: digest, reason: `approved by the author on ${latest.id}`, approvedAt: text(latest.answer?.answered_at) };
+			return confirmPlan ? { state: "changed", uri, file, sha256: digest, reason: `the plan changed after ${by} approved it on ${latest.id}` } : policy;
+		return { state: "approved", uri, file, sha256: digest, reason: `approved by ${by} on ${latest.id}`, approvedAt: text(latest.answer?.answered_at) };
 	}
 	if (!confirmPlan) return policy;
 	if (asked.some((checkpoint) => checkpoint.trust === "pending"))
@@ -937,9 +969,12 @@ function reconcile(workspace: string, desk: Desk): Finding[] {
 				add("warning", "draft-without-approved-plan", subject, `${section.manuscript} has text, but ${section.plan.reason}. The desk did not authorize those writes; they were imported or written outside an orchestrated action.`);
 		}
 	}
-	for (const checkpoint of desk.checkpoints)
+	for (const checkpoint of desk.checkpoints) {
 		if (checkpoint.blocking && unconfirmed(checkpoint))
 			add("warning", "resolution-unattested", `project://checkpoints/${checkpoint.id}`, `${checkpoint.id} is recorded as ${checkpoint.status}, but no author answer sealed by this desk stands behind it; it still holds its scope.`);
+		if (checkpoint.trust === "scripted")
+			add("info", "resolution-scripted", `project://checkpoints/${checkpoint.id}`, `${checkpoint.id} is ${checkpoint.status} by ${decider(checkpoint)}; the author did not answer it.`);
+	}
 	return out;
 }
 
@@ -1326,6 +1361,8 @@ function checkpointRefusal(prior: Json | null, next: Json, superseded: boolean):
 	if (answered(next.status)) {
 		if ((next.resolution as Json | undefined)?.resolved_by === "author")
 			return "only the author's answer at the desk resolves it as the author's; call extension_panwrite__gate with its id";
+		if ((next.resolution as Json | undefined)?.resolved_by === "scripted")
+			return "only the desk records a scripted answer, from the answers file of the run that asked it; call extension_panwrite__gate with its id";
 		if (next.blocking === true) return "a blocking checkpoint is resolved only by the author; call extension_panwrite__gate with its id";
 	}
 	if (prior && prior.status === "pending" && prior.blocking === true) {
@@ -1627,12 +1664,14 @@ function reviewNext(served: ServedPlugin, section: SectionRow): Next {
 	if (!acceptance.verified)
 		return step(served, "verify-work", id, `${section.title} is reviewed; the author checks it against its plan and accepts it or sends it back.`);
 	if (acceptance.decision === REVISE)
-		return step(served, "plan-revision", id, `The author sent ${section.title} back for revision${acceptance.note ? `, with this note: ${acceptance.note}` : "."}`);
+		return step(served, "plan-revision", id, `${acceptance.by === "scripted" ? "A scripted answer" : "The author"} sent ${section.title} back for revision${acceptance.note ? `, with this note: ${acceptance.note}` : "."}`);
 	return step(
 		served,
 		"verify-work",
 		id,
-		acceptance.decision === ACCEPT ? `The author accepted ${section.title}; verify-work marks it complete.` : `${section.title} waits for the author's acceptance.`,
+		acceptance.decision === ACCEPT
+			? `${acceptance.by === "scripted" ? "A scripted answer" : "The author"} accepted ${section.title}; verify-work marks it complete.`
+			: `${section.title} waits for the author's acceptance.`,
 	);
 }
 
@@ -2258,7 +2297,7 @@ async function ask(ctx: ExtensionContextV2, desk: Desk, checkpoint: Checkpoint, 
 				...(hint ? [{ t: "text", text: hint, tone: "warning", wrap: "wrap" } as View] : []),
 				...(checkpoint.context ? [{ t: "text", text: checkpoint.context, wrap: "wrap" } as View] : []),
 				...(confirming
-					? [{ t: "text", text: `Recorded as "${recorded}" by the author, but this desk did not see that answer. Confirm it or choose again.`, tone: "warning", wrap: "wrap" } as View]
+					? [{ t: "text", text: `Recorded as "${recorded}" by ${checkpoint.resolution?.resolved_by === "scripted" ? "a scripted answer" : "the author"}, but this desk did not see that answer. Confirm it or choose again.`, tone: "warning", wrap: "wrap" } as View]
 					: []),
 				{ t: "text", text: `${checkpoint.kind} · ${checkpoint.scope_uri.replace(/^project:\/\//u, "")} · ${checkpoint.id}`, tone: "muted" },
 				...(artifact ? [{ t: "text", text: `You are answering about ${artifact.uri.replace(/^project:\/\//u, "")} as it is now (sha256 ${artifact.sha256.slice(0, 12)}).`, tone: "muted", wrap: "wrap" } as View] : []),
@@ -2279,14 +2318,35 @@ function interactionId(): string {
 	return `interaction-${timestamp().replace(/[^0-9]/gu, "")}-${randomBytes(4).toString("hex")}`;
 }
 
-type AnswerResult = { kind: "recorded" | "kept" | "stale" | "refused"; text: string; author?: string; checkpoint?: string };
+type AnswerResult = { kind: "recorded" | "kept" | "stale" | "refused"; text: string; author?: string; checkpoint?: string; scripted?: boolean };
+
+/** What PanCode attaches to an interview answer a `pancode run --answers` file gave instead of the operator. */
+type ScriptedEvent = { scripted?: { file?: unknown; rules?: Record<string, unknown> } };
+
+/**
+ * The answers-file entry behind a scripted interview answer, or null for a live
+ * one. Any `scripted` mark makes the answer the script's. PanCode names the
+ * file by its absolute path, often a temporary copy, so the desk keeps it
+ * relative to the project when it lies inside and by its base name otherwise.
+ */
+function scriptOf(workspace: string, event: ScriptedEvent): Script | null {
+	const scripted = event.scripted;
+	if (scripted === undefined || scripted === null) return null;
+	const given = typeof scripted.file === "string" ? scripted.file : "";
+	const relative = given ? path.relative(workspace, given) : "";
+	const file = relative && !relative.startsWith("..") && !path.isAbsolute(relative) ? relative : path.basename(given);
+	const rules = isObject(scripted.rules) ? scripted.rules : {};
+	const rule = [rules.choice, ...Object.values(rules)].find((entry): entry is string => typeof entry === "string" && entry.length > 0);
+	return { file: (file || "an answers file").slice(0, 512), rule: (rule ?? "an unnamed rule").slice(0, 512) };
+}
 
 /**
  * Records one gate answer. The answer counts only if it names an option the
  * author was offered for this exact checkpoint, project and subject, and only
- * once: the binding is consumed before anything is written.
+ * once: the binding is consumed before anything is written. A scripted answer
+ * is sealed and resolved as the script's, never as the author's.
  */
-async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown, note: string | null = null): Promise<AnswerResult> {
+async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown, note: string | null = null, script: Script | null = null): Promise<AnswerResult> {
 	const workspace = ctx.snapshot.workspace;
 	const nonce = /^gate\.([a-f0-9]{12})$/u.exec(stepKey)?.[1];
 	const asked = nonce ? (await ctx.state.get<Asked>(`ask:${nonce}`)).value : undefined;
@@ -2312,6 +2372,8 @@ async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown,
 		kind: "checkpoint-answer",
 		subject_uri: `project://checkpoints/${checkpoint.id}`,
 		channel: "attested-interview",
+		answered_by: script ? "scripted" : "author",
+		...(script ? { script } : {}),
 		presented: { content_sha256: asked.content_sha256, options: asked.options.filter((option) => option !== KEEP), ...(asked.artifact ? { artifact: asked.artifact } : {}) },
 		asked_at: asked.asked_at,
 		answered_at: now,
@@ -2331,6 +2393,8 @@ async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown,
 	let resumed = false;
 	if (!stale && picked !== KEEP) {
 		const { file: _file, trust: _trust, answer: _answer, ...stored } = checkpoint;
+		const who = script ? "A scripted answer" : "The author";
+		const where = script ? ` from ${script.file} (${script.rule}); the author did not answer it` : "";
 		writes.push({
 			input: {
 				uri: `project://checkpoints/${checkpoint.id}`,
@@ -2339,15 +2403,15 @@ async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown,
 					...stored,
 					status: picked === WAIVE ? "waived" : "resolved",
 					resolution: {
-						resolved_by: "author",
+						resolved_by: script ? "scripted" : "author",
 						...(option ? { selected_option: option.id } : {}),
 						summary: `${
 							option
-								? `The author chose "${shown(checkpoint, option).label}" at the PanCode PanWrite desk.`
+								? `${who} chose "${shown(checkpoint, option).label}" at the PanCode PanWrite desk${where}.`
 								: picked === WAIVE
-									? "The author waived this gate at the PanCode PanWrite desk."
-									: "The author marked this done at the PanCode PanWrite desk."
-						}${note ? `${NOTE_LEAD}${note}` : ""}`,
+									? `${who} waived this gate at the PanCode PanWrite desk${where}.`
+									: `${who} marked this done at the PanCode PanWrite desk${where}.`
+						}${note ? `${script ? SCRIPT_NOTE_LEAD : NOTE_LEAD}${note}` : ""}`,
 						resolved_at: now,
 					},
 				},
@@ -2365,7 +2429,7 @@ async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown,
 						...state,
 						active_checkpoint_uris: (state.active_checkpoint_uris as string[]).filter((entry) => entry !== uri),
 						...(resumed
-							? { status: "active", last_transition: { from: "paused", to: "active", reason: `The author chose to resume at ${checkpoint.id}.`, at: now } }
+							? { status: "active", last_transition: { from: "paused", to: "active", reason: `${who} chose to resume at ${checkpoint.id}.`, at: now } }
 							: {}),
 					},
 				},
@@ -2409,10 +2473,10 @@ async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown,
 			text: `${checkpoint.id} or what it asks about changed while you were answering, so that answer was set aside; it is asked again as it is now.`,
 			checkpoint: checkpoint.id,
 		};
-	if (picked === KEEP) return { kind: "kept", text: `${checkpoint.id}: kept pending`, checkpoint: checkpoint.id };
+	if (picked === KEEP) return { kind: "kept", text: `${checkpoint.id}: kept pending`, checkpoint: checkpoint.id, ...(script ? { scripted: true } : {}) };
 	const chosen = `${option ? `${checkpoint.id}: ${shown(checkpoint, option).label}` : `${checkpoint.id}: ${picked === WAIVE ? "waived" : "done"}`}${
-		resumed ? ". The project is active again" : ""
-	}`;
+		script ? `, scripted by ${script.file} (${script.rule}), not the author` : ""
+	}${resumed ? ". The project is active again" : ""}`;
 	return {
 		kind: "recorded",
 		text: `${chosen}${linkedIn ? `. The desk linked ${checkpoint.scope_uri} in ${linkedIn} with this answer; do not link it again` : ""}. The desk wrote ${writes
@@ -2421,6 +2485,7 @@ async function answer(ctx: ExtensionContextV2, stepKey: string, picked: unknown,
 			.join(", ")}; read any of them again before writing it`,
 		author: chosen,
 		checkpoint: checkpoint.id,
+		...(script ? { scripted: true } : {}),
 	};
 }
 
@@ -2455,14 +2520,26 @@ const FREE_TEXT = "A typed answer names no option, so nothing was recorded. Choo
 
 /**
  * A gate answered with free text instead of an option. Nothing is recorded and
- * the question's binding is spent; the text goes back with how to send it.
+ * the question's binding is spent; the text goes back with how to send it. A
+ * scripted one is not asked again, since the same answers-file entry would answer it.
  */
-async function freeText(ctx: ExtensionContextV2, event: { step: string; answers: Record<string, string | string[]>; other?: Record<string, true> }): Promise<AnswerResult | null> {
+async function freeText(
+	ctx: ExtensionContextV2,
+	event: { step: string; answers: Record<string, string | string[]>; other?: Record<string, true> } & ScriptedEvent,
+): Promise<AnswerResult | null> {
 	if (event.other?.choice !== true) return null;
 	const nonce = /^gate\.([a-f0-9]{12})$/u.exec(event.step)?.[1];
 	const asked = nonce ? (await ctx.state.get<Asked>(`ask:${nonce}`)).value : undefined;
 	if (nonce) await ctx.state.delete(`ask:${nonce}`);
 	const typed = String(choiceOf(event.answers) ?? "").replace(/\s+/gu, " ").trim().slice(0, NOTE_LIMIT);
+	const script = scriptOf(ctx.snapshot.workspace, event);
+	if (script)
+		return {
+			kind: "refused",
+			text: `The scripted answer from ${script.file} (${script.rule}) names no offered option, so nothing was recorded and the gate stays pending; give that entry a choice the gate offers.${typed ? ` It gave: "${typed}"` : ""}`,
+			scripted: true,
+			...(asked ? { checkpoint: asked.checkpoint } : {}),
+		};
 	return {
 		kind: "refused",
 		text: `The author typed an answer instead of choosing an option, so nothing was recorded and the gate stays pending. Ask again; the author chooses an option and attaches their text with [n] note.${typed ? ` They wrote: "${typed}"` : ""}`,
@@ -2685,8 +2762,17 @@ function readTool(ctx: ExtensionContextV2, desk: Desk, uri: string): { text: str
 	const revision = typeof (record as Json).revision === "number" ? ((record as Json).revision as number) : null;
 	const checkpoint = route.type === "checkpoint" ? desk.checkpoints.find((entry) => entry.file === file) : undefined;
 	return {
-		text: `${uri}${revision === null ? "" : ` at revision ${revision}`}, sha256 ${sha256(bytes)}${checkpoint ? `, ${checkpoint.status}, author answer ${checkpoint.trust}` : ""}.`,
-		data: { uri, file, exists: true, revision, sha256: sha256(bytes), record, ...(checkpoint ? { trust: checkpoint.trust } : {}) },
+		text: `${uri}${revision === null ? "" : ` at revision ${revision}`}, sha256 ${sha256(bytes)}${checkpoint ? `, ${checkpoint.status}, ${checkpoint.trust === "scripted" ? `answer scripted: decided by ${decider(checkpoint)}, not the author` : `author answer ${checkpoint.trust}`}` : ""}.`,
+		data: {
+			uri,
+			file,
+			exists: true,
+			revision,
+			sha256: sha256(bytes),
+			record,
+			...(checkpoint ? { trust: checkpoint.trust, ...(sealedAnswer(checkpoint) ? { decided_by: checkpoint.trust === "scripted" ? "scripted" : "author" } : {}) } : {}),
+			...(scriptBehind(checkpoint) ? { script: scriptBehind(checkpoint) } : {}),
+		},
 	};
 }
 
@@ -2968,12 +3054,13 @@ function checkpointsCard(desk: Desk): View {
 				children: [
 					{
 						t: "table",
-						columns: ["id", "kind", "status", "answer", "blocking", "scope"],
+						columns: ["id", "kind", "status", "answer", "decided by", "blocking", "scope"],
 						rows: desk.checkpoints.slice(0, 100).map((checkpoint) => [
 							checkpoint.id,
 							checkpoint.kind,
 							checkpoint.status,
 							checkpoint.trust,
+							checkpoint.trust === "scripted" ? `script ${scriptBehind(checkpoint)?.file}` : checkpoint.trust === "attested" ? "author" : "",
 							checkpoint.blocking ? "yes" : "no",
 							checkpoint.scope_uri.replace(/^project:\/\//u, ""),
 						]),
@@ -3668,7 +3755,10 @@ export default function extension(api: ExtensionApiV2): void {
 	api.handle("checkpoints", async (_args, ctx) => {
 		const desk = await deskFor(ctx);
 		return {
-			text: desk.checkpoints.map((checkpoint) => `${checkpoint.id} ${checkpoint.kind} ${checkpoint.status} ${checkpoint.trust}`).join("\n") || "No checkpoints.",
+			text:
+				desk.checkpoints
+					.map((checkpoint) => `${checkpoint.id} ${checkpoint.kind} ${checkpoint.status} ${checkpoint.trust}${sealedAnswer(checkpoint) ? ` by ${decider(checkpoint)}` : ""}`)
+					.join("\n") || "No checkpoints.",
 			card: checkpointsCard(desk),
 		};
 	});
@@ -3802,7 +3892,8 @@ export default function extension(api: ExtensionApiV2): void {
 		const desk = await deskFor(ctx);
 		const checkpoint = desk.checkpoints.find((entry) => entry.id === id);
 		if (!checkpoint) return { text: `No checkpoint ${id}.`, isError: true };
-		if (!askable(desk, []).includes(checkpoint)) return { text: `${id} is already ${checkpoint.status}${checkpoint.trust === "attested" ? " by the author at this desk" : ""}.` };
+		if (!askable(desk, []).includes(checkpoint))
+			return { text: `${id} is already ${checkpoint.status}${sealedAnswer(checkpoint) ? ` by ${decider(checkpoint)} at this desk` : ""}.` };
 		return { text: `Asking the author: ${checkpoint.request}`, interview: { id: "gate-one", title: "PanWrite gate", total: 1, step: await ask(ctx, desk, checkpoint) } };
 	});
 	api.interview("gate-one", async (event, ctx): Promise<InterviewNext> => {
@@ -3812,23 +3903,26 @@ export default function extension(api: ExtensionApiV2): void {
 				text:
 					event.reason === "headless"
 						? "No author could be asked in this headless session; the gate stays pending and authorizes nothing."
-						: "The author did not answer; the gate stays pending.",
+						: event.reason === "unscripted"
+							? "The run's answers file has no entry for this gate, so nothing was recorded; the gate stays pending and authorizes nothing."
+							: "The author did not answer; the gate stays pending.",
 			};
 		try {
 			const typed = await freeText(ctx, event);
-			if (typed?.checkpoint) {
+			if (typed?.checkpoint && !typed.scripted) {
 				const desk = await deskFor(ctx);
 				const current = desk.checkpoints.find((entry) => entry.id === typed.checkpoint);
 				if (current && askable(desk, []).includes(current)) return { step: await ask(ctx, desk, current, FREE_TEXT), total: 1 };
 			}
-			const result = typed ?? (await answer(ctx, event.step, choiceOf(event.answers), noteOf(event)));
+			const result = typed ?? (await answer(ctx, event.step, choiceOf(event.answers), noteOf(event), scriptOf(ctx.snapshot.workspace, event)));
 			if (result.kind === "stale" && result.checkpoint) {
 				const desk = await deskFor(ctx);
 				const current = desk.checkpoints.find((entry) => entry.id === result.checkpoint);
 				if (current && askable(desk, []).includes(current)) return { step: await ask(ctx, desk, current), total: 1 };
 			}
-			if (result.kind === "recorded") return { done: true, text: `Recorded the author's answer: ${result.text}.`, ...(await picture(ctx)) };
-			if (result.kind === "kept") return { done: true, text: `The author kept ${result.checkpoint} pending.`, ...(await picture(ctx)) };
+			if (result.kind === "recorded")
+				return { done: true, text: `${result.scripted ? "Recorded a scripted answer, not the author's" : "Recorded the author's answer"}: ${result.text}.`, ...(await picture(ctx)) };
+			if (result.kind === "kept") return { done: true, text: `${result.scripted ? "A scripted answer" : "The author"} kept ${result.checkpoint} pending.`, ...(await picture(ctx)) };
 			return { done: true, text: result.text };
 		} catch (error) {
 			return { done: true, text: failure("Nothing was recorded", error) };
@@ -3838,7 +3932,12 @@ export default function extension(api: ExtensionApiV2): void {
 		if (event.nav === "cancel")
 			return {
 				done: true,
-				text: event.reason === "headless" ? "No author could be asked in this headless session; gates left as they were." : "Gates left as they were.",
+				text:
+					event.reason === "headless"
+						? "No author could be asked in this headless session; gates left as they were."
+						: event.reason === "unscripted"
+							? "The run's answers file has no entry for this gate; gates left as they were."
+							: "Gates left as they were.",
 				toast: { text: "PanWrite gates unchanged" },
 				...(await picture(ctx)),
 			};
@@ -3847,13 +3946,13 @@ export default function extension(api: ExtensionApiV2): void {
 		let note = "";
 		try {
 			const typed = await freeText(ctx, event);
-			if (typed?.checkpoint) {
+			if (typed?.checkpoint && !typed.scripted) {
 				const desk = await deskFor(ctx);
 				const current = desk.checkpoints.find((entry) => entry.id === typed.checkpoint);
 				const remaining = askable(desk, kept);
 				if (current && remaining.includes(current)) return { step: await ask(ctx, desk, current, FREE_TEXT), total: remaining.length + recorded.length + kept.length };
 			}
-			const result = typed ?? (await answer(ctx, event.step, choiceOf(event.answers), noteOf(event)));
+			const result = typed ?? (await answer(ctx, event.step, choiceOf(event.answers), noteOf(event), scriptOf(ctx.snapshot.workspace, event)));
 			if (result.kind === "recorded") recorded.push({ text: result.text, author: result.author ?? result.text });
 			else if (result.kind === "kept" && result.checkpoint) kept.push(result.checkpoint);
 			else if (result.kind === "refused") {
@@ -3885,10 +3984,23 @@ export default function extension(api: ExtensionApiV2): void {
 		if (nonce) await ctx.state.delete(`confirm:${nonce}`);
 		if (!pending) return { done: true, text: "That answer matches no open question; nothing was written." };
 		if (event.nav === "cancel")
-			return { done: true, text: event.reason === "headless" ? "No author could be asked; the change was not written." : "The author did not answer; the change was not written." };
+			return {
+				done: true,
+				text:
+					event.reason === "headless"
+						? "No author could be asked; the change was not written."
+						: event.reason === "unscripted"
+							? "The run's answers file has no entry for this change; it was not written."
+							: "The author did not answer; the change was not written.",
+			};
 		const workspace = ctx.snapshot.workspace;
 		const picked = choiceOf(event.answers);
+		const script = scriptOf(workspace, event);
+		const who = script ? `A scripted answer from ${script.file} (${script.rule}), not the author,` : "The author";
 		if (pending.workspace !== workspace) return { done: true, text: "That answer was given for another project; nothing was written." };
+		// Typed text names no option, even when it spells one: only a chosen option approves a change.
+		if (event.other?.choice === true)
+			return { done: true, text: `${script ? `The scripted answer from ${script.file} (${script.rule})` : "The author's typed answer"} names no offered option; nothing was written.` };
 		if (picked !== "approve" && picked !== "decline") return { done: true, text: "That answer is not one of the options offered; nothing was written." };
 		const key = await storedKey(ctx, true);
 		if (key === null) return { done: true, text: "The desk could not establish its seal key; nothing was written." };
@@ -3907,6 +4019,8 @@ export default function extension(api: ExtensionApiV2): void {
 						kind: "record-change",
 						subject_uri: pending.write.uri,
 						channel: "attested-interview",
+						answered_by: script ? "scripted" : "author",
+						...(script ? { script } : {}),
 						outcome: stale ? "discarded-stale" : picked === "approve" ? "approved" : "declined",
 						presented: { content_sha256: pending.content_sha256, options: ["approve", "decline"], ...(pending.base_sha256 ? { base_sha256: pending.base_sha256 } : {}) },
 						asked_at: pending.asked_at,
@@ -3923,10 +4037,10 @@ export default function extension(api: ExtensionApiV2): void {
 				done: true,
 				text:
 					outcome === "stale"
-						? `${pending.write.uri} changed while the author was asked; nothing was written. Read it again and propose the change anew.`
+						? `${pending.write.uri} changed while ${script ? "a scripted answer" : "the author"} was asked; nothing was written. Read it again and propose the change anew.`
 						: outcome === "approve"
-							? `The author approved the change; ${pending.write.uri} was written: ${pending.changes.join("; ")}.`
-							: `The author kept the current settings; ${pending.write.uri} was not changed.`,
+							? `${who} approved the change; ${pending.write.uri} was written: ${pending.changes.join("; ")}.`
+							: `${who} kept the current settings; ${pending.write.uri} was not changed.`,
 				...(await picture(ctx)),
 			};
 		} catch (error) {

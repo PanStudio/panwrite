@@ -69,7 +69,7 @@ runtime:
       actionClass: execute
       inputSchema: { type: object, properties: { after: { type: string, description: "The step you just finished, such as \"plan-section introduction\", or \"start\"; PanCode's loop guard reads repeated identical calls as a loop." } }, additionalProperties: false }
     - name: gate
-      description: "Ask the author a pending checkpoint, or confirm a recorded answer the desk never saw, as an interview; only the author's answer resolves it, and the desk seals what was asked and answered."
+      description: "Ask the author a pending checkpoint, or confirm a recorded answer the desk never saw, as an interview; only an answer at that interview resolves it, and the desk seals what was asked, what was answered and who answered: the author, or a run's answers file, which it records as scripted and never as the author's."
       actionClass: execute
       inputSchema: { type: object, properties: { checkpoint: { type: string } }, required: [checkpoint], additionalProperties: false }
   ui: [status, band, card, toast, interview]

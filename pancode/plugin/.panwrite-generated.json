@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "270ea869ce8184cf3cadccbd68d415601644d6cf86697876a558eb4c13ee757f",
+  "sourceHash": "8e415b4e7a09de7ce6d7c748ee1e1728d2efabb4be947e49718994eb08f8c566",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -374,11 +374,11 @@
     },
     {
       "path": "project/README.md",
-      "sha256": "224a9ac45531ba5754bbb5870614917db21a071998e39d225e60367e6048e9de"
+      "sha256": "00f3c53a2f74eb61772f3f6ed27a2e41888230a95b80c94d9a2c977ee73b2ea0"
     },
     {
       "path": "project/schemas/checkpoint.schema.json",
-      "sha256": "522497c3ec78f5e41d4c4728391b105b34aee81bf78026d18ecd0575ebbf8623"
+      "sha256": "65f4bd47542f276ffe0de209e1ad6a15019d0380cb7cda0d9913766dd2afe7e4"
     },
     {
       "path": "project/schemas/common.schema.json",
@@ -398,7 +398,7 @@
     },
     {
       "path": "project/schemas/interaction.schema.json",
-      "sha256": "6e6b3c3ea7644d9d323bcd46f24bddc0dba833ef6de24b85f5875b6387b84994"
+      "sha256": "92e7d04fd226e6aacac639af85d689a1adc4c6778ad6c5f8c6de174a2dd15b24"
     },
     {
       "path": "project/schemas/manifest.schema.json",

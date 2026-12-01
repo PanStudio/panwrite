@@ -2035,6 +2035,132 @@ test("a sealed answer stands only behind the exact question, option and project 
 		assert.match(blocked(await write(host, "paper/introduction.md")) ?? "", /not observed by this desk/);
 	}));
 
+// --- scripted answers ------------------------------------------------------------
+// PanCode marks an interview answer a `pancode run --answers` file gave with
+// `scripted`: the file's absolute path, often a temporary copy, and by question
+// the entry that matched. The desk seals it as the script's, never the author's.
+
+const RULE = 'answers[0] match "."';
+
+async function scripted(host: Host, checkpoint: string, choice: string, file: string, extra: Json = {}) {
+	return host.interview({ id: "gate-one", step: await ask(host, checkpoint), nav: "next", answers: { choice }, scripted: { file, rules: { choice: RULE } }, ...extra } as never);
+}
+
+test("an answer from a run's answers file is sealed and resolved as scripted, never as the author's", () =>
+	withDesk(async (host, workspace) => {
+		const done = await scripted(host, GATE, "workflow-first", path.join(workspace, "evaluation/answers.yaml"), { notes: { choice: "From the campaign." } });
+		const text = "done" in done ? done.text : "";
+		assert.match(text, /^Recorded a scripted answer, not the author's: checkpoint-framing: Workflow first, scripted by evaluation\/answers\.yaml \(answers\[0\] match "\."\), not the author/);
+		const resolution = read(workspace, `.planning/checkpoints/${GATE}.json`).resolution as Json;
+		assert.equal(resolution.resolved_by, "scripted");
+		assert.equal(
+			resolution.summary,
+			'A scripted answer chose "Workflow first" at the PanCode PanWrite desk from evaluation/answers.yaml (answers[0] match "."); the author did not answer it. The script\'s note: From the campaign.',
+		);
+		const [interaction] = interactions(workspace);
+		assert.deepEqual([interaction?.answered_by, interaction?.script, interaction?.outcome], ["scripted", { file: "evaluation/answers.yaml", rule: RULE }, "selected"]);
+		assert.match(String((interaction?.seal as Json).mac), /^[a-f0-9]{64}$/);
+		const seen = await host.tool("read_record", { uri: `project://checkpoints/${GATE}` });
+		assert.deepEqual([(seen.data as Json).trust, (seen.data as Json).decided_by, (seen.data as Json).script], ["scripted", "scripted", { file: "evaluation/answers.yaml", rule: RULE }]);
+		assert.match(seen.text, /resolved, answer scripted: decided by a scripted answer from evaluation\/answers\.yaml/);
+		assert.match((await host.tool("gate", { checkpoint: GATE })).text, /already resolved by a scripted answer from evaluation\/answers\.yaml/);
+		assert.match((await host.command("checkpoints")).text, /checkpoint-framing decision resolved scripted by a scripted answer from evaluation\/answers\.yaml/);
+		assert.match((await host.command("validate")).text, /info resolution-scripted project:\/\/checkpoints\/checkpoint-framing: .*the author did not answer it/);
+
+		// A plan approved from a temporary answers file outside the project names only its file, and the desk says who approved it.
+		const elsewhere = await scripted(host, PLAN_GATE, "approve", path.join(path.dirname(workspace), "run-answers-x1", "answers.txt"));
+		assert.match("done" in elsewhere ? elsewhere.text : "", /Recorded a scripted answer, not the author's/);
+		const plan = interactions(workspace).find((entry) => entry.subject_uri === `project://checkpoints/${PLAN_GATE}`);
+		assert.deepEqual(plan?.script, { file: "answers.txt", rule: RULE });
+		assert.ok(!JSON.stringify(interactions(workspace)).includes(path.dirname(workspace)), "no answers-file path from outside the project is recorded");
+		const ready = await host.tool("readiness", { section: "introduction" });
+		assert.equal((ready.data as Json).ready, true, ready.text);
+		assert.match(ready.text, /approved by a scripted answer from answers\.txt \(answers\[0\] match "\."\) on approve-initial/);
+		assert.doesNotMatch(ready.text, /by the author/);
+	}));
+
+test("a live answer is sealed as the author's, and a scripted one cannot be passed off as the author's", () =>
+	withDesk(async (host, workspace) => {
+		await answer(host, "approve-initial", "approve");
+		assert.equal(interactions(workspace)[0]?.answered_by, "author");
+		// A seal stands only behind a resolution that names who decided.
+		const task = { ...read(workspace, `.planning/checkpoints/${GATE}.json`), id: "task-check", kind: "human-verify", blocking: false, options: [], request: "Check the figure." };
+		put(workspace, ".planning/checkpoints/task-check.json", task);
+		await answer(host, "task-check", "__resolve");
+		const taskTrust = async () => ((await host.tool("read_record", { uri: "project://checkpoints/task-check" })).data as Json).trust;
+		assert.equal(await taskTrust(), "attested");
+		put(workspace, ".planning/checkpoints/task-check.json", { ...read(workspace, ".planning/checkpoints/task-check.json"), resolution: undefined });
+		assert.equal(await taskTrust(), "unattested");
+		rmSync(path.join(workspace, ".planning/checkpoints/task-check.json"));
+		await scripted(host, GATE, "protocol-first", path.join(workspace, "answers.yaml"));
+		const trust = async () => ((await host.tool("read_record", { uri: `project://checkpoints/${GATE}` })).data as Json).trust;
+		assert.equal(await trust(), "scripted");
+		const checkpointFile = `.planning/checkpoints/${GATE}.json`;
+		const checkpoint = read(workspace, checkpointFile);
+		put(workspace, checkpointFile, { ...checkpoint, resolution: { ...(checkpoint.resolution as Json), resolved_by: "author" } });
+		assert.equal(await trust(), "unattested", "a scripted answer relabelled as the author's in the checkpoint");
+		assert.match(blocked(await write(host, "paper/introduction.md")) ?? "", /not observed by this desk/);
+		put(workspace, checkpointFile, checkpoint);
+		const name = readdirSync(path.join(workspace, ".planning/interactions")).find((entry) => read(workspace, `.planning/interactions/${entry}`).answered_by === "scripted") as string;
+		const interaction = read(workspace, `.planning/interactions/${name}`);
+		const { script: _script, ...relabelled } = interaction;
+		put(workspace, `.planning/interactions/${name}`, { ...relabelled, answered_by: "author" });
+		put(workspace, checkpointFile, { ...checkpoint, resolution: { ...(checkpoint.resolution as Json), resolved_by: "author" } });
+		assert.equal(await trust(), "unattested", "a scripted interaction relabelled as the author's breaks its seal");
+		// The model cannot record a scripted resolution either.
+		put(workspace, `.planning/interactions/${name}`, interaction);
+		put(workspace, checkpointFile, { ...checkpoint, status: "pending", resolution: undefined });
+		const forged = await host.tool("record", {
+			uri: `project://checkpoints/${GATE}`,
+			record: { ...read(workspace, checkpointFile), status: "resolved", resolution: { resolved_by: "scripted", selected_option: "protocol-first", summary: "Scripted.", resolved_at: AT } },
+			expect_sha256: sha(workspace, checkpointFile),
+		});
+		assert.match(forged.text, /only the desk records a scripted answer/);
+		assert.equal(read(workspace, checkpointFile).status, "pending");
+	}));
+
+test("a scripted answer that names no option, or no answers-file entry, records nothing and is not asked again", () =>
+	withDesk(async (host, workspace) => {
+		const typed = await scripted(host, GATE, "Lead with both.", path.join(workspace, "answers.yaml"), { other: { choice: true } });
+		assert.ok("done" in typed, "the same answers-file entry would answer a second asking");
+		assert.match(typed.text, /scripted answer from answers\.yaml \(answers\[0\] match "\."\) names no offered option, so nothing was recorded/);
+		assert.doesNotMatch(typed.text, /The author typed/);
+		const unscripted = await host.interview({ id: "gate-one", step: await ask(host, GATE), nav: "cancel", answers: {}, reason: "unscripted" } as never);
+		assert.match("done" in unscripted ? unscripted.text : "", /answers file has no entry for this gate, so nothing was recorded/);
+		assert.equal(read(workspace, `.planning/checkpoints/${GATE}.json`).status, "pending");
+		assert.deepEqual(interactions(workspace), []);
+	}));
+
+test("a scripted confirmation of a weakening change is sealed as the script's", () =>
+	withDesk(async (host, workspace) => {
+		const config = read(workspace, ".planning/config.json");
+		const propose = () => host.tool("record", { uri: "project://config", record: { ...config, gates: { ...(config.gates as Json), confirm_plan: false } }, expect_sha256: sha(workspace, ".planning/config.json") });
+		// A note-only answers-file entry arrives as typed text; spelling "approve" chooses nothing.
+		const typed = await host.interview({
+			id: "confirm-write",
+			step: (await propose()).interview?.step.key as string,
+			nav: "next",
+			answers: { choice: "approve" },
+			other: { choice: true },
+			scripted: { file: path.join(workspace, "answers.yaml"), rules: { choice: RULE } },
+		} as never);
+		assert.match("done" in typed ? typed.text : "", /names no offered option; nothing was written/);
+		assert.equal((read(workspace, ".planning/config.json").gates as Json).confirm_plan, true);
+		assert.deepEqual(interactions(workspace), []);
+		const asked = await propose();
+		const approved = await host.interview({
+			id: "confirm-write",
+			step: asked.interview?.step.key as string,
+			nav: "next",
+			answers: { choice: "approve" },
+			scripted: { file: path.join(workspace, "answers.yaml"), rules: { choice: RULE } },
+		} as never);
+		assert.match("done" in approved ? approved.text : "", /^A scripted answer from answers\.yaml \(answers\[0\] match "\."\), not the author, approved the change/);
+		const [interaction] = interactions(workspace);
+		assert.deepEqual([interaction?.kind, interaction?.answered_by, interaction?.script], ["record-change", "scripted", { file: "answers.yaml", rule: RULE }]);
+		assert.match((await host.command("validate")).text, /records valid against their schemas/);
+	}));
+
 test("recovery finishes only a journal of the desk's own record writes", () =>
 	withDesk(async (host, workspace) => {
 		put(workspace, "notes/draft.md", "Unplanned prose.\n");
