@@ -10,7 +10,6 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const MANIFEST = require(path.join(ROOT, 'bin', 'lib', 'manifest.js'));
 const packageJson = require(path.join(ROOT, 'package.json'));
 
 const COLORS = {
@@ -65,33 +64,15 @@ function recursiveCount(relativePath, basename) {
 console.log(`=== Feature Tests for PanWrite ${packageJson.version} ===`);
 
 section('First-class agent hosts');
-const runtimeIds = ['claude', 'codex', 'copilot', 'gemini', 'opencode', 'antigravity'];
-check(Object.keys(MANIFEST).sort().join(',') === runtimeIds.slice().sort().join(','), 'manifest exposes exactly six runtime ids; PanCode installs through its own hub');
-for (const id of runtimeIds) {
-  const runtime = MANIFEST[id];
-  check(Boolean(runtime && runtime.name && runtime.defaultDir && runtime.configDirEnv), `${id} has a complete runtime definition`);
-  // Codex additionally publishes its generated TOML agents to $CODEX_HOME/agents/.
-  const second = { codex: ' plus its native agents' }[id];
-  check(runtime.components.length === (second ? 2 : 1), `${id} installs one generated, self-contained bundle${second || ''}`);
-  check(fs.existsSync(runtime.components[0].src), `${id} bundle source exists`);
-}
-const claudeBundle = MANIFEST.claude.components[0];
-check(!Object.hasOwn(claudeBundle.selectionRoots, 'mcp'), 'Claude does not advertise an unowned MCP install scope');
-check(!Object.hasOwn(claudeBundle.componentIds, 'mcp'), 'Claude cannot classify stale MCP files for delivery');
 const obsoleteMcpRoot = path.join(ROOT, 'vendors', 'claude', 'mcp');
 check(
   !fs.existsSync(obsoleteMcpRoot) || recursiveCount('vendors/claude/mcp') === 0,
   'obsolete Claude research MCP prototype has no deliverable files'
 );
-check(packageJson.files.includes('!vendors/claude/mcp/**'), 'npm archive excludes obsolete Claude MCP artifacts');
 const obsoleteClaudeSkillRoot = path.join(ROOT, 'vendors', 'claude', 'skills', 'panwrite');
 check(
   !fs.existsSync(obsoleteClaudeSkillRoot) || recursiveCount('vendors/claude/skills/panwrite') === 0,
   'obsolete unowned Claude skill namespace has no deliverable files'
-);
-check(
-  packageJson.files.includes('!vendors/claude/skills/panwrite/**'),
-  'npm archive excludes the obsolete unowned Claude skill namespace'
 );
 check(
   !Object.hasOwn(packageJson.peerDependencies || {}, '@marp-team/marp-cli'),
@@ -174,18 +155,9 @@ check(json('vendors/codex/.agents/plugins/marketplace.json').name === 'panwrite'
 check(json('vendors/copilot/marketplace.json').name === 'panwrite', 'Copilot marketplace is native and namespaced');
 check(json('vendors/antigravity/plugin.json').name === 'panwrite', 'Antigravity plugin metadata is native and namespaced');
 
-section('Safe installation and release posture');
-const installer = read('bin/install.js');
-const uninstaller = read('bin/uninstall.js');
-for (const id of runtimeIds) {
-  check(installer.includes(`--${id}`), `installer documents --${id}`);
-  check(uninstaller.includes(`--${id}`), `uninstaller documents --${id}`);
-}
-check(uninstaller.includes('--dry-run'), 'uninstall supports read-only ownership planning');
-check(installer.includes('Noninteractive installation requires an explicit target or scope'), 'noninteractive installation requires explicit intent');
-check(!/npm publish|'publish'/.test(read('scripts/release.js')) && read('.github/workflows/publish.yml').includes('tags: ["v*"]'), 'only a pushed v* tag publishes, through the publish workflow');
+section('Release posture');
+check(packageJson.private === true && !packageJson.bin, 'the package is private tooling: nothing installs or publishes from npm');
 check(packageJson.engines.node.startsWith('>=20'), 'package requires a maintained Node.js runtime');
-check(packageJson.scripts.prepack === 'npm run check:adapters', 'package creation refuses stale generated adapters');
 
 section('Repository-root marketplaces');
 const rootMarketplaces = {
