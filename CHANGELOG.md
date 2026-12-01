@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** `bib-impact` reads observed citation counts from PanCite's
-  `impact` operation in batches of 25 and needs a PanCite release that
-  includes it. It counts only `matched` results, lists ambiguous, missing and
+  `impact` operation in batches of 25 and needs PanCite 0.4.0, the first
+  release with it. It counts only `matched` results, lists ambiguous, missing and
   unavailable entries under `unknown` with their status, and keeps PanCite's
   provider issues under `errors`. Its default wall clock is 90 seconds
 

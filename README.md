@@ -30,7 +30,7 @@ package name.
 queries Crossref, DataCite and Europe PMC by default, plus explicitly selected academic
 APIs, through the [PanCite](docs/PANCITE.md) MCP server. Results keep their source
 evidence and stay candidates. PanCite is a separate Python package
-(`pip install pancite==0.3.0`) that PanWrite never installs for you; without it the
+(`pip install pancite==0.4.0`) that PanWrite never installs for you; without it the
 research actions run no search. Research actions reach it on PanCode only: the
 skills-only installs on Claude Code, Codex and Copilot CLI bind no `tool.execute`,
 so they run no bundled tool.
