@@ -3,7 +3,8 @@
 PanCite supplies source-backed scholarly discovery to PanWrite. PanWrite owns the writing
 workflow, approval gates and durable project state; PanCite owns provider queries,
 metadata normalization, provenance and deterministic citation export. The integration
-has shipped since `wtf-p@0.7.0` as an optional backend. PanCite itself is a separate Python
+shipped in `wtf-p@0.7.0` as an optional backend and is now PanWrite's only scholarly
+search: `citation-search` has no other backend. PanCite itself is a separate Python
 package that PanWrite never installs, registers or updates.
 
 ## Install the companion
@@ -26,23 +27,21 @@ export PANWRITE_PANCITE_COMMAND="$HOME/.local/share/pancite/bin/pancite-panwrite
 ```
 
 An operator can exercise an installed or checked-out PanWrite package directly; the
-dispatcher lives at `tools/panwrite-tool.js` in every generated envelope:
+dispatcher lives at `pancode/plugin/tools/panwrite-tool.js`:
 
 ```bash
-node vendors/plugin/tools/panwrite-tool.js citation-search \
+node pancode/plugin/tools/panwrite-tool.js citation-search \
   --backend=pancite --query="reproducible research" --limit=5 --timeout=30
 ```
 
-The existing `tool.execute` binding is certified on Clio and Claude Code, so their
-research actions can reach this backend. The five other host projections still report
-the relevant actions unavailable; this backend does not certify their shell execution
-or native MCP lifecycle. The helper is packaged in all nine envelopes, but packaging
-is not a host binding, and an operator's manual CLI check does not change that
-compatibility matrix.
+The `tool.execute` binding is certified on PanCode, so PanWrite's research actions on
+PanCode can reach this backend. Skills-only installations on Claude Code, Codex, and
+Copilot CLI do not bind `tool.execute`, and an operator's manual CLI check does not
+change that boundary.
 
 ## Invoking PanCite in a session
 
-On Clio Coder and Claude Code, two actions reach the backend. Both declare the logical tool `citation.fetch`, which the dispatcher exposes as `citation-search` in `tools/panwrite-tool.js`.
+On PanCode, two actions reach the backend. Both declare the logical tool `citation.fetch`, which the dispatcher exposes as `citation-search` in `tools/panwrite-tool.js`.
 
 1. `research-gap` maps related literature and positions a section against it. Search results stay candidates in research and evidence records, and the action never writes to the project bibliography.
 2. `check-refs` verifies and audits existing bibliography references against scholarly registries.
@@ -54,11 +53,11 @@ For the bundled dispatcher, ask for `--backend=pancite` with an explicit `--prov
 /panwrite:check-refs Audit references with --backend=pancite --providers=crossref,datacite,europe_pmc
 ```
 
-For `research-gap` on Clio at `yolo` autonomy, the bundled dispatcher can search the free, no-key public indexes `crossref`, `datacite`, `europe_pmc`, and `arxiv` without a second approval for each query. The operator already started the session at `yolo` for this research action. Whether the contained sandbox lets the dispatcher reach these indexes was not observed on Clio 0.8; a refused request falls back to the declared author network gate. Only relevant indexes are selected, queries and result limits are bounded, and the workflow records provider IDs, queries, date, limits, and provenance. `PANWRITE_TOOL_OFFLINE=1`, a host refusal, or an unavailable PanCite companion stops the route; the workflow never sends unpublished manuscript text or private notes as search terms. Other provider choices and non-full-auto runs still require an author gate naming the providers and bounded query set.
+For `research-gap` on PanCode at `yolo` autonomy, the bundled dispatcher can search the free, no-key public indexes `crossref`, `datacite`, `europe_pmc`, and `arxiv` without a second approval for each query. The operator already started the session at `yolo` for this research action. Whether the contained sandbox lets the dispatcher reach these indexes has not been observed on PanCode; a refused request falls back to the declared author network gate. Only relevant indexes are selected, queries and result limits are bounded, and the workflow records provider IDs, queries, date, limits, and provenance. `PANWRITE_TOOL_OFFLINE=1`, a host refusal, or an unavailable PanCite companion stops the route; the workflow never sends unpublished manuscript text or private notes as search terms. Other provider choices and non-full-auto runs still require an author gate naming the providers and bounded query set.
 
-On a Clio build with user MCP `actionClass: read` support, an operator can also register PanCite as a trusted, read-class **user** connection. The generated Clio workflow discovers `search-papers` through `gateway`, reads its schema, and prefers that already authorized connection. This path does not require the bundled dispatcher. If the gateway refuses a call, the agent must not retry the same denied request through the dispatcher.
+On PanCode, an operator can also register PanCite as a trusted, read-class **user** MCP server. The generated PanCode workflow calls its `search-papers`, `resolve-paper`, `verify-citation` and `get-citation` tools through `gateway` and prefers that already authorized connection. This path does not require the bundled dispatcher. If the gateway refuses a call, the agent must not retry the same denied request through the dispatcher.
 
-After installing PanCite, add this server to Clio's **user** `mcp.yaml`, using the absolute path reported by `command -v pancite`:
+After installing PanCite, add this server to PanCode's **user** `mcp.yaml` (`<config>/mcp.yaml`), using the absolute path reported by `command -v pancite`:
 
 ```yaml
 version: 1
@@ -69,7 +68,7 @@ servers:
     actionClass: read
 ```
 
-Restart Clio after changing the MCP declaration. Project MCP declarations cannot set `actionClass`; the operator's user declaration is the authorization boundary for this route.
+Run `/reload mcp` or restart PanCode after changing the MCP declaration. Project MCP declarations cannot set `actionClass`; the operator's user declaration is the authorization boundary for this route.
 
 ## Provider choice and costs
 
@@ -88,14 +87,14 @@ requires them is unsupported by this backend.
 It ignores `.env` files, unrelated tokens and `PANCITE_DEFAULT_PROVIDERS`.
 Set optional credentials in the launching process environment. Supplying a key
 never selects a paid provider. No automatic install, vendor fallback, bibliography
-write or client configuration change occurs. Remove the flag to use the existing
-legacy backend; `--offline` refuses both network backends.
+write or client configuration change occurs. `--offline` refuses the backend before
+process launch.
 
 ## Result contract
 
 The companion uses `pancite.panwrite/v1` over one JSON stdin/stdout exchange, then calls
-the official MCP `search-papers` tool through stdio. The seven canonical logical
-tools and declared `network.search` effect stay intact. Other PanCite tools can be
+the official MCP `search-papers` tool through stdio. The `citation.fetch` logical
+tool and its declared `network.search` effect stay intact. Other PanCite tools can be
 configured separately in a host's MCP client; this search backend does not call
 identifier-resolution tools under a search-only permission.
 
@@ -134,12 +133,13 @@ cd ../pancite
 uv run python scripts/check_panwrite.py --panwrite-root /absolute/path/to/panwrite
 ```
 
-The cross-repository check uses generated Clio and Claude dispatchers, the real
+The cross-repository check uses the generated PanCode dispatcher, the real
 MCP stdio transport and fixture provider responses. It does not contact vendors
 or modify a client profile. Companion process tests exercise Linux only; Windows
 and macOS are not qualified.
 
-To stop using the integration, omit `--backend=pancite` and remove
+Without the companion, `citation-search` fails with a PanCite-unavailable error and
+no search runs. To stop using it, remove
 `PANWRITE_PANCITE_COMMAND` from the launching environment. There is no background
 service or MCP registration to remove. The independently installed companion may
 be removed with its Python environment.

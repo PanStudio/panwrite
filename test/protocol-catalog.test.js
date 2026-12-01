@@ -153,8 +153,6 @@ const expectedTools = [
   'bibliography.index',
   'citation.fetch',
   'citation.rank',
-  'citation.scholar-lookup',
-  'citation.semantic-scholar',
 ];
 assert.deepStrictEqual(toolIds, expectedTools);
 for (const tool of toolsRegistry.tools) {
@@ -173,8 +171,6 @@ assert.deepStrictEqual(
     'bibliography.index': true,
     'citation.fetch': false,
     'citation.rank': false,
-    'citation.scholar-lookup': false,
-    'citation.semantic-scholar': false,
   },
   'tool determinism must describe observable clock and network dependencies',
 );
@@ -197,11 +193,6 @@ assert.strictEqual(
   toolsSchema.properties.tools.items.properties.effects.minItems,
   undefined,
   'the tool registry schema must permit pure tools with an empty effect list',
-);
-assert.deepStrictEqual(
-  toolsRegistry.tools.find((tool) => tool.id === 'citation.semantic-scholar').effects,
-  ['network.fetch', 'network.search'],
-  'citation.semantic-scholar must disclose its search and record-fetch methods',
 );
 
 const projectMutationEffects = new Set([

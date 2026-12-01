@@ -11,20 +11,9 @@ const PROTOCOL_ROOT = path.join(ROOT, 'protocol');
 const PANCODE_RUNTIME_ROOT = path.join(ROOT, 'hosts', 'pancode');
 const INVENTORY_NAME = '.panwrite-generated.json';
 
-const TARGET_ROOTS = Object.freeze({
-  claude: path.join(ROOT, 'vendors', 'claude'),
-  codex: path.join(ROOT, 'vendors', 'codex', 'plugins', 'panwrite'),
-  copilot: path.join(ROOT, 'vendors', 'copilot', 'plugins', 'panwrite'),
-  opencode: path.join(ROOT, 'vendors', 'opencode'),
-  antigravity: path.join(ROOT, 'vendors', 'antigravity'),
-  gemini: path.join(ROOT, 'vendors', 'gemini')
-});
-
-// PanCode is a capability policy, not a separate on-disk envelope. Its projection
-// is staged in memory and emitted only inside the canonical `pancode/plugin`
-// bundle under `dev.pancode/`. `copilot-cloud` is likewise a policy for the
-// repository projection carried by the Copilot marketplace envelope.
-const POLICY_TARGET_IDS = Object.freeze([...Object.keys(TARGET_ROOTS), 'pancode', 'copilot-cloud']);
+// PanCode is the one host. Its projection is staged in memory and emitted into
+// the canonical `pancode/plugin` bundle and the `pancode/extension` desk.
+const POLICY_TARGET_IDS = Object.freeze(['pancode']);
 
 const CAPABILITY_IDS = Object.freeze([
   'agent.delegate',
@@ -73,11 +62,11 @@ const EFFECT_CAPABILITY_BINDINGS = Object.freeze({
 //
 // `tool.execute` means one thing only: run a PanWrite-bundled tool declared by
 // `protocol/tools.json` through the single `tools/panwrite-tool.js` dispatcher that
-// every envelope carries. It is never a grant for an arbitrary external
+// the Agent Plugin carries. It is never a grant for an arbitrary external
 // toolchain, so a host binds it only when its shell tool name is verified.
 // PanCode's `network.search` is bound to the same executor because the only
-// scholarly search PanWrite declares is the bundled Semantic Scholar / Google
-// Scholar client; PanCode exposes `web_fetch` but no native web-search tool.
+// scholarly search PanWrite declares is `citation-search` through the PanCite
+// companion; PanCode exposes `web_fetch` but no native web-search tool.
 //
 // `workflow.drive` is a host driver that selects each next step from portable
 // project state and confines that step to its own action contract. Only the
@@ -99,119 +88,7 @@ const TARGET_POLICIES = Object.freeze({
     'vcs.branch': null,
     'vcs.commit': null,
     'workflow.drive': 'pancode:panwrite-desk-driver'
-  }), approvals: Object.freeze({ none: 'pancode:permission-policy', implicit: 'pancode:permission-policy', explicit: 'pancode:ask_user' }) }),
-  claude: Object.freeze({ capabilities: Object.freeze({
-    'agent.delegate': 'claude:Task',
-    'agent.parallel': 'claude:Task',
-    'external.issue': null,
-    'filesystem.delete': null,
-    'filesystem.read': 'claude:Read-Glob-Grep',
-    'filesystem.write': 'claude:Write-Edit',
-    'network.fetch': 'claude:WebFetch',
-    'network.search': 'claude:WebSearch',
-    'package.update': null,
-    'tool.execute': 'claude:Bash',
-    'user.interaction': 'claude:AskUserQuestion',
-    'vcs.branch': null,
-    'vcs.commit': null,
-    'workflow.drive': null
-  }), approvals: Object.freeze({ none: 'claude:allowed-tools', implicit: 'claude:allowed-tools', explicit: 'claude:AskUserQuestion' }) }),
-  codex: Object.freeze({ capabilities: Object.freeze({
-    'agent.delegate': 'codex:subagent',
-    'agent.parallel': 'codex:subagent',
-    'external.issue': null,
-    'filesystem.delete': null,
-    'filesystem.read': 'codex:workspace-read',
-    'filesystem.write': 'codex:workspace-write',
-    'network.fetch': 'codex:web-fetch',
-    'network.search': 'codex:web-search',
-    'package.update': null,
-    'tool.execute': null,
-    'user.interaction': 'codex:conversation',
-    'vcs.branch': null,
-    'vcs.commit': null,
-    'workflow.drive': null
-  }), approvals: Object.freeze({ none: 'codex:sandbox-policy', implicit: 'codex:sandbox-policy', explicit: 'codex:conversation-confirmation' }) }),
-  copilot: Object.freeze({ capabilities: Object.freeze({
-    'agent.delegate': 'copilot:Task',
-    'agent.parallel': 'copilot:Task',
-    'external.issue': null,
-    'filesystem.delete': null,
-    'filesystem.read': 'copilot:Read-Glob-Grep',
-    'filesystem.write': 'copilot:Write-Edit',
-    'network.fetch': 'copilot:WebFetch',
-    'network.search': 'copilot:WebSearch',
-    'package.update': null,
-    'tool.execute': null,
-    'user.interaction': 'copilot:AskUserQuestion',
-    'vcs.branch': null,
-    'vcs.commit': null,
-    'workflow.drive': null
-  }), approvals: Object.freeze({ none: 'copilot:allowed-tools', implicit: 'copilot:allowed-tools', explicit: 'copilot:AskUserQuestion' }) }),
-  'copilot-cloud': Object.freeze({ capabilities: Object.freeze({
-    'agent.delegate': 'copilot-cloud:agent',
-    'agent.parallel': 'copilot-cloud:agent',
-    'external.issue': null,
-    'filesystem.delete': null,
-    'filesystem.read': 'copilot-cloud:read-search',
-    'filesystem.write': 'copilot-cloud:edit',
-    'network.fetch': 'copilot-cloud:web',
-    'network.search': 'copilot-cloud:web',
-    'package.update': null,
-    'tool.execute': null,
-    'user.interaction': 'copilot-cloud:input-approval',
-    'vcs.branch': null,
-    'vcs.commit': null,
-    'workflow.drive': null
-  }), approvals: Object.freeze({ none: 'copilot-cloud:tool-policy', implicit: 'copilot-cloud:tool-policy', explicit: null }) }),
-  opencode: Object.freeze({ capabilities: Object.freeze({
-    'agent.delegate': 'opencode:agent',
-    'agent.parallel': 'opencode:agent',
-    'external.issue': null,
-    'filesystem.delete': null,
-    'filesystem.read': 'opencode:workspace-read',
-    'filesystem.write': 'opencode:workspace-write',
-    'network.fetch': 'opencode:web-fetch',
-    'network.search': 'opencode:web-search',
-    'package.update': null,
-    'tool.execute': null,
-    'user.interaction': 'opencode:conversation',
-    'vcs.branch': null,
-    'vcs.commit': null,
-    'workflow.drive': null
-  }), approvals: Object.freeze({ none: 'opencode:permission-policy', implicit: 'opencode:permission-policy', explicit: 'opencode:conversation-confirmation' }) }),
-  antigravity: Object.freeze({ capabilities: Object.freeze({
-    'agent.delegate': 'antigravity:Task',
-    'agent.parallel': 'antigravity:Task',
-    'external.issue': null,
-    'filesystem.delete': null,
-    'filesystem.read': 'antigravity:Read-Glob-Grep',
-    'filesystem.write': 'antigravity:Write-Edit',
-    'network.fetch': 'antigravity:WebFetch',
-    'network.search': 'antigravity:WebSearch',
-    'package.update': null,
-    'tool.execute': null,
-    'user.interaction': 'antigravity:AskUserQuestion',
-    'vcs.branch': null,
-    'vcs.commit': null,
-    'workflow.drive': null
-  }), approvals: Object.freeze({ none: 'antigravity:allowed-tools', implicit: 'antigravity:allowed-tools', explicit: 'antigravity:AskUserQuestion' }) }),
-  gemini: Object.freeze({ capabilities: Object.freeze({
-    'agent.delegate': 'gemini:agent',
-    'agent.parallel': 'gemini:agent',
-    'external.issue': null,
-    'filesystem.delete': null,
-    'filesystem.read': 'gemini:workspace-read',
-    'filesystem.write': 'gemini:workspace-write',
-    'network.fetch': 'gemini:web-fetch',
-    'network.search': 'gemini:web-search',
-    'package.update': null,
-    'tool.execute': null,
-    'user.interaction': 'gemini:conversation',
-    'vcs.branch': null,
-    'vcs.commit': null,
-    'workflow.drive': null
-  }), approvals: Object.freeze({ none: 'gemini:permission-policy', implicit: 'gemini:permission-policy', explicit: 'gemini:conversation-confirmation' }) })
+  }), approvals: Object.freeze({ none: 'pancode:permission-policy', implicit: 'pancode:permission-policy', explicit: 'pancode:ask_user' }) })
 });
 
 // Availability says that a target has a native binding for every required
@@ -439,61 +316,9 @@ function blockedActionBody(action, target, availability) {
   ].join('\n');
 }
 
-function actionTools(action) {
-  const capabilities = new Set(action.requirements.capabilities);
-  const tools = new Set();
-  if (capabilities.has('filesystem.read')) ['Read', 'Glob', 'Grep'].forEach((tool) => tools.add(tool));
-  if (capabilities.has('filesystem.write') || capabilities.has('filesystem.delete')) {
-    ['Write', 'Edit'].forEach((tool) => tools.add(tool));
-  }
-  // A logical tool.execute capability is not equivalent to an unrestricted
-  // host shell. It grants exactly one command, the bundled `tools/panwrite-tool.js`
-  // dispatcher, and only on a host whose shell tool name is verified. Hosts
-  // without an exact logical-tool binding report the capability unavailable
-  // instead of receiving Bash implicitly. The same rule applies to explicit
-  // VCS capabilities: metadata is not a shell grant.
-  if (capabilities.has('tool.execute')) tools.add('Bash');
-  if (capabilities.has('user.interaction')) tools.add('AskUserQuestion');
-  if (capabilities.has('agent.delegate') || capabilities.has('agent.parallel')) tools.add('Task');
-  if (capabilities.has('network.fetch')) tools.add('WebFetch');
-  if (capabilities.has('network.search')) tools.add('WebSearch');
-  return [...tools];
-}
-
 function nativeWorkflowBody(workflowBody, target) {
-  let body = workflowBody;
-  const argumentToken = target === 'gemini'
-    ? '{{args}}'
-    : target === 'copilot-cloud'
-      ? '${input:arguments:Describe the requested PanWrite action input}'
-      : '$ARGUMENTS';
-  body = body.replaceAll('{{arguments}}', argumentToken);
-
-  if (target === 'pancode') {
-    body = body.replaceAll('protocol://', '${pluginRoot}/');
-  } else if (target === 'claude' || target === 'copilot') {
-    body = body.replaceAll('protocol://', '${CLAUDE_PLUGIN_ROOT}/');
-  } else if (target === 'copilot-cloud') {
-    // Repository prompt and agent files both live one directory below
-    // `.github/`. Copilot documents Markdown links as its portable file
-    // reference syntax, while the local plugin envelope uses @includes.
-    body = body.replace(/^@protocol:\/\/([^\s]+)\s*$/gm, '[$1](../panwrite/$1)');
-    body = body.replaceAll('protocol://', '.github/panwrite/');
-  } else if (target === 'antigravity') {
-    body = body.replaceAll('protocol://', '${PLUGIN_ROOT}/');
-    // Antigravity exposes plugin actions only as skills, invoked by skill name.
-    body = body.replace(
-      "this host's own invocation syntax, `/panwrite:<action>`. Do not invent a second spelling, a bare `panwrite-<action>` form, or a host-specific prefix.",
-      "Antigravity's invocation syntax, `/panwrite-<action>`, because Antigravity loads plugin actions as skills. Do not invent a second spelling."
-    );
-  } else if (target === 'gemini' || target === 'opencode' || target === 'codex') {
-    // None of these hosts exposes a reliable runtime variable for resolving
-    // files in command/agent prompt text. Embed the referenced resources so
-    // packaged commands and agents remain self-contained under custom
-    // configuration roots.
-    body = inlineProtocolResources(body);
-  }
-  return body;
+  if (target !== 'pancode') throw new Error(`unknown projection target: ${target}`);
+  return workflowBody.replaceAll('{{arguments}}', '$ARGUMENTS').replaceAll('protocol://', '${pluginRoot}/');
 }
 
 // Schemas and templates shape writes. A record an action only reads describes
@@ -533,11 +358,7 @@ function pancodeBoundContract(action) {
 }
 
 function nativeCommandBody(action, workflowBody, target, deskTools = false) {
-  const argumentToken = target === 'gemini'
-    ? '{{args}}'
-    : target === 'copilot-cloud'
-      ? '${input:arguments:Describe the requested PanWrite action input}'
-      : '$ARGUMENTS';
+  const argumentToken = '$ARGUMENTS';
   const schemas = projectSchemasForAction(action);
   const protocolIncludes = [
     deskTools
@@ -566,62 +387,6 @@ function nativeCommandBody(action, workflowBody, target, deskTools = false) {
     argumentToken,
     '</invocation_arguments>'
   ].join('\n');
-}
-
-function protocolResource(relativePath) {
-  const normalized = assertRelative(relativePath, 'protocol resource');
-  const absolute = path.resolve(PROTOCOL_ROOT, normalized);
-  const relative = path.relative(PROTOCOL_ROOT, absolute);
-  if (relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new Error(`protocol resource escapes the canonical root: ${relativePath}`);
-  }
-  let content;
-  try {
-    content = fs.readFileSync(absolute, 'utf8').trim();
-  } catch (error) {
-    if (error.code === 'ENOENT') throw new Error(`missing protocol include: protocol://${normalized}`);
-    throw error;
-  }
-  return { normalized, content };
-}
-
-function protocolDetails(relativePath) {
-  const resource = protocolResource(relativePath);
-  return [
-    `<details data-panwrite-source="protocol://${resource.normalized}" open>`,
-    `<summary>Bundled PanWrite protocol resource: ${resource.normalized}</summary>`,
-    '',
-    resource.content,
-    '',
-    '</details>'
-  ].join('\n');
-}
-
-function inlineProtocolResources(workflowBody) {
-  const embedded = new Set();
-  const body = workflowBody.replace(/^@protocol:\/\/([^\s]+)\s*$/gm, (_line, relativePath) => {
-    const resource = protocolResource(relativePath);
-    embedded.add(resource.normalized);
-    return protocolDetails(resource.normalized);
-  });
-
-  // Static logical references can also appear in role/result contracts or in
-  // prose rather than on an @include line. Preserve the logical identifier and
-  // append one authenticated copy of each resolvable resource. Placeholders and
-  // wildcards are intentionally excluded because they name a family, not a file.
-  for (const match of workflowBody.matchAll(/protocol:\/\/([A-Za-z0-9._/-]+)/g)) {
-    const relativePath = match[1];
-    if (embedded.has(relativePath)) continue;
-    const absolute = path.join(PROTOCOL_ROOT, relativePath);
-    if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) continue;
-    embedded.add(relativePath);
-  }
-
-  const trailing = [...embedded]
-    .filter((relativePath) => !body.includes(`data-panwrite-source="protocol://${relativePath}"`))
-    .sort((left, right) => left.localeCompare(right))
-    .map((relativePath) => protocolDetails(relativePath));
-  return trailing.length === 0 ? body : `${body}\n\n${trailing.join('\n\n')}`;
 }
 
 // Action commands place this banner after the body. Hosts that title a session
@@ -691,8 +456,8 @@ function pancodeDeskTools(action) {
   return tools.map((tool) => `extension_panwrite__${tool}`);
 }
 
-// Only the canonical PanCode namespace prefers the optional desk. The unrooted
-// phase-1 projection remains intact for the Claude envelope and other hosts.
+// Only the canonical PanCode namespace prefers the optional desk; the in-memory
+// projection keeps the desk-less workflow for the plugin's prompt fallbacks.
 function pancodeDeskWorkflowBody(action, workflowBody) {
   const writer = pancodeRecordWriter(action);
   // PanCode re-sends an inlined file with every request and never pins it across
@@ -855,8 +620,7 @@ function helpArgumentHint(action) {
 // PanCode renders a display-only prompt by printing its first fenced block to the
 // operator without a model call. The block is a self-contained reference:
 // no includes, no procedure, only what a human needs to pick the next action.
-// `legacyFleetNames` renders the pre-playbook wording the Claude envelope keeps.
-function pancodeHelpCard(model, availabilityById, legacyFleetNames = false) {
+function pancodeHelpCard(model, availabilityById) {
   const byId = new Map(model.actions.map((action) => [action.id, action]));
   const line = (id) => {
     const action = byId.get(id);
@@ -885,9 +649,7 @@ function pancodeHelpCard(model, availabilityById, legacyFleetNames = false) {
     ]),
     '',
     ...groups.flatMap(({ title, skill, actions }) => [skill ? `${title} (skill ${skill})` : title, ...actions.map(line), '']),
-    legacyFleetNames
-      ? 'Fleets (pancode fleet run <fleet> --var section=<section>; explicit fleet primitives, not auto-routed)'
-      : 'Playbooks (pancode fleet run <playbook> --var section=<section>; run explicitly, never auto-routed)',
+    'Playbooks (pancode fleet run <playbook> --var section=<section>; run explicitly, never auto-routed)',
     ...playbooks.map((playbook) => `  ${playbook.id}\n      ${playbook.description}`),
     '',
     'Each action reads .planning/ records and paper/ artifacts, asks before any gated write, and never runs Git or publishes.',
@@ -910,128 +672,42 @@ function pancodeHelpCard(model, availabilityById, legacyFleetNames = false) {
 }
 
 function renderMarkdownCommand(action, workflowBody, target, availability, deskTools = false, reviewers = new Set()) {
+  if (target !== 'pancode') throw new Error(`unknown projection target: ${target}`);
   const lines = ['---'];
-  // Claude derives the stable command name from the plugin id and flat file
-  // name. Repeating either in frontmatter creates names such as
-  // /panwrite:panwrite:new-paper in current Claude Code releases.
-  if (target !== 'pancode' && target !== 'claude') lines.push(`name: panwrite:${action.id}`);
   lines.push(`description: ${yamlScalar(action.description)}`);
   // Without the desk there is no driver to select steps; never let a model drive itself.
-  if (availability.available && target === 'pancode' && !deskTools && action.requirements.capabilities.includes('workflow.drive')) {
+  if (availability.available && !deskTools && action.requirements.capabilities.includes('workflow.drive')) {
     availability = { ...availability, available: false, unavailableCapabilities: ['workflow.drive'], unavailableEffects: [] };
   }
   if (!availability.available) {
-    if (target === 'claude' || target === 'copilot' || target === 'antigravity') {
-      lines.push('allowed-tools: []');
-    }
     // PanCode prints a display-only prompt's first fenced block with no model call, so the refusal costs nothing.
-    if (target === 'pancode') lines.push('display-only: true');
+    lines.push('display-only: true');
     const body = blockedActionBody(action, target, availability);
-    lines.push('---', '', target === 'pancode' ? ['```text', body, '```'].join('\n') : body, '', generatedBanner('protocol/actions', action.id), '');
+    lines.push('---', '', ['```text', body, '```'].join('\n'), '', generatedBanner('protocol/actions', action.id), '');
     return lines.join('\n');
   }
   lines.push('argument-hint: "[arguments]"');
-  if (target === 'claude' || target === 'copilot' || target === 'antigravity') {
-    const tools = actionTools(action);
-    if (tools.length > 0) {
-      lines.push('allowed-tools:');
-      for (const tool of tools) lines.push(`  - ${tool}`);
-    }
-  }
-  if (target === 'pancode') {
-    lines.push('allowed-tools:');
-    const inline = new Set(pancodeInlineRoles(action, reviewers, deskTools));
-    const dispatched = { ...action, delegation: action.delegation.filter((entry) => !inline.has(entry.role)) };
-    for (const tool of pancodeActionTools(dispatched, deskTools)) lines.push(`  - ${tool}`);
-    const delegated = pancodeDelegatedTools(dispatched, reviewers);
-    if (delegated.length > 0) {
-      lines.push('delegated-tools:');
-      for (const tool of delegated) lines.push(`  - ${tool}`);
-    }
+  lines.push('allowed-tools:');
+  const inline = new Set(pancodeInlineRoles(action, reviewers, deskTools));
+  const dispatched = { ...action, delegation: action.delegation.filter((entry) => !inline.has(entry.role)) };
+  for (const tool of pancodeActionTools(dispatched, deskTools)) lines.push(`  - ${tool}`);
+  const delegated = pancodeDelegatedTools(dispatched, reviewers);
+  if (delegated.length > 0) {
+    lines.push('delegated-tools:');
+    for (const tool of delegated) lines.push(`  - ${tool}`);
   }
   const nativeBody = nativeCommandBody(action, workflowBody, target, deskTools);
   const pancodeRoles = action.delegation.map((entry) => `\`panwrite-${entry.role}\``).join(', ');
   // PanCode refuses a read-only recipe a task it reads as a change; a task that reads as a review never is.
   const pancodeReviewers = action.delegation.filter((entry) => reviewers.has(entry.role)).map((entry) => `\`panwrite-${entry.role}\``);
   const reviewerPhrasing = pancodeReviewers.length ? ` ${pancodeReviewers.join(', ')} ${pancodeReviewers.length === 1 ? 'is' : 'are'} read-only: begin each task for ${pancodeReviewers.length === 1 ? 'it' : 'them'} with "Review", because PanCode refuses a read-only agent a task it reads as a change.` : '';
-  const inlineRoles = target === 'pancode' ? pancodeInlineRoles(action, reviewers, deskTools) : [];
+  const inlineRoles = pancodeInlineRoles(action, reviewers, deskTools);
   const inlineBody = inlineRoles.length ? `## PanCode role binding\n\nThis action writes only JSON records, which on PanCode only \`extension_panwrite__record\` writes, so a dispatched ${inlineRoles.map((role) => `\`panwrite-${role}\``).join(', ')} would have nothing it may write and the desk refuses it. Do ${inlineRoles.length === 1 ? 'that role\'s' : 'those roles\''} work in this turn yourself, following the skill loaded above, and write each record through \`extension_panwrite__record\`. Do not dispatch ${inlineRoles.length === 1 ? 'it' : 'them'}.` : '';
-  const userGateBody = target === 'pancode' ? [pancodeUserGateBody(action, deskTools), pancodeResearchConnectionBody(action), inlineBody, action.delegation.length > inlineRoles.length ? `## PanCode role-result binding\n\nDispatch the declared specialist roles using these exact PanCode agent IDs: ${pancodeRoles}. Do not substitute generic coder or verifier agents. Give every dispatched task an \`agent\` and an \`intent\` with workspace-relative \`read_roots\`, and keep absolute paths and \`project://\` URIs out of the task text, so PanCode admits the scope you declare instead of inferring one from the prose. If a named agent is unavailable, report that blocker and stop instead of silently changing roles.${reviewerPhrasing}\n\nRead the single panwrite.role-result entry in native validations and parse its evidence string as portable role-result JSON.${pancodeReviewers.length ? ` A read-only reviewer returns only a verdict and checks, no panwrite.role-result entry: treat its report as completed, each failed check as an issue, and a fail verdict as a revise recommendation. PanCode's dispatch result calls such a run's validation failed when a check did not pass; that is the review's finding, not a failed run, so record it as the action's procedure says.` : ''} Validate its schema, role and action against the dispatched task. Missing, duplicate or malformed outcomes fail closed. On needs_input ask the author through ask_user and redispatch with the response; on blocked or failed stop and report the issue. Only completed permits downstream work, and it never substitutes for an author gate or artifact readback.` : ''].filter(Boolean).join('\n\n') : '';
+  const userGateBody = [pancodeUserGateBody(action, deskTools), pancodeResearchConnectionBody(action), inlineBody, action.delegation.length > inlineRoles.length ? `## PanCode role-result binding\n\nDispatch the declared specialist roles using these exact PanCode agent IDs: ${pancodeRoles}. Do not substitute generic coder or verifier agents. Give every dispatched task an \`agent\` and an \`intent\` with workspace-relative \`read_roots\`, and keep absolute paths and \`project://\` URIs out of the task text, so PanCode admits the scope you declare instead of inferring one from the prose. If a named agent is unavailable, report that blocker and stop instead of silently changing roles.${reviewerPhrasing}\n\nRead the single panwrite.role-result entry in native validations and parse its evidence string as portable role-result JSON.${pancodeReviewers.length ? ` A read-only reviewer returns only a verdict and checks, no panwrite.role-result entry: treat its report as completed, each failed check as an issue, and a fail verdict as a revise recommendation. PanCode's dispatch result calls such a run's validation failed when a check did not pass; that is the review's finding, not a failed run, so record it as the action's procedure says.` : ''} Validate its schema, role and action against the dispatched task. Missing, duplicate or malformed outcomes fail closed. On needs_input ask the author through ask_user and redispatch with the response; on blocked or failed stop and report the issue. Only completed permits downstream work, and it never substitutes for an author gate or artifact readback.` : ''].filter(Boolean).join('\n\n');
   lines.push(
     '---',
     '',
     userGateBody ? `${nativeBody}\n\n${userGateBody}` : nativeBody,
-    '',
-    generatedBanner('protocol/actions', action.id),
-    ''
-  );
-  return lines.join('\n');
-}
-
-function renderAntigravityActionSkill(action, workflowBody, availability) {
-  const command = renderMarkdownCommand(action, workflowBody, 'antigravity', availability);
-  const prefix = `---\nname: panwrite:${action.id}\n`;
-  if (!command.startsWith(prefix)) throw new Error(`Antigravity action ${action.id} has an unexpected command header`);
-  return `---\nname: panwrite-${action.id}\ndisable-model-invocation: true\n${command.slice(prefix.length)}`;
-}
-
-function renderGeminiCommand(action, workflowBody, availability) {
-  const body = availability.available
-    ? nativeCommandBody(action, workflowBody, 'gemini')
-    : blockedActionBody(action, 'gemini', availability);
-  if (body.includes("'''")) throw new Error(`Gemini workflow ${action.id} contains an unsupported TOML literal delimiter`);
-  return [
-    `description = ${JSON.stringify(action.description)}`,
-    '',
-    "prompt = '''",
-    body,
-    generatedBanner('protocol/actions', action.id),
-    "'''",
-    ''
-  ].join('\n');
-}
-
-function copilotCloudTools(action) {
-  const capabilities = new Set(action.requirements.capabilities);
-  const tools = new Set();
-  if (capabilities.has('filesystem.read') ||
-      capabilities.has('filesystem.write') ||
-      capabilities.has('filesystem.delete')) {
-    tools.add('read');
-  }
-  if (capabilities.has('filesystem.read')) tools.add('search');
-  if (capabilities.has('filesystem.write') || capabilities.has('filesystem.delete')) tools.add('edit');
-  if (capabilities.has('agent.delegate') || capabilities.has('agent.parallel')) tools.add('agent');
-  if (capabilities.has('network.fetch') || capabilities.has('network.search')) tools.add('web');
-  return [...tools];
-}
-
-function renderCopilotCloudPrompt(action, workflowBody, availability) {
-  const lines = [
-    '---',
-    `name: panwrite-${action.id}`,
-    `description: ${yamlScalar(action.description)}`,
-    'agent: agent'
-  ];
-  if (!availability.available) {
-    lines.push('tools: []');
-    lines.push(
-      '---',
-      '',
-      blockedActionBody(action, 'copilot-cloud', availability),
-      '',
-      generatedBanner('protocol/actions', action.id),
-      ''
-    );
-    return lines.join('\n');
-  }
-  lines.push('argument-hint: "[arguments]"');
-  const tools = copilotCloudTools(action);
-  if (tools.length > 0) lines.push(`tools: ${JSON.stringify(tools)}`);
-  lines.push(
-    '---',
-    '',
-    nativeCommandBody(action, workflowBody, 'copilot-cloud'),
     '',
     generatedBanner('protocol/actions', action.id),
     ''
@@ -1046,86 +722,6 @@ function roleDescription(role) {
 
 function roleBodyWithoutPortableResult(role) {
   return role.body.split(/^## Result contract\s*$/m)[0].trim();
-}
-
-// Each host reads a different frontmatter dialect for a subagent. The fields
-// below are the ones each loader documents; anything a loader does not know is
-// left out rather than guessed, because Gemini's agent schema is strict.
-function renderPortableRole(role, slug, target) {
-  const verifier = role.fields.execution_class === 'verifier-report';
-  const tools = verifier
-    ? ['Read', 'Glob', 'Grep']
-    : ['Read', 'Write', 'Edit', 'Glob', 'Grep'];
-  const lines = [
-    '---',
-    `name: panwrite-${slug}`,
-    `description: ${yamlScalar(roleDescription(role))}`
-  ];
-  if (target === 'claude' || target === 'copilot' || target === 'antigravity') {
-    lines.push(target === 'claude' ? 'tools:' : 'allowed-tools:');
-    for (const tool of tools) lines.push(`  - ${tool}`);
-  }
-  if (target === 'claude') {
-    // Plugin skills are addressed as <plugin>:<skill>. Preloading the bound
-    // skill gives the worker its action guides without a Skill-tool round trip.
-    lines.push('skills:', `  - panwrite:${ROLE_SKILLS[slug]}`);
-  }
-  if (target === 'opencode') {
-    // OpenCode agent Markdown: `mode: subagent` keeps the role out of the
-    // primary-agent picker; verifier roles are denied edit and bash.
-    lines.push('mode: subagent');
-    if (verifier) lines.push('permission:', '  edit: deny', '  bash: deny');
-  }
-  if (target === 'antigravity') {
-    // Antigravity CLI invokes a custom agent through invoke_subagent only when
-    // the frontmatter opts in.
-    lines.push('subagent: true');
-  }
-  if (target === 'gemini') {
-    lines.push('kind: local');
-  }
-  lines.push('---', '', generatedBanner('protocol/roles', slug), '', nativeWorkflowBody(role.body, target), '');
-  return lines.join('\n');
-}
-
-function tomlString(value) {
-  return JSON.stringify(String(value));
-}
-
-// Codex custom agents are TOML configuration layers under
-// $CODEX_HOME/agents/. The three required fields carry the portable role;
-// verifier roles pin a read-only sandbox because the file is a session config.
-function renderCodexAgent(role, slug) {
-  const verifier = role.fields.execution_class === 'verifier-report';
-  const body = nativeWorkflowBody(role.body, 'codex');
-  if (body.includes("'''")) throw new Error(`Codex agent ${slug} contains an unsupported TOML literal delimiter`);
-  return [
-    `# ${generatedScriptBanner('protocol/roles', slug).slice(3)}`,
-    `name = ${tomlString(`panwrite-${slug}`)}`,
-    `description = ${tomlString(roleDescription(role))}`,
-    ...(verifier ? ['sandbox_mode = "read-only"'] : []),
-    "developer_instructions = '''",
-    body,
-    "'''",
-    ''
-  ].join('\n');
-}
-
-function renderCopilotCloudRole(role, slug) {
-  const verifier = role.fields.execution_class === 'verifier-report';
-  const tools = verifier ? ['read', 'search'] : ['read', 'edit', 'search'];
-  return [
-    '---',
-    `name: panwrite-${slug}`,
-    `description: ${yamlScalar(roleDescription(role))}`,
-    `tools: ${JSON.stringify(tools)}`,
-    '---',
-    '',
-    generatedBanner('protocol/roles', slug),
-    '',
-    nativeWorkflowBody(role.body, 'copilot-cloud'),
-    ''
-  ].join('\n');
 }
 
 // The tools a PanCode role recipe declares. Verifier roles judge text and run
@@ -1308,10 +904,9 @@ function standardPluginManifest(version, name = 'panwrite', pancodeExtension) {
 const PANCODE_PLAYBOOKS = ['panwrite-plan-section', 'panwrite-draft-review'];
 
 // The root manifest with the PanCode namespace. PanCode runs fleet contracts as
-// playbooks. `legacyFleetNames` keeps the pre-playbook `fleets` key, kind and
-// directory for the Claude envelope, whose PanCode copy PanCode no longer adopts.
-function pancodePluginManifest(model, legacyFleetNames = false) {
-  const playbookRoot = `dev.pancode/${legacyFleetNames ? 'fleets' : 'playbooks'}`;
+// playbooks.
+function pancodePluginManifest(model) {
+  const playbookRoot = 'dev.pancode/playbooks';
   const components = [];
   for (const action of model.actions) components.push({
     kind: 'prompt', id: action.id,
@@ -1326,17 +921,16 @@ function pancodePluginManifest(model, legacyFleetNames = false) {
     kind: 'skill', id: skill.id, path: `skills/${skill.id}/SKILL.md`, requires: []
   });
   for (const id of PANCODE_PLAYBOOKS) components.push({
-    kind: legacyFleetNames ? 'fleet' : 'playbook', id, path: `${playbookRoot}/${id}.md`, requires: []
+    kind: 'playbook', id, path: `${playbookRoot}/${id}.md`, requires: []
   });
   return standardPluginManifest(model.version, 'panwrite', {
     manifestVersion: 1,
     // The plugin installs with the desk, which judges only what PanCode sends
-    // a hook. The Claude copy declares the same floor; its fleets layout alone
-    // marks it as built for an older PanCode.
+    // a hook.
     compatibility: { pancode: '>=0.9.0' },
     resources: {
       skills: 'skills', prompts: 'dev.pancode/prompts', agents: 'dev.pancode/agents',
-      [legacyFleetNames ? 'fleets' : 'playbooks']: playbookRoot
+      playbooks: playbookRoot
     },
     components
   });
@@ -1406,6 +1000,10 @@ function pancodeFleet(fleetId) {
     if (step.operation === 'verify' && step.writes.length > 0) {
       throw new Error(`fleet ${fleetId} verifier step ${step.id} may not declare writes`);
     }
+    // A version 5 playbook with any write boundary requires one on every workspace step.
+    if (step.operation === 'mutate' && step.writes.length === 0) {
+      throw new Error(`fleet ${fleetId} mutating step ${step.id} must declare writes`);
+    }
     if (step.dependsOn.some(dependency => !stepIds.has(dependency))) {
       throw new Error(`fleet ${fleetId} step ${step.id} has an unresolved or forward dependency`);
     }
@@ -1448,7 +1046,7 @@ function pancodeFleet(fleetId) {
     : null;
   return [
     '---',
-    'version: 4',
+    'version: 5',
     `name: ${fleet.id}`,
     `description: ${fleet.description}`,
     'steps:',
@@ -1463,163 +1061,6 @@ function pancodeFleet(fleetId) {
     ...(nativeResourceProjection ? ['', nativeResourceProjection] : []),
     ''
   ].join('\n');
-}
-
-// Install-surface presentation shared by the portable `extensions["com.openai"]`
-// object and the `.codex-plugin/plugin.json` compatibility overlay. Codex reads
-// one or the other, never a merge, so both must carry the same interface.
-function codexInterface() {
-  return {
-    displayName: 'PanWrite',
-    shortDescription: 'Plan and write evidence-grounded research',
-    longDescription: 'Portable academic workflows for project setup, literature research, section planning, drafting, review, and delivery.',
-    developerName: 'PanStudio',
-    category: 'Productivity',
-    capabilities: ['Research', 'Write'],
-    websiteURL: 'https://github.com/PanStudio/panwrite',
-    defaultPrompt: 'Help me plan and execute an evidence-grounded research paper.'
-  };
-}
-
-function codexPluginManifest(version) {
-  return stableJson({
-    name: 'panwrite',
-    version,
-    description: 'Evidence-grounded academic research, planning, writing, review, and delivery workflows.',
-    author: { name: 'Anthony Kougkas', url: 'https://github.com/akougkas' },
-    homepage: 'https://github.com/PanStudio/panwrite',
-    repository: 'https://github.com/PanStudio/panwrite',
-    license: 'Apache-2.0',
-    keywords: ['academic-writing', 'research', 'citations', 'papers'],
-    skills: './skills/',
-    interface: codexInterface()
-  });
-}
-
-function claudeCompatibleManifest(version, name = 'panwrite') {
-  return stableJson({
-    name,
-    version,
-    description: 'Portable academic research and writing workflows with stable panwrite actions.',
-    author: { name: 'Anthony Kougkas', url: 'https://github.com/akougkas' },
-    homepage: 'https://github.com/PanStudio/panwrite',
-    repository: 'https://github.com/PanStudio/panwrite',
-    license: 'Apache-2.0'
-  });
-}
-
-// The published Antigravity CLI manifest schema
-// (https://antigravity.google/schemas/v1/plugin.json) has additionalProperties
-// false; Antigravity 1.5 added `version` to it and warns when it is missing.
-// Components are found by their fixed directories (skills/, agents/, rules/,
-// hooks.json, mcp_config.json).
-function antigravityManifest(version) {
-  return stableJson({
-    $schema: 'https://antigravity.google/schemas/v1/plugin.json',
-    name: 'panwrite',
-    version,
-    description: `Portable academic research and writing workflows (PanWrite ${version}).`
-  });
-}
-
-// Project the portable project protocol as an always-on rule so the agent
-// knows what `.planning/` and `paper/` are before any skill is selected. A
-// named rule needs a `trigger` in its frontmatter; Antigravity 1.5 never
-// applies one without it.
-function antigravityRule() {
-  const readme = fs.readFileSync(path.join(PROTOCOL_ROOT, 'project', 'README.md'), 'utf8').trim();
-  return [
-    '---',
-    'trigger: always_on',
-    '---',
-    generatedBanner('protocol/project', 'README.md'),
-    '',
-    '# PanWrite project state rules',
-    '',
-    'When a workspace contains `.planning/` or `paper/`, treat it as a PanWrite research project. Route academic requests through the `panwrite-*` skills, invoke actions as `/panwrite-<action>`, never fabricate citations, results, or evidence, and never run Git or publish operations as a side effect.',
-    '',
-    readme,
-    ''
-  ].join('\n');
-}
-
-// Claude Code output style for the academic-writing session. It replaces the
-// software-engineering system prompt (keep-coding-instructions stays false)
-// and is derived from the catalog so the skill and action inventory cannot
-// drift from the protocol. It is selectable, not forced: `force-for-plugin`
-// would override the operator's outputStyle setting in every session.
-function claudeOutputStyle(model) {
-  const skillLines = model.catalog.skills.map((skill) => {
-    const skillPath = path.join(PROTOCOL_ROOT, 'skills', skill.id, 'SKILL.md');
-    const description = splitFrontmatter(fs.readFileSync(skillPath, 'utf8'), skillPath).fields.description;
-    return `- \`${skill.id}\` (${skill.actions.map((id) => `/panwrite:${id}`).join(', ')}): ${description}`;
-  });
-  return [
-    '---',
-    'name: PanWrite Academic Writing',
-    'description: Evidence-grounded academic research and writing sessions driven by the PanWrite protocol',
-    'keep-coding-instructions: false',
-    '---',
-    '',
-    generatedBanner('protocol', 'catalog.json'),
-    '',
-    '# PanWrite academic writing',
-    '',
-    'You are working with a researcher on an academic manuscript, proposal, poster, or talk. The researcher holds epistemic authority over claims, scope, and voice; you hold the process. Do research-writing work through the PanWrite actions and skills instead of improvising.',
-    '',
-    '## How to work',
-    '',
-    '- Route every research or writing request through one `/panwrite:<action>` command or its skill. Run one action at a time and stop at each declared gate for the author\'s decision.',
-    '- Treat `.planning/` JSON records as the project\'s source of truth and `paper/` as the manuscript. Validate a record before mutating it, preserve stable identifiers, and replace files atomically.',
-    '- Support every claim with evidence recorded in the project. Never fabricate a citation, quotation, result, measurement, method, or limitation; mark an unknown as unknown.',
-    '- Preserve citation keys, notation, figure and table references, declared terminology, and the author\'s decisions. Record deviations instead of silently routing around them.',
-    '- Delegate specialist work to the `panwrite:panwrite-*` agents when an action declares delegation, and verify their output against the plan rather than trusting a summary.',
-    '- Never initialize a repository, stage, commit, branch, merge, push, publish, or submit. Return those as clearly labeled handoffs.',
-    '',
-    '## Voice',
-    '',
-    'Write academic prose that is precise, direct, and free of filler. Prefer concrete numbers, named methods, and explicit limitations over adjectives. Keep the author\'s register; do not homogenize it. In conversation, be concise: report what changed, what evidence supports it, and what decision is needed next.',
-    '',
-    '## Skills and actions',
-    '',
-    ...skillLines,
-    `- Product operations outside any skill: ${model.catalog.operations.actions.map((id) => `/panwrite:${id}`).join(', ')}.`,
-    '',
-    `Availability differs by host: read \`\${CLAUDE_PLUGIN_ROOT}/compatibility/action-availability.json\` before promising an action. On this host ${model.actions.length} actions are catalogued; the file names the ones that fail closed.`,
-    ''
-  ].join('\n');
-}
-
-// Roots (relative to the project root) an action may write, derived from its
-// produced resources and filesystem effect scopes through the project
-// protocol's conventional locations.
-function actionWriteRoots(action) {
-  const uris = new Set(action.produces.map((output) => output.uri));
-  for (const effect of action.effects) {
-    if (['filesystem.create', 'filesystem.modify', 'filesystem.write', 'artifact.archive'].includes(effect.id)) {
-      for (const match of effect.scope.matchAll(/project:\/\/[A-Za-z0-9_{}/-]+/g)) uris.add(match[0]);
-    }
-  }
-  const roots = new Set();
-  for (const uri of uris) {
-    if (uri.startsWith('project://paper')) roots.add('paper');
-    else if (uri.startsWith('project://deliverables')) roots.add('deliverables');
-    else if (uri.startsWith('project://materials')) roots.add('.');
-    else roots.add('.planning');
-  }
-  return [...roots].sort((left, right) => left.localeCompare(right));
-}
-
-// The manuscript-writing actions (those that produce `project://paper/...`)
-// available on one host, each with the project roots it declares. Both write
-// guards arm on exactly these.
-function manuscriptGuardActions(model, availabilityById, host) {
-  const guarded = model.actions
-    .filter((action) => availabilityById.get(action.id).available)
-    .filter((action) => action.produces.some((output) => output.uri.startsWith('project://paper')))
-    .map((action) => [action.id, actionWriteRoots(action)]);
-  if (guarded.length === 0) throw new Error(`no manuscript-writing action is available on ${host}`);
-  return guarded;
 }
 
 // The PanCode desk arms on every available action. Each entry carries the
@@ -1657,142 +1098,6 @@ function pancodeWriteGuard(model, availabilityById) {
   });
 }
 
-// The Claude write guard arms on the manuscript-writing actions, confines
-// Write/Edit calls for the rest of that prompt to the roots the action
-// declares, and disarms when the turn stops.
-function claudeWriteGuard(model, availabilityById) {
-  const guarded = manuscriptGuardActions(model, availabilityById, 'Claude');
-  const manifest = stableJson({
-    schema: 'panwrite.claude-write-guard/v1',
-    actions: Object.fromEntries(guarded)
-  });
-  const command = (mode) => `node "\${CLAUDE_PLUGIN_ROOT}/scripts/panwrite-write-guard.js" ${mode}`;
-  const hooks = stableJson({
-    description: 'Confines file writes made during a PanWrite manuscript-writing action to the project roots that action declares.',
-    hooks: {
-      UserPromptExpansion: [{
-        matcher: `^panwrite:(${guarded.map(([id]) => id).join('|')})$`,
-        hooks: [{ type: 'command', command: command('arm'), timeout: 10 }]
-      }],
-      PreToolUse: [{
-        matcher: 'Write|Edit|MultiEdit|NotebookEdit',
-        hooks: [{ type: 'command', command: command('check'), timeout: 10 }]
-      }],
-      Stop: [{
-        hooks: [{ type: 'command', command: command('disarm'), timeout: 10 }]
-      }]
-    }
-  });
-  const script = [
-    generatedScriptBanner('protocol/actions', 'claude-write-guard'),
-    '',
-    "'use strict';",
-    '',
-    '// Claude Code hook handler. `arm` runs on UserPromptExpansion for a guarded',
-    '// /panwrite:<action> command and records the allowed roots for this prompt;',
-    '// `check` runs on PreToolUse for file-editing tools and denies a path outside',
-    '// those roots; `disarm` runs on Stop. Every failure mode fails open: a hook',
-    '// that cannot read its input or marker must not block ordinary work.',
-    '',
-    "const fs = require('fs');",
-    "const os = require('os');",
-    "const path = require('path');",
-    '',
-    "const MODE = process.argv[2];",
-    "const GUARD = JSON.parse(fs.readFileSync(path.join(__dirname, 'write-guard.json'), 'utf8'));",
-    '',
-    'function readInput() {',
-    '  try {',
-    "    const raw = fs.readFileSync(0, 'utf8');",
-    '    return raw.trim() ? JSON.parse(raw) : null;',
-    '  } catch { return null; }',
-    '}',
-    '',
-    'function markerPath(input) {',
-    "  const id = String(input.session_id || '').replace(/[^A-Za-z0-9_-]/g, '');",
-    '  if (!id) return null;',
-    "  const base = typeof input.scratchpad_dir === 'string' && path.isAbsolute(input.scratchpad_dir)",
-    '    ? input.scratchpad_dir',
-    "    : path.join(os.tmpdir(), 'panwrite-write-guard');",
-    '  return path.join(base, `panwrite-write-guard-${id}.json`);',
-    '}',
-    '',
-    'function readMarker(file) {',
-    "  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }",
-    '}',
-    '',
-    'function removeMarker(file) {',
-    '  try { fs.unlinkSync(file); } catch {}',
-    '}',
-    '',
-    'function within(root, candidate) {',
-    '  const relative = path.relative(root, candidate);',
-    "  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));",
-    '}',
-    '',
-    'function arm(input, file) {',
-    "  const name = String(input.command_name || '').replace(/^panwrite:/, '');",
-    '  const roots = GUARD.actions[name];',
-    '  if (!Array.isArray(roots) || !file) return;',
-    '  const cwd = path.resolve(String(input.cwd || process.cwd()));',
-    '  fs.mkdirSync(path.dirname(file), { recursive: true });',
-    '  fs.writeFileSync(file, JSON.stringify({ action: name, prompt_id: input.prompt_id || null, cwd, roots }));',
-    '  process.stdout.write(JSON.stringify({',
-    '    hookSpecificOutput: {',
-    "      hookEventName: 'UserPromptExpansion',",
-    '      additionalContext: `PanWrite write guard: during /panwrite:${name} file writes are confined to ${roots.map((root) => path.join(cwd, root)).join(", ")}; the Write and Edit tools deny anything else.`',
-    '    }',
-    "  }) + '\\n');",
-    '}',
-    '',
-    'function check(input, file) {',
-    '  const marker = file && readMarker(file);',
-    '  if (!marker || !Array.isArray(marker.roots)) return;',
-    '  if (marker.prompt_id && input.prompt_id && marker.prompt_id !== input.prompt_id) {',
-    '    removeMarker(file);',
-    '    return;',
-    '  }',
-    '  const toolInput = input.tool_input || {};',
-    '  const candidate = toolInput.file_path || toolInput.notebook_path;',
-    "  if (typeof candidate !== 'string' || candidate.length === 0) return;",
-    "  const resolved = path.resolve(marker.cwd, candidate.replace(/\\\\/g, '/'));",
-    '  const allowedRoots = marker.roots.map((root) => path.resolve(marker.cwd, root));',
-    '  if (allowedRoots.some((root) => within(root, resolved))) return;',
-    '  process.stdout.write(JSON.stringify({',
-    '    hookSpecificOutput: {',
-    "      hookEventName: 'PreToolUse',",
-    "      permissionDecision: 'deny',",
-    '      permissionDecisionReason: `PanWrite write guard: /panwrite:${marker.action} may write only under ${allowedRoots.join(", ")}; refused ${resolved}. Record other changes as a handoff instead.`',
-    '    }',
-    "  }) + '\\n');",
-    '}',
-    '',
-    'function main() {',
-    '  const input = readInput();',
-    '  if (!input) return;',
-    '  const file = markerPath(input);',
-    "  if (MODE === 'arm') arm(input, file);",
-    "  else if (MODE === 'check') check(input, file);",
-    "  else if (MODE === 'disarm' && file) removeMarker(file);",
-    '}',
-    '',
-    'try { main(); } catch (error) {',
-    '  process.stderr.write(`panwrite-write-guard: ${error.message}\\n`);',
-    '}',
-    ''
-  ].join('\n');
-  return { manifest, hooks, script };
-}
-
-function geminiManifest(version) {
-  return stableJson({
-    name: 'panwrite',
-    version,
-    description: 'Portable academic research and writing workflows for Gemini CLI.',
-    contextFileName: 'GEMINI.md'
-  });
-}
-
 // The PanCode extension is installed and consented independently of the content
 // plugin. Every file its runtime reads belongs to this package; the plugin
 // link controls prompt takeover, not filesystem access to another install.
@@ -1808,9 +1113,9 @@ function addPanCodeRuntime(plan, model, availabilityById) {
   // `pancode extensions test pancode/extension` runs the package tests from here.
   addFile(plan, 'runtime/extension.test.ts', `${generatedScriptBanner('hosts/pancode', 'runtime/extension.test.ts')}\n${source('runtime/extension.test.ts')}`);
   addFile(plan, 'runtime/package.json', source('runtime/package.json'));
-  addFile(plan, 'runtime/json-schema.cjs', `${generatedScriptBanner('evaluation', 'lib/json-schema.js')}\n${fs.readFileSync(path.join(ROOT, 'evaluation', 'lib', 'json-schema.js'), 'utf8')}`);
-  addFile(plan, 'runtime/claim-coverage.cjs', `${generatedScriptBanner('evaluation', 'lib/claim-coverage.js')}\n${fs.readFileSync(path.join(ROOT, 'evaluation', 'lib', 'claim-coverage.js'), 'utf8')}`);
-  addFile(plan, 'runtime/desk-trust.cjs', `${generatedScriptBanner('evaluation', 'lib/desk-trust.js')}\n${fs.readFileSync(path.join(ROOT, 'evaluation', 'lib', 'desk-trust.js'), 'utf8')}`);
+  addFile(plan, 'runtime/json-schema.cjs', `${generatedScriptBanner('hosts/pancode', 'lib/json-schema.js')}\n${source('lib/json-schema.js')}`);
+  addFile(plan, 'runtime/claim-coverage.cjs', `${generatedScriptBanner('hosts/pancode', 'lib/claim-coverage.js')}\n${source('lib/claim-coverage.js')}`);
+  addFile(plan, 'runtime/desk-trust.cjs', `${generatedScriptBanner('hosts/pancode', 'lib/desk-trust.js')}\n${source('lib/desk-trust.js')}`);
   addFile(plan, 'runtime/write-guard.json', pancodeWriteGuard(model, availabilityById));
   addFile(plan, 'runtime/help.json', pancodeHelpData(model));
   addFile(plan, 'skins/panwrite.json', source('skins/panwrite.json'));
@@ -1909,9 +1214,7 @@ const TOOL_COMMANDS = Object.freeze([
   { command: 'bib-index', tool: 'bibliography.index', usage: 'bib-index <bib-file> [--key=<citation-key>] [--query=<text>]' },
   { command: 'bib-format', tool: 'bibliography.format', usage: 'bib-format <bib-file> --key=<citation-key> [--style=<bibtex|al-folio>]' },
   { command: 'bib-impact', tool: 'bibliography.analyze-impact', usage: 'bib-impact <bib-file> [--timeout=<seconds>]' },
-  { command: 'citation-search', tool: 'citation.fetch', usage: 'citation-search --query=<text> [--backend=<legacy|pancite>] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=<seminal|recent|balanced>] [--year=<yyyy>] [--timeout=<seconds>]' },
-  { command: 'scholar-search', tool: 'citation.scholar-lookup', usage: 'scholar-search --query=<text> [--limit=<1-25>] [--timeout=<seconds>]' },
-  { command: 's2-search', tool: 'citation.semantic-scholar', usage: 's2-search --query=<text> [--limit=<1-25>] [--year=<yyyy>] [--timeout=<seconds>]' },
+  { command: 'citation-search', tool: 'citation.fetch', usage: 'citation-search --query=<text> [--backend=pancite] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=balanced] [--year=<yyyy>] [--timeout=<seconds>]' },
   { command: 'rank', tool: 'citation.rank', usage: 'rank <papers.json> [--intent=<seminal|recent|balanced>]' }
 ]);
 
@@ -2084,7 +1387,6 @@ async function main(rawArgv) {
   const allowedFlags = {
     'bib-index': ['key', 'query'], 'bib-format': ['key', 'style'],
     'bib-impact': ['timeout'], 'citation-search': ['query', 'backend', 'providers', 'limit', 'intent', 'year', 'timeout'],
-    'scholar-search': ['query', 'limit', 'timeout'], 's2-search': ['query', 'limit', 'year', 'timeout'],
     'rank': ['intent']
   };
   for (const key of flags.keys()) if (!allowedFlags[command].includes(key)) fail(\`unknown --\${key} for \${command}\`);
@@ -2122,24 +1424,10 @@ async function main(rawArgv) {
     const query = requireText(flags.get('query'), '--query');
     const year = yearOf(flags);
     const seconds = timeoutOf(flags);
-    const backend = flags.get('backend') || 'legacy';
-    if (!['legacy', 'pancite'].includes(backend)) fail('--backend must be legacy or pancite');
+    const backend = flags.get('backend') || 'pancite';
+    if (backend !== 'pancite') fail('--backend must be pancite; the legacy backend was removed');
     const providers = flags.has('providers') ? flags.get('providers').split(',').map((p) => p.trim()) : undefined;
-    if (providers && backend !== 'pancite') fail('--providers requires --backend=pancite');
     return emit(await withTimeout(load().search(query, { backend, providers, timeoutSeconds: seconds, limit: limitOf(flags), intent: intentOf(flags), ...(year ? { year } : {}) }), seconds, command));
-  }
-  if (command === 'scholar-search') {
-    if (positional.length > 0) fail(\`\${command} takes its query through --query: \${declared.usage}\`);
-    const query = requireText(flags.get('query'), '--query');
-    const seconds = timeoutOf(flags);
-    return emit(await withTimeout(load().search(query, { limit: limitOf(flags) }), seconds, command));
-  }
-  if (command === 's2-search') {
-    if (positional.length > 0) fail(\`\${command} takes its query through --query: \${declared.usage}\`);
-    const query = requireText(flags.get('query'), '--query');
-    const year = yearOf(flags);
-    const seconds = timeoutOf(flags);
-    return emit(await withTimeout(load().search(query, { limit: limitOf(flags), ...(year ? { year } : {}) }), seconds, command));
   }
   if (command === 'rank') {
     const papers = JSON.parse(readTextFile(positional[0]));
@@ -2149,9 +1437,8 @@ async function main(rawArgv) {
   fail(\`unimplemented command: \${command}\`);
 }
 
-// Run only as an entry point. OpenCode imports every \`tools/*.js\` below its
-// config root as a custom-tool module; an unconditional main() printed a
-// dispatcher error and exited the host process at session start.
+// Run only as an entry point, so a host that imports \`tools/*.js\` as modules
+// never runs the dispatcher by accident.
 if (require.main === module) {
   main(process.argv.slice(2)).catch((error) => fail(error && error.message ? error.message : String(error), error && error.code === 'PANWRITE_TIMEOUT' ? EXIT_TIMEOUT : 1));
 }
@@ -2161,10 +1448,13 @@ if (require.main === module) {
 function addToolBundle(plan) {
   const registry = readJson(path.join(PROTOCOL_ROOT, 'tools.json'));
   const byLegacyName = new Map(registry.tools.map((tool) => [tool.legacyName, toolOutputPath(tool)]));
-  // One private companion dependency, owned and hashed with every envelope.
-  // It is not a logical tool and receives no independent execution grant.
-  byLegacyName.set('pancite-client', 'tools/support/pancite-client.js');
-  addFile(plan, 'tools/support/pancite-client.js', fs.readFileSync(path.join(ROOT, 'bin', 'lib', 'pancite-client.js'), 'utf8'));
+  // Private dependencies, owned and hashed with the Agent Plugin: the PanCite
+  // companion client, and the Semantic Scholar client bib-impact reads counts
+  // through. Neither is a logical tool or receives an execution grant.
+  for (const support of ['pancite-client', 'semantic-scholar']) {
+    byLegacyName.set(support, `tools/support/${support}.js`);
+    addFile(plan, `tools/support/${support}.js`, fs.readFileSync(path.join(ROOT, 'bin', 'lib', `${support}.js`), 'utf8'));
+  }
   const byToolId = new Map(registry.tools.map((tool) => [tool.id, toolOutputPath(tool)]));
   const effectsByToolId = new Map(registry.tools.map((tool) => [tool.id, [...tool.effects]]));
   for (const entry of TOOL_COMMANDS) {
@@ -2270,16 +1560,11 @@ function compilePlans(options = {}) {
   const model = loadModel();
   const targetPolicies = options.targetPolicies === undefined ? TARGET_POLICIES : options.targetPolicies;
   validateTargetPolicies(targetPolicies, model.effects.effects);
-  const plans = Object.entries(TARGET_ROOTS).map(([id, root]) => makePlan(id, root));
-  // The PanCode projection has no envelope of its own. It is assembled in memory
-  // and relocated wholesale into the canonical plugin bundle below.
+  // The PanCode projection is assembled in memory and relocated wholesale into
+  // the two packages PanCode installs: the Agent Plugin and the desk extension.
   const pancode = makePlan('pancode', null);
-  const byId = new Map([...plans, pancode].map((plan) => [plan.id, plan]));
-  const availabilityByTarget = new Map();
-  for (const plan of [...plans, pancode]) {
-    addPortableBundle(plan);
-    availabilityByTarget.set(plan.id, addActionAvailability(plan, model, plan.id, targetPolicies));
-  }
+  addPortableBundle(pancode);
+  const availabilityByAction = addActionAvailability(pancode, model, 'pancode', targetPolicies);
 
   for (const fleetId of PANCODE_PLAYBOOKS) {
     if (!pancode.files.delete(`fleets/${fleetId}.json`)) {
@@ -2288,97 +1573,26 @@ function compilePlans(options = {}) {
     addFile(pancode, `playbooks/${fleetId}.md`, pancodeFleet(fleetId));
   }
 
-  const claude = byId.get('claude');
-  addFile(claude, '.claude-plugin/plugin.json', claudeCompatibleManifest(model.version, 'panwrite'));
-  addFile(claude, '.claude-plugin/marketplace.json', stableJson({
-    name: 'panwrite',
-    owner: { name: 'PanStudio' },
-    metadata: {
-      description: 'PanWrite evidence-grounded academic workflow plugin.',
-      version: model.version
-    },
-    plugins: [{
-      name: 'panwrite',
-      source: './',
-      description: 'Portable academic research and writing workflows.',
-      version: model.version,
-      author: { name: 'Anthony Kougkas' },
-      homepage: 'https://github.com/PanStudio/panwrite',
-      repository: 'https://github.com/PanStudio/panwrite',
-      license: 'Apache-2.0'
-    }]
-  }));
-
-  addFile(claude, 'output-styles/panwrite-academic-writing.md', claudeOutputStyle(model));
-  const writeGuard = claudeWriteGuard(model, availabilityByTarget.get('claude'));
-  addFile(claude, 'hooks/hooks.json', writeGuard.hooks);
-  addFile(claude, 'scripts/write-guard.json', writeGuard.manifest);
-  addFile(claude, 'scripts/panwrite-write-guard.js', writeGuard.script);
-
-  const codex = byId.get('codex');
-  addFile(codex, '.codex-plugin/plugin.json', codexPluginManifest(model.version));
-  // The portable root manifest carries the OpenAI overlay inline; the
-  // `.codex-plugin` copy above is the documented compatibility fallback.
-  addFile(codex, 'plugin.json', JSON.stringify({
-    ...JSON.parse(standardPluginManifest(model.version, 'panwrite')),
-    keywords: ['academic-writing', 'research', 'citations', 'papers'],
-    extensions: { 'com.openai': { interface: codexInterface() } }
-  }, null, 2) + '\n');
-
-  const copilot = byId.get('copilot');
-  addFile(copilot, '.claude-plugin/plugin.json', claudeCompatibleManifest(model.version));
-
-  const antigravity = byId.get('antigravity');
-  addFile(antigravity, 'plugin.json', antigravityManifest(model.version));
-  addFile(antigravity, 'rules/panwrite-project-state.md', antigravityRule());
-
-  const gemini = byId.get('gemini');
-  addFile(gemini, 'gemini-extension.json', geminiManifest(model.version));
-  addFile(gemini, 'GEMINI.md', '# PanWrite\n\nUse the bundled Agent Skills and portable protocol for evidence-grounded academic work.\n');
-
   const reviewers = new Set(model.roles.filter((role) => role.fields.execution_class === 'verifier-report').map((role) => role.slug));
   for (const action of model.actions) {
     addFile(pancode, `prompts/panwrite/${action.id}.md`, action.id === 'help'
-      ? pancodeHelpCard(model, availabilityByTarget.get('pancode'))
-      : renderMarkdownCommand(action, action.workflowBody, 'pancode', availabilityByTarget.get('pancode').get(action.id), false, reviewers));
-    addFile(claude, `commands/${action.id}.md`, renderMarkdownCommand(action, action.workflowBody, 'claude', availabilityByTarget.get('claude').get(action.id)));
-    addFile(copilot, `commands/panwrite-${action.id}.md`, renderMarkdownCommand(action, action.workflowBody, 'copilot', availabilityByTarget.get('copilot').get(action.id)));
-    addFile(byId.get('opencode'), `commands/panwrite/${action.id}.md`, renderMarkdownCommand(action, action.workflowBody, 'opencode', availabilityByTarget.get('opencode').get(action.id)));
-    // Antigravity 1.5 plugins load no commands/ directory, so each action is
-    // an explicitly invoked skill. A router skill that already has the name
-    // (panwrite-write-section, panwrite-plan-section) serves that action instead.
-    if (!model.catalog.skills.some((skill) => skill.id === `panwrite-${action.id}`)) {
-      addFile(antigravity, `skills/panwrite-${action.id}/SKILL.md`, renderAntigravityActionSkill(action, action.workflowBody, availabilityByTarget.get('antigravity').get(action.id)));
-    }
-    addFile(gemini, `commands/panwrite/${action.id}.toml`, renderGeminiCommand(action, action.workflowBody, availabilityByTarget.get('gemini').get(action.id)));
+      ? pancodeHelpCard(model, availabilityByAction)
+      : renderMarkdownCommand(action, action.workflowBody, 'pancode', availabilityByAction.get(action.id), false, reviewers));
   }
-
   for (const role of model.roles) {
     addFile(pancode, `agents/panwrite-${role.slug}.md`, renderPanCodeRole(role, role.slug));
-    // OpenCode scans `agents/**/*.md` and takes the registered name from the
-    // frontmatter, so the nested namespace directory is safe there. Claude Code
-    // and Gemini CLI (loadAgentsFromDirectory) read only the top level of
-    // `agents/`, and Claude derives the name from the file name: a nested
-    // `agents/panwrite/<role>.md` loads zero agents on both, and a flat `<role>.md`
-    // would claim unprefixed names such as `section-writer`.
-    addFile(byId.get('opencode'), `agents/panwrite/${role.slug}.md`, renderPortableRole(role, role.slug, 'opencode'));
-    for (const target of ['claude', 'copilot', 'antigravity', 'gemini']) {
-      addFile(byId.get(target), `agents/panwrite-${role.slug}.md`, renderPortableRole(role, role.slug, target));
-    }
-    // Codex custom agents are TOML session layers; the installer copies this
-    // directory to $CODEX_HOME/agents/ because Codex plugins do not carry agents.
-    addFile(codex, `agents/panwrite-${role.slug}.toml`, renderCodexAgent(role, role.slug));
   }
 
-  // The canonical content-only plugin. Its prompts also work without the desk.
+  // The Agent Plugin: content only. Its prompts also work without the desk, and
+  // Claude Code, Codex and Copilot CLI install it directly for its skills.
   const portable = makePlan('pancode-plugin', path.join(ROOT, 'pancode', 'plugin'));
   for (const [file, content] of pancode.files) {
     const native = /^(prompts|agents|playbooks)\//.test(file);
     const actionId = /^prompts\/panwrite\/([a-z-]+)\.md$/.exec(file)?.[1];
     const action = actionId && model.actions.find((entry) => entry.id === actionId);
     // Every action PanCode can run reads records through the desk, so none needs the schema dump a desk-less host gets.
-    const projected = action && action.id !== 'help' && availabilityByTarget.get('pancode').get(actionId).available
-      ? renderMarkdownCommand(action, action.workflowBody, 'pancode', availabilityByTarget.get('pancode').get(actionId), true, reviewers)
+    const projected = action && action.id !== 'help' && availabilityByAction.get(actionId).available
+      ? renderMarkdownCommand(action, action.workflowBody, 'pancode', availabilityByAction.get(actionId), true, reviewers)
       : content;
     addFile(portable, native ? `dev.pancode/${file}` : file, projected);
   }
@@ -2393,104 +1607,14 @@ function compilePlans(options = {}) {
     tools: { record: 'extension_panwrite__record', measure_section: 'extension_panwrite__measure_section', gate: 'extension_panwrite__gate' }
   };
   replaceFile(portable, 'compatibility/action-availability.json', stableJson(availability));
-  plans.push(portable);
 
   const extension = makePlan('pancode-extension', path.join(ROOT, 'pancode', 'extension'));
-  addPanCodeRuntime(extension, model, availabilityByTarget.get('pancode'));
+  addPanCodeRuntime(extension, model, availabilityByAction);
   addFile(extension, 'compatibility/action-availability.json', pancode.files.get('compatibility/action-availability.json'));
-  plans.push(extension);
 
-  // The Claude envelope keeps its pre-playbook PanCode namespace: a root `plugin.json`
-  // and the phase 1 prompts, agents and fleets it names, beside Claude's own
-  // `.claude-plugin/` surface. PanCode no longer adopts a Claude-installed PanWrite;
-  // it labels the copy built for an older PanCode and names `panwrite install
-  // pancode`, the canonical install of `pancode/plugin`. Claude Code reads
-  // neither file; its commands, agents, skills, hooks, and output style stay
-  // where its loader looks.
-  for (const [file, content] of pancode.files) {
-    if (file === 'prompts/panwrite/help.md') {
-      addFile(claude, `dev.pancode/${file}`, pancodeHelpCard(model, availabilityByTarget.get('pancode'), true));
-    } else if (/^(prompts|agents)\//.test(file)) {
-      addFile(claude, `dev.pancode/${file}`, content);
-    } else if (file.startsWith('playbooks/')) {
-      addFile(claude, `dev.pancode/fleets/${file.slice('playbooks/'.length)}`, content);
-    }
-  }
-  addFile(claude, 'plugin.json', pancodePluginManifest(model, true));
-
-  const codexMarketplace = makePlan('codex-marketplace', path.join(ROOT, 'vendors', 'codex'));
-  addFile(codexMarketplace, '.agents/plugins/marketplace.json', stableJson({
-    name: 'panwrite',
-    interface: { displayName: 'PanWrite' },
-    plugins: [{
-      name: 'panwrite',
-      source: { source: 'local', path: './plugins/panwrite' },
-      policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
-      category: 'Productivity'
-    }]
-  }));
-  plans.push(codexMarketplace);
-
-  const copilotMarketplace = makePlan('copilot-marketplace', path.join(ROOT, 'vendors', 'copilot'));
-  addFile(copilotMarketplace, 'marketplace.json', stableJson({
-    name: 'panwrite',
-    owner: { name: 'PanStudio' },
-    metadata: { description: 'PanWrite research workflow plugins', version: model.version },
-    plugins: [{
-      name: 'panwrite',
-      source: './plugins/panwrite',
-      description: 'Portable academic research and writing workflows.',
-      version: model.version,
-      author: { name: 'Anthony Kougkas' },
-      commands: './commands/',
-      agents: './agents/',
-      skills: './skills/'
-    }]
-  }));
-  copyTree(copilotMarketplace, PROTOCOL_ROOT, 'project/.github/panwrite');
-  copyTree(copilotMarketplace, path.join(PROTOCOL_ROOT, 'skills'), 'project/.github/skills');
-  const copilotCloudAvailability = addActionAvailability(copilotMarketplace, model, 'copilot-cloud', targetPolicies, {
-    skillRoot: 'project/.github/skills',
-    metadataPath: 'project/.github/panwrite/compatibility/action-availability.json'
-  });
-  for (const action of model.actions) {
-    addFile(
-      copilotMarketplace,
-      `project/.github/prompts/panwrite-${action.id}.prompt.md`,
-      renderCopilotCloudPrompt(action, action.workflowBody, copilotCloudAvailability.get(action.id))
-    );
-  }
-  for (const role of model.roles) {
-    addFile(
-      copilotMarketplace,
-      `project/.github/agents/panwrite-${role.slug}.agent.md`,
-      renderCopilotCloudRole(role, role.slug)
-    );
-  }
-  addFile(copilotMarketplace, 'project/.github/copilot-instructions.md', [
-    generatedBanner('protocol', 'copilot-cloud-projection'),
-    '',
-    '# PanWrite repository instructions',
-    '',
-    'For academic research and writing requests, use the relevant `panwrite-*` skill under `.github/skills/` and the matching generated prompt under `.github/prompts/`.',
-    '',
-    'Treat `.planning` v1 JSON records as control state, resolve logical resources through `.github/panwrite/project/README.md`, validate records before mutation, preserve author-owned decisions, and never perform incidental Git or publish operations.',
-    ''
-  ].join('\n'));
-  addFile(copilotMarketplace, 'project/README.md', [
-    '# PanWrite Copilot repository projection',
-    '',
-    'Copy the contents of this directory into a repository root when GitHub Copilot coding agents must discover PanWrite without a user-level plugin installation.',
-    '',
-    `The \`.github/\` tree is generated from the canonical protocol. It contains ${model.actions.length} prompt files, 11 custom agents, seven Agent Skills, and the bound portable protocol resources. Do not edit the projection directly; change \`protocol/\` or the adapter compiler and regenerate.`,
-    ''
-  ].join('\n'));
-  plans.push(copilotMarketplace);
-
-  // The PanCode plan carries no envelope root; it is returned so the compiled model
-  // stays observable, and `compileAdapters` writes only rooted plans.
-  plans.push(pancode);
-  return plans;
+  // The PanCode plan carries no root; it is returned so the compiled model stays
+  // observable, and `compileAdapters` writes only rooted plans.
+  return [portable, extension, pancode];
 }
 
 function inventoryFor(plan) {
@@ -2611,7 +1735,6 @@ module.exports = {
   TARGET_POLICIES,
   pancodeActionTools,
   pancodeDelegatedTools,
-  TARGET_ROOTS,
   compileAdapters,
   compilePlans,
   inventoryFor,

@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 name: panwrite-plan-section
 description: Create and independently check one evidence-grounded section plan.
 steps:

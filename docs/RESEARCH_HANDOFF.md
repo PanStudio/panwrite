@@ -8,16 +8,13 @@ A research plugin can hand its results to PanWrite through three separate public
 
 ## Host invocation spelling
 
-Use these entry points for the generated host adapters. Append the corresponding payload after the command or action request; run each step separately.
+On PanCode, PanWrite's native host, every action uses the `/panwrite:<action>` namespace and nothing else. Append the corresponding payload after each command and run each step separately:
 
-| Host | Initialize | Map supplied research | Create outline |
-| --- | --- | --- | --- |
-| Clio Coder | `/panwrite:new-paper` | `/panwrite:map-project` | `/panwrite:create-outline` |
-| Claude Code | `/panwrite:new-paper` | `/panwrite:map-project` | `/panwrite:create-outline` |
-| Codex | `$panwrite-start-project Run the new-paper action.` | `$panwrite-start-project Run the map-project action.` | `$panwrite-start-project Run the create-outline action.` |
-| GitHub Copilot CLI, OpenCode, Antigravity CLI, Gemini CLI | `/panwrite:new-paper` | `/panwrite:map-project` | `/panwrite:create-outline` |
+- Initialize: `/panwrite:new-paper`
+- Map supplied research: `/panwrite:map-project`
+- Create outline: `/panwrite:create-outline`
 
-On Codex the plugin is `panwrite` and all three actions belong to its `panwrite-start-project` skill, mentioned as `$panwrite-start-project`. Codex does not expose these actions as slash commands. If the canonical bundle is installed directly in another Agent Plugins host, use that host's discovered skill qualifier. Every slash-command host exposes the `/panwrite:<action>` form and nothing else.
+If `./pancode/plugin` is installed directly as a skills-only plugin on Claude Code, Codex, or Copilot CLI through the repository marketplace, invoke the `panwrite-start-project` skill with the explicit action name and payload; those hosts do not expose `/panwrite:` slash commands or role agents.
 
 A handoff should contain three paste-ready payloads, each usable separately. For example:
 
@@ -43,6 +40,6 @@ Use the mapped evidence to propose [structure and word target].
 Keep [locked choice]; ask me to resolve [open choice]. Preview the full diff.
 ```
 
-Structured bibliography parsing requires an exact declared parser binding. The current `map-project` action has no such binding and reports that structured parsing as unavailable; do not substitute shell execution or fabricate missing identity fields. Author-provided narrative source metadata remains usable. The follow-on research routes `research-gap`, `analyze-bib`, and `check-refs` are available on Clio Coder and Claude Code, where `tool.execute` is bound to the bundled `tools/panwrite-tool.js` dispatcher and nothing else, and they return `PANWRITE_ACTION_UNAVAILABLE` on Codex, Copilot CLI, OpenCode, Antigravity, and Gemini until their shell tools are verified and bound. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) records the per-host availability.
+Structured bibliography parsing requires an exact declared parser binding. The current `map-project` action has no such binding and reports that structured parsing as unavailable; do not substitute shell execution or fabricate missing identity fields. Author-provided narrative source metadata remains usable. The follow-on research routes `research-gap`, `analyze-bib`, and `check-refs` are available on PanCode, where `tool.execute` is bound to the bundled `tools/panwrite-tool.js` dispatcher and nothing else; see [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md).
 
 No bridge initializes Git, commits research, creates Git-tag checkpoints, or writes legacy `.planning/PROJECT.md`. Research checkpoint archives and task completion do not substitute for PanWrite author gates or readback.

@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-01
+
+PanWrite runs on PanCode alone. PanCode installs its Agent Plugin and desk
+extension through its hub, and Claude Code, Codex and Copilot CLI install the
+same Agent Plugin from the repository marketplaces for its seven skills. The
+npm package is now private development tooling; nothing is published to npm.
+
+### Changed
+
+- **Breaking:** PanCode installs PanWrite: `pancode hub install
+  plugin:panwrite` and `pancode hub install extension:panwrite`, or from a
+  checkout `pancode hub install ./pancode/plugin` and `pancode extensions
+  install ./pancode/extension`. An install made by the 1.0.0 npm installer is
+  removed with `pancode hub remove` for both packages, then delete its
+  `.panwrite-version` receipt
+- **Breaking:** the repository marketplaces for Claude Code, Codex and Copilot
+  CLI install `pancode/plugin`, which gives those hosts the seven skills only:
+  no `/panwrite:` commands, role agents, playbooks or desk
+- **Breaking:** scholarly search runs only through PanCite. `citation-search`
+  defaults to `--backend=pancite` and refuses `--backend=legacy`
+- The generated playbooks are version 5, which PanCode 0.9.2 and newer
+  require and 0.9.0 and 0.9.1 already read, so PanCode's hub validation
+  accepts the Agent Plugin again
+- The evaluation suite is a `pancode campaign run` fixture in
+  `evaluation/campaign/`
+- CI pins its actions to full commit SHAs
+
+### Removed
+
+- **Breaking:** the six non-PanCode host envelopes under `vendors/` (Claude
+  Code, Codex, Copilot CLI with its `.github` projection, OpenCode,
+  Antigravity CLI and Gemini CLI) and their compiler projections
+- **Breaking:** the npm installer and uninstaller (`panwrite`,
+  `panwrite-uninstall`, `status`, `doctor`, `update`), its receipt and
+  native-registration modules, and the npm publish workflow, preflight,
+  publish guard and release finalizer
+- **Breaking:** the `scholar-search` and `s2-search` commands and their
+  `citation.scholar-lookup` and `citation.semantic-scholar` logical tools.
+  `bib-impact` keeps a private Semantic Scholar client until PanCite serves
+  citation metrics
+- The sealed routing matrix, evaluation evidence packs, their runners and the
+  reseal helper
+- Documentation written for the previous native host
+
 ## [1.0.0] - 2026-11-26
 
 WTF-P is now PanWrite, published by PanStudio. The package, commands,
@@ -82,9 +126,9 @@ model call.
 
 ## [0.9.0] - 2026-11-25
 
-PanCode replaces Clio Coder as WTF-P's native host. The installer target,
+PanCode replaces the previous host as WTF-P's native host. The installer target,
 the generated packages, the desk extension and the evaluation campaign all
-name PanCode now. The old `clio` target is removed with no alias, and nothing
+name PanCode now. The old `<previous-host>` target is removed with no alias, and nothing
 reads the old names: reinstall with `npx wtf-p install pancode`.
 
 ### Changed
@@ -95,22 +139,22 @@ reads the old names: reinstall with `npx wtf-p install pancode`.
   then the platform default. Registration runs through `pancode hub` and
   `pancode extensions`, and project installs land under `.pancode/`
 - The generated PanCode packages moved to `pancode/plugin/` and
-  `pancode/extension/`; `vendors/plugin/` and `vendors/clio-extension/` are
+  `pancode/extension/`; `vendors/plugin/` and `vendors/<previous-host>-extension/` are
   gone. Their compiler targets are `pancode-plugin` and `pancode-extension`
 - The plugin and agent namespace is `dev.pancode`, in the PanCode plugin and
   in the Claude envelope that carries the fleets
-- The desk extension's source moved from `clio/` to `hosts/pancode/`. Its
+- The desk extension's source moved from `<previous-host>/` to `hosts/pancode/`. Its
   manifest is `pancode-extension.yaml` with `compatibility.pancode: ">=0.9.0"`
   and an MIT licence, and its runtime imports `pancode/sdk/extension` and
   `pancode/sdk/testing`
 - The evaluation campaign runner is `evaluation/tools/run-pancode-campaign.js`
   (`--pancode-entry`, `PANCODE_*` profile variables). The never-run
-  `clio-0.6.2-reference` campaign is replaced by `pancode-0.9.0-reference`,
+  `<previous-host>-0.6.2-reference` campaign is replaced by `pancode-0.9.0-reference`,
   which pins a PanCode build, under campaign schema v3. Each step runs with
   `--output-format stream-json` and the remaining budget as
   `--max-cost-usd`; cost comes from `pancode telemetry` and is reported as
   unavailable, never zero, when PanCode cannot price a call. The draft
-  `clio-reliability-comparison` study becomes `pancode-reliability-comparison`
+  `<previous-host>-reliability-comparison` study becomes `pancode-reliability-comparison`
   and runs on the new campaign
 - The evaluation routing matrix and the `hpc-checkpointing` baseline were
   resealed for the moved and restamped envelopes; sealed evidence ids are
@@ -118,20 +162,20 @@ reads the old names: reinstall with `npx wtf-p install pancode`.
 
 ### Removed
 
-- The `clio` installer target and the `--clio` flag. Both are refused as
+- The `<previous-host>` installer target and the `--<previous-host>` flag. Both are refused as
   unknown
 
 ## [0.8.5] - 2026-11-21
 
-Generated CLIO Coder agents no longer declare `readReserve`. CLIO Coder 0.8.5
+Generated previous-host agents no longer declare `readReserve`. The previous host 0.8.5
 removed that recipe key with no alias, so a recipe that still named it failed
-to parse. The 11 generated agents under `vendors/plugin/ai.iowarp.clio/agents/`
-and `vendors/claude/ai.iowarp.clio/agents/` now declare
+to parse. The 11 generated agents under `vendors/plugin/<previous-host-namespace>/agents/`
+and `vendors/claude/<previous-host-namespace>/agents/` now declare
 `budget: {toolCalls, synthesis}` only. Tool-call limits are unchanged.
 
 ### Fixed
 
-- The adapter compiler no longer emits `readReserve` in the `budget` of Clio
+- The adapter compiler no longer emits `readReserve` in the `budget` of the previous host
   role recipes
 
 ### Changed
@@ -143,8 +187,8 @@ and `vendors/claude/ai.iowarp.clio/agents/` now declare
 
 Republishes 0.8.3 as tagged. The `wtf-p@0.8.3` package on npm was packed
 from a working tree that held uncommitted desk work, so three of its 1,956
-files differ from the `v0.8.3` tag: `vendors/clio-extension/runtime/extension.ts`,
-its test file, and `vendors/clio-extension/.wtfp-generated.json`. 0.8.4 ships
+files differ from the `v0.8.3` tag: `vendors/<previous-host>-extension/runtime/extension.ts`,
+its test file, and `vendors/<previous-host>-extension/.wtfp-generated.json`. 0.8.4 ships
 exactly the 0.8.3 sources; no protocol, prompt or desk behavior changes.
 Install 0.8.4 instead of 0.8.3.
 
@@ -159,13 +203,13 @@ Install 0.8.4 instead of 0.8.3.
 
 ## [0.8.3] - 2026-11-16
 
-Takes WTF-P on Clio from a fresh drive to brownfield revision: re-reviewing
+Takes WTF-P on the previous host from a fresh drive to brownfield revision: re-reviewing
 delivered sections, sending one back with an author note, approving the
 revision plan, rewriting, accepting, and re-delivering the milestone. Each fix
-below came from a stall in that run on Clio Coder 0.8.3 (a pre-release build
+below came from a stall in that run on the previous host 0.8.3 (a pre-release build
 of `f7c151449`, then the official release), with `gpt-6-luna` as the
 orchestrator and writer and `gpt-6.1-terra` as the reviewers. The desk
-extension tests pass 61/61 on the official Clio 0.8.3. The other six hosts
+extension tests pass 61/61 on the official previous-host 0.8.3. The other six hosts
 were not requalified; their projections change only in `review-section`'s
 shared workflow text.
 
@@ -177,13 +221,13 @@ shared workflow text.
   re-review of a delivered section failed only on an earlier title-only
   plan's "body unchanged" rule
 - A reviewer's fail verdict is the review's result: `review-section` records
-  the review and an `issues-found` validation. On Clio the binding says
-  Clio's "validation failed" label on such a run is the finding, not a
+  the review and an `issues-found` validation. On the previous host the binding says
+  the previous host's "validation failed" label on such a run is the finding, not a
   failed run; the action had recorded nothing
-- On Clio a section writer leaves the word count to the action that
+- On the previous host a section writer leaves the word count to the action that
   measures with the desk, and a count it cannot take never blocks it.
   Live, the Introduction writer saved its revision and returned blocked
-  because a Clio worker holds no counter
+  because a previous-host worker holds no counter
 - The desk counts an approved plan as applied only when its draft is
   written and `write-section` has validated it since the approval; a saved
   but unvalidated draft goes back to `write-section`, whose step names what
@@ -200,17 +244,17 @@ shared workflow text.
 
 ## [0.8.2] - 2026-11-16
 
-Makes WTF-P on Clio automatic between author gates without making it
-autonomous across them, and brings the Clio documentation and prompts in line
-with Clio 0.8's two autonomy levels.
+Makes WTF-P on the previous host automatic between author gates without making it
+autonomous across them, and brings the previous-host documentation and prompts in line
+with the previous host 0.8's two autonomy levels.
 
 `/wtfp:advance` drove a seven-section technical report from outline to an
-archived, delivered milestone on the released Clio Coder 0.8.2, with OpenAI
+archived, delivered milestone on the released previous-host 0.8.2, with OpenAI
 Codex models (`gpt-6-luna` as the orchestrator and writers, `gpt-6.1-terra`
 as the plan checker, reviewers and polisher). Each fix below marked live came
-from a stall in that run. The desk extension tests pass 61/61 on Clio 0.8.2.
-Both Clio packages still require Clio 0.6.3; resuming a drive after a
-continued turn needs the turn origin Clio 0.8.2 reports, and an older Clio
+from a stall in that run. The desk extension tests pass 61/61 on the previous host 0.8.2.
+Both previous-host packages still require the previous host 0.6.3; resuming a drive after a
+continued turn needs the turn origin the previous host 0.8.2 reports, and an older previous-host
 ends the drive there as before. The other six hosts were not requalified for
 this release: their projections change only where shared protocol text and
 action contracts changed (`research-gap`, `plan-section`, `write-section`,
@@ -219,8 +263,8 @@ action contracts changed (`research-gap`, `plan-section`, `write-section`,
 ### Added
 
 - `advance` (`/wtfp:advance`), action 37. It requires the new `workflow.drive`
-  capability, which only the Clio desk binds; every other host and the
-  desk-less Clio copy in the Claude envelope fail closed with
+  capability, which only the previous-host desk binds; every other host and the
+  desk-less previous-host copy in the Claude envelope fail closed with
   `WTFP_ACTION_UNAVAILABLE`. In one turn it runs `create-outline`,
   `discuss-section`, `research-gap`, `plan-section`, `write-section`,
   `review-section`, `verify-work`, `plan-revision`, `audit-milestone` and
@@ -234,11 +278,11 @@ action contracts changed (`research-gap`, `plan-section`, `write-section`,
 - Desk key `a` fills `/wtfp:advance`
 - Desk tool `status`: the whole project in one read (phase, each section's
   status, words, plan state, unsupported claims and blockers, open gates,
-  evidence counts, record issues, and the next step). Every Clio-available
+  evidence counts, record issues, and the next step). Every previous-host-available
   action gets the desk projection; read-only actions hold only `status`,
   `read_record`, `readiness`, and `gate` where they declare one
 - Desk `turn_start` hook: when a prompt arms a WTF-P action or advance in a
-  project, the desk injects its status as a model reminder within Clio's
+  project, the desk injects its status as a model reminder within the previous host's
   2,000-character effect limit
 - Desk `after_tool` hook on `write` and `edit`: a successful write to the
   manuscript of a section the armed action may update is noted, once per
@@ -260,29 +304,29 @@ action contracts changed (`research-gap`, `plan-section`, `write-section`,
 ### Changed
 
 - The desk's write guard also hooks `ask_user` inside a WTF-P action or advance
-  run: it marks a lone question `operator_only`, which Clio 0.8 never answers
+  run: it marks a lone question `operator_only`, which the previous host 0.8 never answers
   with a recommended option after `safety.unattendedAfterSeconds`, and refuses a
-  round of several unmarked questions. Every Clio prompt now asks the same of
+  round of several unmarked questions. Every previous-host prompt now asks the same of
   the model
-- Clio launch instructions use `--autonomy yolo` (README) and `default`;
-  Clio rejects the retired `read-only`, `suggest`, `auto-edit` and `full-auto`
+- Previous-host launch instructions use `--autonomy yolo` (README) and `default`;
+  the previous host rejects the retired `read-only`, `suggest`, `auto-edit` and `full-auto`
   spellings since 0.5.6. The CiteNexus public-index allowance is keyed to
-  `yolo` on Clio and to a session started without per-call approvals in the
+  `yolo` on the previous host and to a session started without per-call approvals in the
   host-neutral protocol
-- Clio availability records `certificationAutonomy: ["default"]`
-- Clio desk prompts load their method skill through `context(scope="skills")`,
-  which Clio keeps across compaction, instead of inlining it; state each desk
+- Previous-host availability records `certificationAutonomy: ["default"]`
+- Previous-host desk prompts load their method skill through `context(scope="skills")`,
+  which the previous host keeps across compaction, instead of inlining it; state each desk
   tool's argument shape, so the model calls it without a gateway `describe`
   that resends the whole context; and name the bound contract for lookup
   instead of reading it before acting. `advance` drops its union record
   contract, since each step's prompt carries its own
 - Every `next_step` result restates the driver rule and where its step's
   prompt lives, so a compacted advance turn can continue from the last result
-- Clio recipes carry per-role `latencyClass` and tool-call budgets, the four
+- Previous-host recipes carry per-role `latencyClass` and tool-call budgets, the four
   read-only checkers load no project context, and each carries the role-result
   object shape instead of the embedded schema. The 11 recipes total 67587
   bytes, down from 79061 in 0.8.1
-- `clio/README.md` no longer says a `fleet run` runs no desk hook; Clio 0.6.3
+- `<previous-host>/README.md` no longer says a `fleet run` runs no desk hook; the previous host 0.6.3
   and later run the desk's tool hooks for its workers
 - `/wtfp:advance` drives the author's acceptance loop: after a section is
   reviewed it runs `verify-work`, which closes on one sealed accept/revise
@@ -294,7 +338,7 @@ action contracts changed (`research-gap`, `plan-section`, `write-section`,
   the section to `planned` when it links the plan
 - The ladder, portable and desk, creates the outline's section records with
   `create-outline` before any section step; `new-paper` writes none
-- Clio prompts ask one question per `ask_user` call with its options, state
+- Previous-host prompts ask one question per `ask_user` call with its options, state
   only the gate branch an action can take, map authored-artifact URIs to
   their files, ask every dispatch for an agent and workspace-relative
   `intent.read_roots`, keep every record field inside `record`, and tell a
@@ -324,33 +368,33 @@ action contracts changed (`research-gap`, `plan-section`, `write-section`,
   level-one heading; numbering stays with document assembly
 - `plan-revision` reads and updates `project://state`, so its blocking plan
   checkpoint can be listed as active, as `plan-section` already did
-- Every non-Clio host binds the schema and template only of the records an
+- Every non-legacy host binds the schema and template only of the records an
   action creates or updates. Read-only `progress` drops from 25 includes to 4
   on Claude Code and Copilot CLI, and from about 73 KB to 32 KB inlined on
   OpenCode and Gemini CLI
-- Clio recipes bind no action skill, and each recipe's role-result form names
+- Previous-host recipes bind no action skill, and each recipe's role-result form names
   its role id. Live, a section planner preloaded the `plan-section` skill and
-  tried to run the whole action, and another returned role "Clio Coder"
+  tried to run the whole action, and another returned role "the previous host"
 - The advance ladder reads the latest milestone audit: a fresh one with no
   error or blocker issue leads to `submit-milestone`, one with errors to
   `plan-milestone-gaps`, and any later write back to the audit. A passed
   submission that only audits followed ends the ladder as delivered. Live,
   the ladder waited for a phase no driven action writes
 - `next_step` takes `after`, the step just finished, which the desk ignores;
-  Clio 0.8.2's loop guard blocked a third identical call although each
+  the previous host 0.8.2's loop guard blocked a third identical call although each
   result differs
-- On Clio 0.8.2 a continued advance turn resumes its drive: at turn end the
+- On the previous host 0.8.2 a continued advance turn resumes its drive: at turn end the
   desk holds the armed step and drive, a prompt whose origin is
   `continuation` restores them, and any other prompt drops them. Live, a
   yolo continuation after the per-turn tool budget ended the drive
 - Inside an action, the desk refuses a writing dispatch to any agent other
   than the action's own roles and names the role to use; a dispatch without
-  an agent fell to Clio's default worker
+  an agent fell to the previous host's default worker
 
 ### Fixed
 
 - The desk's status reminder could reach 2,003 characters on a long project,
-  which Clio refuses as an effect; it is now cut within the limit
+  which the previous host refuses as an effect; it is now cut within the limit
 - Desk refusals say what to send instead: a missing `project_id`, every
   schema error at once (up to eight), an authored artifact's file, the
   kebab-case id rule, a writer's accepted roots, and, between advance steps,
@@ -364,7 +408,7 @@ action contracts changed (`research-gap`, `plan-section`, `write-section`,
   count without writing, so no action counts words by hand
 - A `next_step` result carries its prompt's path relative to the plugin root
 - A dispatch intent that declares no `write_roots`, missing or empty, gets
-  the exact roots in the desk's refusal. Clio reads such an intent as an
+  the exact roots in the desk's refusal. The previous host reads such an intent as an
   empty write ceiling, so the desk's own rewrite was refused too
 - The desk stamps the creation time of every record an agent creates,
   replacing the agent's value. Live, an invented `executed_at` four minutes
@@ -382,12 +426,12 @@ action contracts changed (`research-gap`, `plan-section`, `write-section`,
 
 ## [0.8.1] - 2026-11-08
 
-Makes the Clio desk the reference implementation of WTF-P's author gates and
-record contract on Clio Coder 0.6.3, which runs the desk on every host and
-tells it where each call lands and what each dispatch starts. Both Clio
-packages require Clio 0.6.3 and were checked on its release build; the desk
-they replace was qualified on a pinned Clio 0.6.2 build, and the desk was
-also checked on a Clio 0.7.0 build, which runs it under Node's permission
+Makes the previous-host desk the reference implementation of WTF-P's author gates and
+record contract on the previous host 0.6.3, which runs the desk on every host and
+tells it where each call lands and what each dispatch starts. Both the previous host
+packages require the previous host 0.6.3 and were checked on its release build; the desk
+they replace was qualified on a pinned previous-host 0.6.2 build, and the desk was
+also checked on a previous-host 0.7.0 build, which runs it under Node's permission
 model. Antigravity CLI 1.5 stopped loading plugin commands, so the
 Antigravity projection now ships each action as a skill. The other five host
 projections change only where shared protocol text and action contracts
@@ -395,19 +439,19 @@ changed.
 
 All seven hosts were requalified on the packed 0.8.1 candidate in disposable
 profiles: Claude Code 2.1.319, Codex 0.163.0, Copilot CLI 1.0.107, OpenCode
-1.19.5, Antigravity CLI 1.5.3, Gemini CLI 0.67.0, and a Clio Coder 0.7.0
-pre-release build (`8cbece81e`). This release does not depend on a tagged Clio
-0.7.0; on that pre-release, a headless `clio-coder run` can still report a
+1.19.5, Antigravity CLI 1.5.3, Gemini CLI 0.67.0, and a previous-host 0.7.0
+pre-release build (`8cbece81e`). This release does not depend on a tagged previous-host
+0.7.0; on that pre-release, a headless `<previous-host> run` can still report a
 no-op error after a desk record write succeeded (see the known limitations in
-`docs/COMPATIBILITY.md`). The integrated candidate run on a released Clio
+`docs/COMPATIBILITY.md`). The integrated candidate run on a released previous-host
 (sprint item WFP-09) is deferred to a later release.
 
 ### Added
 
 - `wtfp.project.interaction/v1` records an author's answer as the host
   observed it: the checkpoint digest, the options offered and the subject
-  artifact's SHA-256. The Clio desk seals each answer with an HMAC whose key
-  stays in Clio's extension store, and counts a resolution as the author's only
+  artifact's SHA-256. The previous-host desk seals each answer with an HMAC whose key
+  stays in the previous host's extension store, and counts a resolution as the author's only
   while a matching seal stands behind it; the seal is tamper evidence against
   workers and hand edits, not against the main agent, whose shell runs as the
   operator's user
@@ -417,56 +461,56 @@ no-op error after a desk record write succeeded (see the known limitations in
 - `evaluation/lib/claim-coverage.js`, shared by the desk and
   `validate-planning.js --coverage`: claims, evidence, sources, inspection
   depth and manuscript citation keys checked structurally
-- `evaluation/v2`: the `clio-0.6.2-reference` campaign and
-  `run-clio-campaign.js` (`plan`, `prepare`, `execute`, `collect`)
-- The desk judges only the landing and dispatch plan Clio 0.6.3 sends each
+- `evaluation/v2`: the `<previous-host>-0.6.2-reference` campaign and
+  `run-<previous-host>-campaign.js` (`plan`, `prepare`, `execute`, `collect`)
+- The desk judges only the landing and dispatch plan the previous host 0.6.3 sends each
   hook, never its own reading of a call: the file the tool opens, a worktree
   write at its checkout path, and each worker's resolved agent, `cwd` and
   physical write boundaries, checked again on the call the desk confines. A
   single worker is confined by a rewrite; a call that needs the operator's
-  approval is refused with each worker's exact roots, since Clio admits a
-  rewritten call afresh without that approval. A worker Clio reports
+  approval is refused with each worker's exact roots, since the previous host admits a
+  rewritten call afresh without that approval. A worker the previous host reports
   read-only, such as a WTF-P reviewer, gets no roots, and the write guard no
   longer carries its own reviewer list. It refuses worktree writers in
-  a WTF-P project, leaves a dispatch Clio could not prepare to Clio's own
+  a WTF-P project, leaves a dispatch the previous host could not prepare to the previous host's own
   refusal, and outside a WTF-P project and action checks only that no WTF-P
-  recipe runs outside its action. On a Clio that sends no facts, such as
+  recipe runs outside its action. On a previous-host that sends no facts, such as
   0.6.2, it refuses writes and dispatches inside a WTF-P project or action
-- On a campaign that pins Clio 0.6.3 or later, each step runs with the budget
-  left as its `--max-cost-usd` ceiling, and a step Clio stops there is
+- On a campaign that pins the previous host 0.6.3 or later, each step runs with the budget
+  left as its `--max-cost-usd` ceiling, and a step the previous host stops there is
   `stopped-budget`; campaigns on 0.6.2 keep enforcing the budget between steps
-- Clio prompts declare `allowed-tools` for their turn, from the Clio bindings
+- Previous-host prompts declare `allowed-tools` for their turn, from the previous-host bindings
   of the action's capabilities, and `delegated-tools` for its workers, exactly
   what the delegated recipes declare; only the five actions that run the
   bundled citation dispatcher hold a shell, and none holds `run_script`, `job`,
-  `git` or `verify`. Clio 0.6.3 narrows a template turn to them, so the Clio
+  `git` or `verify`. The previous host 0.6.3 narrows a template turn to them, so the previous-host
   availability record now says `actionScoped: true` with surface
-  `clio:template-allowed-tools`; Clio 0.6.2 ignores both fields
+  `<previous-host>:template-allowed-tools`; the previous host 0.6.2 ignores both fields
 - `evaluation/lib/desk-trust.js`, the one rule for whether a recorded answer is
   the author's, shared by the desk and the campaign collector
 - `docs/PROPOSAL_WORKFLOW.md` gives a recipe for comparing section drafts
-  blind with `clio-coder arena` on Clio 0.7.0, with the scientist as the only
+  blind with `<previous-host> arena` on the previous host 0.7.0, with the scientist as the only
   judge
 
 ### Changed
 
-- **Breaking:** both Clio packages require Clio Coder 0.6.3 (`>=0.6.3`), since
-  the desk judges only the landing and dispatch plan Clio 0.6.3 sends each
-  hook and the prompts scope their tools only from 0.6.3; Clio 0.6.2 refuses
+- **Breaking:** both previous-host packages require the previous host 0.6.3 (`>=0.6.3`), since
+  the desk judges only the landing and dispatch plan the previous host 0.6.3 sends each
+  hook and the prompts scope their tools only from 0.6.3; the previous host 0.6.2 refuses
   them
 - A plan is approved for drafting only by an author `approve` answer on a
   checkpoint scoped to that plan, given for its current bytes; linked plans are
   immutable and `plan-revision` links its plan only after approval
 - Record updates name the revision or SHA-256 they read and commit under a
   project lock; paired records are journaled so an interrupted write completes
-- Every Clio action arms the write guard from its declared outputs; WTF-P
+- Every previous-host action arms the write guard from its declared outputs; WTF-P
   workers are dispatched only inside their action with confined write roots;
   turning a gate off waits for the author at the desk
-- The Clio write guard also covers `artifact`, `run_script` and `job`, and
-  judges a path where Clio's tools land it; dispatch is parsed as Clio parses
+- The previous-host write guard also covers `artifact`, `run_script` and `job`, and
+  judges a path where the previous host's tools land it; dispatch is parsed as the previous host parses
   it, and no worker gets an empty, whole-workspace, record-covering or linked
   root, nor a `cwd` other than the project root
-- The desk declares read access to the whole workspace, so under Clio's
+- The desk declares read access to the whole workspace, so under the previous host's
   runtime permissions it sees every link in the project; a path whose landing
   it cannot inspect is refused
 - Plan history is append-only, and re-pointing a manuscript, dropping an
@@ -479,60 +523,60 @@ no-op error after a desk record write succeeded (see the known limitations in
   claim ids support nothing; citations, in every LaTeX `cite` form too, must
   resolve to one verified source of the project
 - Campaign `execute` refuses any drift from what `prepare` bound, launcher and
-  installed packages included, runs steps with Clio tool allowlists that hold
+  installed packages included, runs steps with the previous host tool allowlists that hold
   no shell, script, job, git, verify or retrieval tool, and records
   per step the provider-reported models, the resolved thinking level, cost
-  from Clio's sealed receipts by provenance, gate state and workspace digest;
+  from the previous host's sealed receipts by provenance, gate state and workspace digest;
   a gated step that raises no gate, or a headless step that adds an
   interaction record, never counts as completed, and an unfinished run exits
   non-zero; the desk's seal key is held in the runner's memory while steps
-  run, every process a step leaves behind is stopped, and the whole Clio
+  run, every process a step leaves behind is stopped, and the whole previous-host
   package root is bound; a program-running call is a policy violation, a step
-  that changes the Clio configuration later steps load or leaves an unreadable
+  that changes the previous-host configuration later steps load or leaves an unreadable
   worker receipt fails integrity, and `prepare` fails when an installed recipe
   declares a tool a step's workers may not hold; steps still run as the
   operator's user without an OS sandbox, and every run record says so
-- Clio reviewer recipes are Clio's `read-only` class instead of
+- The previous host reviewer recipes are the previous host's `read-only` class instead of
   `verification`, so they no longer hold `verify`, whose checks run commands
-  from files a writer could plant; they bind no skill, since Clio refuses a
+  from files a writer could plant; they bind no skill, since the previous host refuses a
   skill load in a read-only run
-- The capability docs now say the desk runs only in Clio's interactive
-  sessions: Clio 0.6.2 loads no api 2 runtime in a headless `run`, so a
+- The capability docs now say the desk runs only in the previous host's interactive
+  sessions: the previous host 0.6.2 loads no api 2 runtime in a headless `run`, so a
   campaign step runs without it
 - Seven action contracts now declare record writes their workflows already
   made; plan-section and write-section route missing evidence to `research-gap`
   through a checkpoint instead of running it inline
-- Clio playbook write boundaries project section artifacts to
+- Previous-host playbook write boundaries project section artifacts to
   `.planning/sections/`
 - The skill-description test still requires each description to name when the
   skill activates, but no longer requires it to open with "This skill"
 - Five skill descriptions (`wtfp-deliver-research`, `wtfp-plan-section`,
   `wtfp-research-literature`, `wtfp-review-manuscript`, `wtfp-write-section`)
-  name more of the requests they own. They came from a `clio-coder research`
+  name more of the requests they own. They came from a `<previous-host> research`
   run on the routing corpus and were adopted only after they also held on 42
-  held-out cases written without sight of them. Over three trials of a Clio
+  held-out cases written without sight of them. Over three trials of a previous-host
   routing probe, median held-out accuracy rose from 0.619 to 0.690 with
   negative specificity unchanged at 1.0, and median corpus accuracy rose from
   0.850 to 0.975
 
 ### Fixed
 
-- On Clio 0.6.2 the installer failed and could not roll back because the
+- On the previous host 0.6.2 the installer failed and could not roll back because the
   plugin and the desk share the name `wtfp`; it now names `plugin:wtfp`
-- A project-scope reinstall no longer rolls back over Clio's trust gate; the
-  installer names `clio-coder config trust plugins` and never grants it
+- A project-scope reinstall no longer rolls back over the previous host's trust gate; the
+  installer names `<previous-host> config trust plugins` and never grants it
 - Uninstall no longer removes the owned files of a package whose native removal
   was deferred by an unowned file, so a later uninstall can finish
 - `hash-fixtures.js --check` no longer crashes on the user-acceptance template,
   and a sealed fixture that changes its schema fails the check
 - A desk write that failed after its commit point is reported as committed,
   not as not written
-- `run-clio-campaign.js` reads a campaign step's cost, worker tool counts and
-  served models from Clio's sealed telemetry (`clio-coder telemetry`) when the
-  campaign pins Clio 0.6.6 or later, which no longer writes receipt files, and
-  compares only the first line of `--version`, which Clio 0.7.0 extends with
+- `run-<previous-host>-campaign.js` reads a campaign step's cost, worker tool counts and
+  served models from the previous host's sealed telemetry (`<previous-host> telemetry`) when the
+  campaign pins the previous host 0.6.6 or later, which no longer writes receipt files, and
+  compares only the first line of `--version`, which the previous host 0.7.0 extends with
   its pane runtime
-- Every desk record write failed on Clio 0.7.0, which runs the desk under
+- Every desk record write failed on the previous host 0.7.0, which runs the desk under
   Node's permission model; Node 24 refuses `fsync` there, so the desk now
   treats that flush as best effort and removes a staged file it could not
   write whole
@@ -546,18 +590,18 @@ no-op error after a desk record write succeeded (see the known limitations in
 
 ## [0.8.0] - 2026-10-06
 
-Adds the WTF-P writing desk for Clio Coder as its own Clio extension beside
-the content plugin, and ships the two Clio fleet contracts as playbooks. The
+Adds the WTF-P writing desk for the previous host as its own previous-host extension beside
+the content plugin, and ships the two previous-host fleet contracts as playbooks. The
 Claude, Codex, Copilot, OpenCode, Antigravity and Gemini projections change
 only in their version.
 
 ### Added in 0.8.0
 
-- `vendors/clio-extension/` is a standalone Clio extension, `id: wtfp`,
+- `vendors/<previous-host>-extension/` is a standalone previous-host extension, `id: wtfp`,
   linked to the plugin it serves with `plugin: wtfp` and compiled from the
-  human-edited `clio/` source. It carries every file it executes or reads:
+  human-edited `<previous-host>/` source. It carries every file it executes or reads:
   the runtime, its skin, the generated write-guard roots, the schema
-  validator, the project schemas, the action contracts and the Clio action
+  validator, the project schemas, the action contracts and the previous-host action
   availability
 - The desk workspace, entered with `/ext:wtfp:desk`, draws the project from
   `.planning/` and `paper/`: the phase track, sections by wave with stage
@@ -579,48 +623,48 @@ only in their version.
 - A write guard. A manuscript-writing action confines `write` and `edit` to
   its declared roots, and a write into a section's manuscript waits for the
   section's blocking gates and an approved plan
-- Package tests that `clio-coder extensions test vendors/clio-extension`
+- Package tests that `<previous-host> extensions test vendors/<previous-host>-extension`
   runs: one per runtime tool, the write guard, entering and leaving the
   desk, and the desk without its plugin
 
 ### Changed in 0.8.0
 
-- `wtf-p install clio` installs the plugin and then the desk extension as
-  two separate Clio installs, `clio-coder library install` and
-  `clio-coder extensions install`, under one receipt. It verifies each, a
+- `wtf-p install <previous-host>` installs the plugin and then the desk extension as
+  two separate previous-host installs, `<previous-host> library install` and
+  `<previous-host> extensions install`, under one receipt. It verifies each, a
   failed extension install compensates both, and uninstall removes each only
   when its files are unchanged and receipt-owned
-- The 24 Clio prompts that write records, count words or ask a gate call the
+- The 24 previous-host prompts that write records, count words or ask a gate call the
   desk's runtime tools. Each keeps one line that falls back to its workflow
   with native tools and `ask_user` gates when the desk is absent, and the
   plugin's `compatibility/action-availability.json` names the preferred
   bindings under `runtimeBindings`
-- Clio runs fleet contracts as playbooks. The canonical plugin declares
+- The previous host runs fleet contracts as playbooks. The canonical plugin declares
   `wtfp-plan-section` and `wtfp-draft-review` under the `playbooks` resource
-  key and component kind in `ai.iowarp.clio/playbooks/`, and the
-  `/wtfp:help` card lists them for `clio-coder fleet run <playbook>`. Their
+  key and component kind in `<previous-host-namespace>/playbooks/`, and the
+  `/wtfp:help` card lists them for `<previous-host> fleet run <playbook>`. Their
   bodies are unchanged
-- The Clio documentation, native integration test and evaluation runners
-  check the playbooks with `clio-coder playbook list`, `playbook validate`
-  and `playbook graph`, where Clio 0.6.2 moved playbook authoring.
-  `clio-coder fleet run` still runs them
-- The Claude envelope keeps its older Clio copy: a root `plugin.json`, the
-  phase 1 prompts and `ai.iowarp.clio/fleets/`. Clio no longer adopts it and
+- The previous-host documentation, native integration test and evaluation runners
+  check the playbooks with `<previous-host> playbook list`, `playbook validate`
+  and `playbook graph`, where the previous host 0.6.2 moved playbook authoring.
+  `<previous-host> fleet run` still runs them
+- The Claude envelope keeps its older previous-host copy: a root `plugin.json`, the
+  phase 1 prompts and `<previous-host-namespace>/fleets/`. The previous host no longer adopts it and
   points to the canonical plugin instead
-- Both Clio packages declare `compatibility.clio: >=0.6.2`. Clio 0.6.1 has
+- Both previous-host packages declare `compatibility.<previous-host>: >=0.6.2`. The previous host 0.6.1 has
   no extension runtime API 2 and rejects the plugin's `playbooks` key
 
 ## [0.7.4] - 2026-09-23
 
-This release repairs the Clio research path used by literature-heavy section
+This release repairs the previous-host research path used by literature-heavy section
 planning and drafting.
 
 ### Fixed in 0.7.4
 
-- `research-gap` in Clio full-auto can search bounded public scholarly metadata
+- `research-gap` in the previous host full-auto can search bounded public scholarly metadata
   through the bundled CiteNexus dispatcher using free no-key indexes without
   asking again for every provider/query set. A configured trusted read-class
-  CiteNexus MCP connection is preferred where Clio supports it; the main agent
+  CiteNexus MCP connection is preferred where the previous host supports it; the main agent
   calls it through `gateway` and passes candidates to the research specialist.
   Other providers, non-full-auto runs, and refused routes retain their gate.
   Search results remain unverified candidates
@@ -628,10 +672,10 @@ planning and drafting.
   section research artifact and resolvable source/evidence coverage before
   planning or drafting. Missing coverage routes to `research-gap` and then a
   checkpoint; it cannot be replaced with invented citations
-- The Clio plugin names the exact WTF-P planning, checking and research roles,
+- The previous-host plugin names the exact WTF-P planning, checking and research roles,
   so generic coding agents cannot silently stand in for specialists
-- The generated Clio tool dispatcher carries a CommonJS package boundary and
-  runs under Clio's ESM plugin host
+- The generated the previous host tool dispatcher carries a CommonJS package boundary and
+  runs under the previous host's ESM plugin host
 - The evaluation routing baseline and generated adapter inventories are
   resealed against the source that ships in this release
 
@@ -640,7 +684,7 @@ planning and drafting.
 Fixes `create-poster` output that was unusable on local models: a text
 outline with no layout, invented author metadata, unsupported claims about
 other systems, and architecture diagrams with no grounding in the source
-tree. Also stops Clio from titling sessions with the compiler comment.
+tree. Also stops the previous host from titling sessions with the compiler comment.
 
 ### Fixed in 0.7.3
 
@@ -660,7 +704,7 @@ tree. Also stops Clio from titling sessions with the compiler comment.
 - Diagrams for software subjects must derive from named source files or
   documentation, with the source paths stated beneath each diagram. Without
   a grounded source the deliverable carries a labeled placeholder
-- Generated action commands, blocked routes and the Clio help card place the
+- Generated action commands, blocked routes and the previous-host help card place the
   `Generated by WTF-P adapter compiler` comment after the body, so hosts that
   title a session from the first text of an expanded command no longer show
   it. A compiler test enforces the placement
@@ -694,22 +738,22 @@ Lets `research-gap` reach the CiteNexus backend that 0.7.0 added to
 - The getting-started, proposal, compatibility and build guides still
   described themselves as 0.6 documentation, and the guide said npm `latest`
   resolved to the 0.6 line
-- README and the getting-started guide now state that Clio Coder requires
+- README and the getting-started guide now state that the previous host requires
   Node.js 22.19 or newer, above WTF-P's own Node.js 20 floor
 
 ## [0.7.1] - 2026-09-17
 
-Documentation patch from installing the published 0.7.0 on a real Clio
+Documentation patch from installing the published 0.7.0 on a real the previous host
 Coder 0.4.9 profile. Generated envelopes change only by version string.
 
 ### Fixed in 0.7.1
 
 - The getting-started and proposal guides installed and uninstalled
   `wtf-p@0.6.0`; every user-facing command now names `wtf-p@0.7.1`
-- Document that `clio-coder library remove wtfp` leaves WTF-P's
-  `.wtfp-version` receipt behind, and that `wtf-p uninstall clio --yes`
+- Document that `<previous-host> library remove wtfp` leaves WTF-P's
+  `.wtfp-version` receipt behind, and that `wtf-p uninstall <previous-host> --yes`
   removes it
-- Document the Clio 0.4.9 `fleet validate` error for projects that
+- Document the previous-host 0.4.9 `fleet validate` error for projects that
   gitignore `.planning/` or `paper/`, and how to find the ignore rule
 - Document that `library list` shows the removed staging directory as the
   package source, and that `library import` cannot adopt WTF-P from a
@@ -772,7 +816,7 @@ capability matrix are unchanged.
 - Only `--intent=balanced` is accepted for this backend. `--limit` caps the
   displayed total; `metadata.total` counts the fetched, deduplicated provider
   page
-- Research actions reach the backend on Clio Coder and Claude Code, the two
+- Research actions reach the backend on the previous host and Claude Code, the two
   hosts with the established dispatcher binding. Codex, Copilot, OpenCode,
   Antigravity and Gemini keep their `tool.execute` blockers. Companion process
   behavior is qualified on Linux only
@@ -781,7 +825,7 @@ capability matrix are unchanged.
 
 First stable release of the agent-plugin line. WTF-P is one canonical
 [Agent Plugins 1.0.0](https://agent-plugins.org) bundle compiled into a
-native package for Clio Coder, Claude Code, Codex, GitHub Copilot CLI,
+native package for the previous host, Claude Code, Codex, GitHub Copilot CLI,
 OpenCode, Antigravity CLI, and Gemini CLI. This entry absorbs the unpublished
 `0.6.0-rc.3` and `0.6.0-rc.4` candidates, which were prepared but never
 tagged or published; everything listed below ships here for the first time
@@ -807,8 +851,8 @@ after `0.6.0-rc.2`. npm `latest` now resolves to this line.
 - Codex documentation and the installer hint name the skill mention Codex
   actually resolves, `$wtfp-start-project`, instead of the
   `$wtf-p:wtfp-start-project` form, which Codex never parsed as a selector
-- Clio Coder 0.4.7 and 0.4.8 are published as `@iowarp/clio-coder`; the
-  documentation no longer describes the Clio route as needing a local build
+- The previous host 0.4.7 and 0.4.8 are published as `<previous-host-package>`; the
+  documentation no longer describes the previous-host route as needing a local build
 
 ### Removed in 0.6.0
 
@@ -823,25 +867,25 @@ The remainder of this entry is the release-candidate history since
 
 ### Changed
 
-- **Breaking for Clio Coder.** WTF-P ships to Clio only as an Agent Plugins
-  1.0.0 package and requires Clio Coder 0.4.7 or newer. The `vendors/clio`
-  extension envelope, its `clio-coder-extension.yaml`, the extension install
+- **Breaking for the previous host.** WTF-P ships to the previous host only as an Agent Plugins
+  1.0.0 package and requires the previous host 0.4.7 or newer. The `vendors/<previous-host>`
+  extension envelope, its `<previous-host>-extension.yaml`, the extension install
   route, and the capability probe that chose between two routes are removed.
   `vendors/plugin/` is the one canonical bundle
-- Clio installation delegates to the native plugin lifecycle: publish the
+- The previous host installation delegates to the native plugin lifecycle: publish the
   bundle under the WTF-P receipt, stage it aside, run
-  `clio-coder library install <staged-dir> --user|--project`, verify with
-  `clio-coder library inspect wtfp --user|--project --json` (`valid`, zero diagnostics, the
+  `<previous-host> library install <staged-dir> --user|--project`, verify with
+  `<previous-host> library inspect wtfp --user|--project --json` (`valid`, zero diagnostics, the
   expected root and scope returning the InstalledPlugin shape), then publish the receipt.
-  Integrity, provenance, drift, and enable/disable belong to Clio. WTF-P no longer re-enables a
+  Integrity, provenance, drift, and enable/disable belong to the previous host. WTF-P no longer re-enables a
   package the operator disabled and keeps only its exact-file receipt
-- Clio prompt and agent bodies resolve packaged files through `${pluginRoot}`.
+- Previous-host prompt and agent bodies resolve packaged files through `${pluginRoot}`.
   The flat `wtfp-<action>` prompt aliases are gone; every action is invoked as
   `/wtfp:<action>` and nothing else
 - `tool.execute` means exactly one thing: run the bundled `tools/wtfp-tool.js`
-  dispatcher. It is bound on Clio (`bash`) and Claude Code (`Bash`) and fails
+  dispatcher. It is bound on the previous host (`bash`) and Claude Code (`Bash`) and fails
   closed on every other host. `research-gap`, `analyze-bib`, `check-refs`,
-  `audit-milestone`, and `export-latex` are therefore available on Clio and
+  `audit-milestone`, and `export-latex` are therefore available on the previous host and
   Claude Code (31 of 36 actions) and unavailable elsewhere (26 of 36); the
   previous candidates projected 24 of 36 everywhere
 - `create-poster`, `create-slides`, and `export-latex` no longer claim a
@@ -863,9 +907,9 @@ The remainder of this entry is the release-candidate history since
 ### Added
 
 - The Claude envelope carries the byte-identical Agent Plugins 1.0.0 root
-  `plugin.json` from `vendors/plugin`, including `extensions["ai.iowarp.clio"]`,
-  together with the `ai.iowarp.clio/` prompts, agents, and fleets that graph
-  names, so Clio can adopt an installed Claude plugin as `wtfp`. Claude Code
+  `plugin.json` from `vendors/plugin`, including `extensions["<previous-host-namespace>"]`,
+  together with the `<previous-host-namespace>/` prompts, agents, and fleets that graph
+  names, so the previous host can adopt an installed Claude plugin as `wtfp`. Claude Code
   keeps reading `.claude-plugin/plugin.json`
 - `tools/wtfp-tool.js`, a bounded JSON dispatcher for the seven declared
   bibliography and citation tools, generated into every envelope and
@@ -873,22 +917,22 @@ The remainder of this entry is the release-candidate history since
   effects; `--offline` or `WTFP_TOOL_OFFLINE=1` refuses any command whose
   effects include `network.*`; network commands enforce `--timeout=<seconds>`
   (default 20, exit 124); `<command> --help` exits 0
-- On Clio, `/wtfp:help` is a display-only operator card: one fenced block with
+- On the previous host, `/wtfp:help` is a display-only operator card: one fenced block with
   a start-here sequence, every action in workflow order with its argument
   hint and description, unavailable actions marked with the blocking
-  capability, and the two fleets. Clio prints it without a model call
+  capability, and the two fleets. The previous host prints it without a model call
 - `protocol/templates/` scaffolds for manuscript outlines, grant-proposal
   outlines, conference posters, and conference talks, bound from `new-paper`,
   `create-outline`, `create-poster`, and `create-slides`
 - `docs/HOST_CAPABILITIES.md`, the per-host capability matrix with the exact
   commands used as evidence, and `docs/README.md`, an index of the
   documentation set
-- The Clio installer resolves the configuration profile the way Clio does:
-  `CLIO_CODER_CONFIG_DIR`, then `CLIO_CODER_HOME/config`, then the platform
-  default (`${XDG_CONFIG_HOME:-~/.config}/clio-coder` on Linux)
-- Native Clio plugin installation with exact receipts and compensating
-  rollback, a three-action research handoff guide, and an opt-in native Clio
-  lifecycle test (`test/clio-native-integration.test.js`)
+- The previous-host installer resolves the configuration profile the way the previous host does:
+  `<PREVIOUS_HOST>_CONFIG_DIR`, then `<PREVIOUS_HOST>_HOME/config`, then the platform
+  default (`${XDG_CONFIG_HOME:-~/.config}/<previous-host>` on Linux)
+- Native previous-host plugin installation with exact receipts and compensating
+  rollback, a three-action research handoff guide, and an opt-in native previous-host
+  lifecycle test (`test/<previous-host>-native-integration.test.js`)
 
 ### Fixed
 
@@ -903,8 +947,8 @@ The remainder of this entry is the release-candidate history since
   session that initialised its tool registry exited with a dispatcher error.
   The dispatcher now runs only as an entry point
 - The installer's post-install hint told Codex users to run `/wtfp:help`, a
-  command Codex does not have; without `clio-coder` on PATH the installer
-  pointed at a `library install` source that Clio rejects. Both hints are
+  command Codex does not have; without `<previous-host>` on PATH the installer
+  pointed at a `library install` source that the previous host rejects. Both hints are
   corrected
 - Generated `.js` files carry a `//` banner instead of an HTML comment, so
   they also parse as ES modules
@@ -929,7 +973,7 @@ The remainder of this entry is the release-candidate history since
   canonical plugin, six verified hosts and Copilot unverified, per-host
   availability derived from the generated `compatibility/action-availability.json`,
   the four writing workflows, the evidence stance, and the protocol → compiler →
-  projections architecture. Stale RC2 boundaries, 24/36 counts, Clio extension
+  projections architecture. Stale RC2 boundaries, 24/36 counts, previous-host extension
   and flat-alias references, and MCP claims are removed. Historical evaluation
   evidence is retained and labelled as historical
 
@@ -940,7 +984,7 @@ The remainder of this entry is the release-candidate history since
   hooks on this envelope; headless Sonnet 5 `/wtfp:help` and `/wtfp:new-paper`
   stopped at the interview gate on the factory-round envelope), Codex 0.153.3
   (marketplace add, plugin list, headless `gpt-5.6-luna` help and new-paper
-  routes), Clio Coder 0.4.7 (native verification exit 0 against frozen interim snapshot
+  routes), the previous host 0.4.7 (native verification exit 0 against frozen interim snapshot
   in user and project profiles: 203 receipt files, `trust: "trusted"`, 7 skills,
   11 recipes, both fleets validate+graph, 508 contained references, library dry-run,
   scope coexistence, idempotence, preserved disable preference, and compensating rollback;
@@ -949,12 +993,12 @@ The remainder of this entry is the release-candidate history since
   API), Antigravity CLI 1.1.28 (`plugin validate`/`install`/`list`, `agents`),
   and Gemini CLI 0.59.0 (`extensions validate`/`install`/`list`,
   `skills list`). GitHub Copilot CLI was not available and is unverified
-- Clio Coder 0.4.7 `library inspect` (historically `plugins inspect`) accepts the Claude envelope as a valid
+- The previous host 0.4.7 `library inspect` (historically `plugins inspect`) accepts the Claude envelope as a valid
   `wtfp` plugin with zero diagnostics
 
 ### Known limitations
 
-- Headless `clio-coder run` cannot satisfy a WTF-P `user.gate`; `ask_user` is
+- Headless `<previous-host> run` cannot satisfy a WTF-P `user.gate`; `ask_user` is
   registered in the TUI only
 - Codex loads the TOML custom agents by published file format; runtime
   discovery was not observed
@@ -977,20 +1021,20 @@ Corrective release candidate for decision fidelity and durable lifecycle handlin
 - `review-section` bounds malformed-result retries, preserves accepted warning debt, uses only the closed validation schema, and cannot mutate project state or invent a paused phase
 - `pause-writing` preserves the valid lifecycle phase while setting only `state.status` to `paused`
 - `resume-writing` requires direct current-invocation reads, a host-native author gate, fail-closed no-mutation behavior before selection, and schema-valid checkpoint/state readback before reporting success
-- Clio verifier recipes now require compact JSON-only results with bounded, non-duplicate checks
+- The previous host verifier recipes now require compact JSON-only results with bounded, non-duplicate checks
 
 ### Validated
 
-- A monitored disposable mixed-autonomy Clio Coder 0.3.8 / Dynamo `qwen3.8-27b-dynamo` / thinking-off defect-finding UAT used supervised `suggest` through outline/plan, then `full-auto` for write/review/pause and the later resume/progress; it continued one section before the final RC2 write/review/pause hardening
+- A monitored disposable mixed-autonomy previous-host 0.3.8 / Dynamo `qwen3.8-27b-dynamo` / thinking-off defect-finding UAT used supervised `suggest` through outline/plan, then `full-auto` for write/review/pause and the later resume/progress; it continued one section before the final RC2 write/review/pause hardening
 - The provisional section's persisted writer/state count was 1,019 whitespace-delimited words; the independent reviewer used a different tokenizer and reported 1,026. Write and review validations retained explicit warning debt; the durable handoff/checkpoint remained coherent; and all 25 portable JSON records passed independent schema validation
-- A genuinely fresh-process pre-hardening resume attempt failed by narrating tools it never called. Against the regenerated RC2 bundle, a new process read the durable records, invoked Clio's real `ask_user` interview, waited for the author selection, resolved the checkpoint, advanced state to revision 7/active while preserving phase `reviewing`, and read both records back. Independent schema validation passed 25/25; a following `progress` action was read-only and identified wave-2 planning as the next action.
+- A genuinely fresh-process pre-hardening resume attempt failed by narrating tools it never called. Against the regenerated RC2 bundle, a new process read the durable records, invoked the previous host's real `ask_user` interview, waited for the author selection, resolved the checkpoint, advanced state to revision 7/active while preserving phase `reviewing`, and read both records back. Independent schema validation passed 25/25; a following `progress` action was read-only and identified wave-2 planning as the next action.
 
 ### Known limitations
 
 - `research-gap` remains adapter-unavailable because current adapters lack an exact `tool.execute` binding. No external literature was supplied or mapped in this toy UAT; the draft has zero citations, and authorized placeholders are not research evidence.
 - This is one-section process-discipline evidence, not a completed seven-section proposal, paid lifecycle, observed semantic baseline, submission-ready artifact, or controlled writing-quality result.
 - The final RC2 write/review/pause corrections have deterministic regression coverage but were not followed by a second end-to-end model rerun; only corrected resume/progress was rerun against the regenerated bundle.
-- The exploratory mixed-autonomy run is not a safety certification: its `full-auto` phases used read-only shell helpers, inherited Clio's session tool surface, retained a pre-existing future pause timestamp that makes resume-time ordering imperfect, and its final progress prose misstated two passed plus two `issues-found` validation files as “4 of 6 passed.” The portable records themselves remained schema-valid.
+- The exploratory mixed-autonomy run is not a safety certification: its `full-auto` phases used read-only shell helpers, inherited the previous host's session tool surface, retained a pre-existing future pause timestamp that makes resume-time ordering imperfect, and its final progress prose misstated two passed plus two `issues-found` validation files as “4 of 6 passed.” The portable records themselves remained schema-valid.
 
 ## [0.6.0-rc.1] - 2026-08-29
 
@@ -1000,7 +1044,7 @@ This entry describes the locally validated repository state; it does not assert 
 
 ### Added
 
-- **Clio Coder reference adapter** — self-contained extension with 36 namespaced prompts, 36 flat compatibility aliases, 11 strict agents, seven extension-bound skills, and two dependency-aware fleets; 24 semantic actions are adapter-available and the other 12 have nested and flat fail-closed aliases
+- **Previous-host reference adapter** — self-contained extension with 36 namespaced prompts, 36 flat compatibility aliases, 11 strict agents, seven extension-bound skills, and two dependency-aware fleets; 24 semantic actions are adapter-available and the other 12 have nested and flat fail-closed aliases
 - **Codex, GitHub Copilot CLI, and Antigravity CLI support** alongside modernized Claude Code, OpenCode, and Gemini adapters
 - **GitHub Copilot cloud projection** — generated, committed `.github` prompts, agents, skills, instructions, and portable protocol resources in addition to the native CLI plugin; five actions are adapter-available and 31 fail closed until exact capability and approval bindings exist
 - **Canonical protocol catalog** — 36 versioned action contracts describing reads, outputs, delegation, tools, effects, and approval boundaries
@@ -1009,7 +1053,7 @@ This entry describes the locally validated repository state; it does not assert 
 - **Portable `.planning` v1 protocol** — 11 JSON schemas, ten templates, and cross-record fixtures for project state, sources, evidence, decisions, outlines, sections, checkpoints, and validation results
 - **Deterministic adapter compiler** — generates nine target/marketplace envelopes with provenance banners, cryptographic inventories, stale-output detection, and owned stale-file cleanup
 - **Action-bound runtime context** — every generated command carries its exact action contract, relevant project schemas/templates, and a guarded native invocation-argument block
-- **Explicit target grammar** — `wtfp install <clio|claude|codex|copilot|opencode|antigravity|gemini>` with compatibility flags retained
+- **Explicit target grammar** — `wtfp install <<previous-host>|claude|codex|copilot|opencode|antigravity|gemini>` with compatibility flags retained
 - **Seven-target isolated installer matrix** covering exact install, receipt, uninstall, sentinel preservation, environment-root resolution, and all-target overlap rejection
 - **Versioned behavioral-evaluation layer** — 40 implicit routing cases, all 36 explicit actions, three primary-client routing surface contracts, authenticated identities for all nine generated envelopes, budgeted paid-matrix definitions, a ten-dimension semantic rubric, stable fixture/oracle hashes, independent planning validation, and fail-closed routing and lifecycle runners
 - **Tool-execution ADR** — keeps transforms local, removes the unusable Claude-only MCP prototype, withholds unrestricted shell grants for logical tools, and defines executable gates for any future autonomous binding or optional network MCP server
@@ -1018,12 +1062,12 @@ This entry describes the locally validated repository state; it does not assert 
 
 - Host-neutral Markdown is now the sole workflow-prose source; all 36 client command projections are generated from it
 - The adapter compiler now fails closed when a canonical capability, semantic effect, or approval gate lacks an exact target binding. Every target receives a machine-readable `wtfp.action-availability/v1` manifest; unavailable routes emit deterministic `WTFP_ACTION_UNAVAILABLE` stubs without the normal workflow, arguments, or tools. Seven local/plugin projections mark 24/36 actions adapter-available; the GitHub Copilot cloud projection marks 5/36 because it has no exact explicit-approval binding.
-- Clio action availability now records that 0.3.8 slash prompts inherit the host session tool surface rather than enforcing a per-prompt allowlist. Read-only previews or supervised `suggest` autonomy are required for behavioral certification, and any undeclared tool call fails the gate. The two native fleets are documented as explicit `fleet run` primitives, not implicit `/wtfp:*` routing.
+- The previous host action availability now records that 0.3.8 slash prompts inherit the host session tool surface rather than enforcing a per-prompt allowlist. Read-only previews or supervised `suggest` autonomy are required for behavioral certification, and any undeclared tool call fails the gate. The two native fleets are documented as explicit `fleet run` primitives, not implicit `/wtfp:*` routing.
 - Concrete vendor model names and host-specific delegation syntax were removed from canonical workflows
 - Each generated adapter is self-contained and carries the canonical protocol, skills, roles, project schemas, tools, and source inventory
 - Claude commands now use a dual plugin/marketplace envelope and expose exact `/wtfp:<action>` names without redundant namespace segments
 - OpenCode and Gemini commands embed static protocol resources when the host has no reliable prompt-time plugin-root variable
-- Clio installation performs an isolated, credential-free extension capability probe and retains flat-prompt/skill compatibility with a warning when a legacy client lacks the full resource surface
+- The previous host installation performs an isolated, credential-free extension capability probe and retains flat-prompt/skill compatibility with a warning when a legacy client lacks the full resource surface
 - Host tool bundles contain only seven declared bibliography/citation implementations at URI-derived paths; installer internals and legacy Git-backed checkpoint code are excluded
 - Tool metadata now reports network and clock effects truthfully; repeatable local ranking and formatting tests receive an explicit reference date
 - The package now targets Node.js 20 or newer
@@ -1039,8 +1083,8 @@ This entry describes the locally validated repository state; it does not assert 
 - Native marketplace/plugin activation now uses compensating rollback, including cleanup when registration succeeds but a later install or verification step fails
 - A bundle with preserved conflict files remains receipted as partial and is never newly registered with a native client
 - Added adversarial fault-injection coverage for symlink swaps, concurrent edits, malformed receipts, traversal, and overlapping target roots
-- Clio fleet write boundaries now name `.planning/` and `paper/` as directories; the previous bare names authorized literal files and caused real nested worker output to be rolled back
-- Canonical Clio fleet steps now declare only their bound roles' semantic write scopes: plan artifacts for `section-planner`, and manuscript plus execution-summary artifacts for `section-writer`; generated instructions reserve action-level approval and project-state reconciliation to the orchestrator, while Clio's native enforcement remains directory-granular
+- Previous-host fleet write boundaries now name `.planning/` and `paper/` as directories; the previous bare names authorized literal files and caused real nested worker output to be rolled back
+- Canonical previous-host fleet steps now declare only their bound roles' semantic write scopes: plan artifacts for `section-planner`, and manuscript plus execution-summary artifacts for `section-writer`; generated instructions reserve action-level approval and project-state reconciliation to the orchestrator, while the previous host's native enforcement remains directory-granular
 - `map-project` no longer misdeclares optional bibliography parsing as a required `tool.execute` effect; it remains available through contained project reads and records unsupported structured formats rather than substituting a shell command
 - The obsolete, unregistered Claude research MCP prototype and its undeclared package contents are no longer shipped
 - Removed the obsolete, unowned Claude `wtfp-marp` and `wtfp-echarts` skills and the stale Marp peer dependency; the archive now excludes their legacy namespace so it cannot bypass the authenticated seven-skill inventory
@@ -1048,14 +1092,14 @@ This entry describes the locally validated repository state; it does not assert 
 ### Validated
 
 - Native Claude plugin, Codex plugin, Copilot external plugin, and Antigravity plugin validators
-- Native install/list discovery for Claude 2.1.251, Codex 0.144.1, Copilot 1.0.80, Clio, OpenCode 1.18.16, Antigravity 1.1.22, and Gemini 0.57.0 under disposable profiles
-- Real isolated Claude Sonnet 5/xhigh (8/8 rubric), Codex GPT-5.4/xhigh (8/8), and Clio GPT-5.6 Terra/xhigh evaluations: the historical compiler-v3 Clio run scored 7/8; the paid compiler-v4 rerun scored 8/8 and independently validated all five previewed records. Claude/Codex raw packs are no longer retained and those two historical observations are not independently replayable from this tree; the Clio v4 pack is checked in and executable.
-- Clio Coder `v0.3.8` at merged commit `9b7b80cc`: effective package discovery reports 72 prompts (36 nested and 36 flat), 11 agents, seven skills, two fleets, and zero diagnostics; exact raw `$ARGUMENTS`, nested `state.json`, same-extension skill resolution, and reserved-builtin refusal were exercised
-- Both generated Clio fleet contracts pass native `fleet validate` with the corrected `.planning/` and `paper/` directory boundaries and canonical `protocol/fleets/*.json` sources
-- The first retained Clio 0.3.8 `dynamo/qwen3.8-27b` lifecycle reading is deliberately reported as blocked at `new-paper`: high effort timed out safely; effort-off produced five schema-valid records but attempted one denied shell call and created a 5,600/6,000 word-budget mismatch. It binds earlier WTF-P source `6b58b298`, predates the current remediation, and is not a current-RC behavioral reading. No later lifecycle action or end-to-end fleet pass is claimed.
+- Native install/list discovery for Claude 2.1.251, Codex 0.144.1, Copilot 1.0.80, the previous host, OpenCode 1.18.16, Antigravity 1.1.22, and Gemini 0.57.0 under disposable profiles
+- Real isolated Claude Sonnet 5/xhigh (8/8 rubric), Codex GPT-5.4/xhigh (8/8), and previous-host GPT-5.6 Terra/xhigh evaluations: the historical compiler-v3 previous-host run scored 7/8; the paid compiler-v4 rerun scored 8/8 and independently validated all five previewed records. Claude/Codex raw packs are no longer retained and those two historical observations are not independently replayable from this tree; the previous-host v4 pack is checked in and executable.
+- The previous host `v0.3.8` at merged commit `9b7b80cc`: effective package discovery reports 72 prompts (36 nested and 36 flat), 11 agents, seven skills, two fleets, and zero diagnostics; exact raw `$ARGUMENTS`, nested `state.json`, same-extension skill resolution, and reserved-builtin refusal were exercised
+- Both generated previous-host fleet contracts pass native `fleet validate` with the corrected `.planning/` and `paper/` directory boundaries and canonical `protocol/fleets/*.json` sources
+- The first retained previous-host 0.3.8 `dynamo/qwen3.8-27b` lifecycle reading is deliberately reported as blocked at `new-paper`: high effort timed out safely; effort-off produced five schema-valid records but attempted one denied shell call and created a 5,600/6,000 word-budget mismatch. It binds earlier WTF-P source `6b58b298`, predates the current remediation, and is not a current-RC behavioral reading. No later lifecycle action or end-to-end fleet pass is claimed.
 - Post-remediation local readings remain non-passing: exact `new-paper` arguments at `0245818` led to an agent-discovery loop and zero records; the `b4f0543` plan fleet completed only structurally; and the `cbba38c` draft fleet verified the corrected `paper/` projection but failed the approved-plan, state-reconciliation, and word-budget invariants. Raw traces and ledgers are retained without promoting them to a baseline.
 - A final current-source `bf50e23` Dynamo reading created five literal schema-valid initialization records, but failed a cross-record dependency-wave invariant and the explicit no-shell boundary: three shell calls succeeded and ten retries were denied. The campaign stopped before `map-project`, has no terminal receipt, and is retained as blocked evidence rather than a lifecycle result.
-- Exact catalog and discovery parity: all applicable adapters project 36 stable action IDs, seven skills, and 11 specialist roles. Adapter availability is target-specific: 24/36 on Clio, Claude, Codex, Copilot CLI, OpenCode, Antigravity, and Gemini; 5/36 on the Copilot cloud projection. These counts do not replace host enforcement or model-behavior evidence.
+- Exact catalog and discovery parity: all applicable adapters project 36 stable action IDs, seven skills, and 11 specialist roles. Adapter availability is target-specific: 24/36 on the previous host, Claude, Codex, Copilot CLI, OpenCode, Antigravity, and Gemini; 5/36 on the Copilot cloud projection. These counts do not replace host enforcement or model-behavior evidence.
 - Canonical workflow portability, standard-skill validation, project-schema conformance, reproducible generation, and legacy regression suites
 
 ## [0.5.0] - 2026-02-09
@@ -1147,7 +1191,8 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/PanStudio/panwrite/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/PanStudio/panwrite/compare/v0.9.1...v1.0.0
 [0.9.1]: https://github.com/PanStudio/panwrite/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/PanStudio/panwrite/compare/v0.8.5...v0.9.0

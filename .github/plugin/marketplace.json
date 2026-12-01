@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "panwrite",
-      "source": "./vendors/copilot/plugins/panwrite",
+      "source": "./pancode/plugin",
       "description": "Portable academic research and writing workflows."
     }
   ]

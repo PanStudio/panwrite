@@ -98,7 +98,7 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 
 ### Native clients
 
-- [x] Build the Clio Coder content plugin with namespaced prompts, agents, skills, and playbooks, and the PanWrite writing desk as its own Clio extension
+- [x] Build the native-host content plugin with namespaced prompts, agents, skills, and playbooks, and the PanWrite writing desk as its own extension
 - [x] Build Claude Code plugin with generated commands, agents, and skills
 - [x] Build Codex plugin and repo marketplace
 - [x] Build GitHub Copilot CLI plugin and committed `.github` cloud projection
@@ -114,26 +114,24 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 - [x] Detect drift and remove only stale compiler-owned outputs
 - [x] Add explicit `panwrite install <target>` grammar for all seven clients
 - [x] Add exact-file v2 receipts, rollback, containment, and safe uninstall
-- [x] Complete isolated native discovery and the primary Claude, Codex, and Clio `new-paper` evaluations
+- [x] Complete isolated native discovery and the primary `new-paper` evaluations on Claude, Codex, and the native host of the time
 - [x] Define versioned routing corpora, semantic invariants, budget metadata, and fail-closed comparison tooling
-- [x] Canonicalize both Clio fleets, ship them as playbooks, and validate their write boundaries on the pinned Clio 0.6.2 build (first validated with Clio 0.3.8)
+- [x] Canonicalize both fleets, ship them as playbooks, and validate their write boundaries on the pinned native-host build
 - [x] Retain exact `dynamo/qwen3.8-27b` blocked lifecycle and mixed fleet readings without promoting them to a baseline
-- [x] Exercise a monitored one-section NSF 25-531 write/review/pause path and a corrected fresh-process resume/progress path with 25/25 schema-valid records
-- [ ] Complete the paid skill-routing matrix and the model-backed Clio 0.6.2 reference campaign, which is prepared and awaits resources and the author brief
+- [x] Exercise a monitored one-section grant-proposal write/review/pause path and a corrected fresh-process resume/progress path with 25/25 schema-valid records
+- [ ] Run `pancode campaign run` over `evaluation/campaign/` across a model roster
 - [ ] Establish observed cross-version academic-output baselines
 - [x] Publish `0.6.0-rc.1` under the npm `next` tag
 - [x] Publish `0.6.0-rc.2` under the npm `next` tag
-- [x] Verify a fresh Clio install and native discovery from the published `0.6.0-rc.2` registry artifact in a disposable client home
+- [x] Verify a fresh native-host install and native discovery from the published `0.6.0-rc.2` registry artifact in a disposable client home
 - [x] Publish `0.6.0` under the npm `latest` tag with repository-root marketplaces for Claude Code, Codex, and Copilot CLI
 - [ ] Gather v0.5-to-v0.6 migration feedback for `0.6.1`
 
 ### Deferred beyond 0.6.0
 
-- [ ] Project a spec-native Copilot envelope (root `plugin.json` plus `com.github.copilot/`) instead of the Claude-compatible fallback
-- [ ] Ship a `claude plugin eval` suite for the entry workflow
 
 - [x] Evaluate MCP versus deterministic local tools and accept the local-first hybrid ADR
-- [ ] Reconsider an optional network-only MCP server when the ADR activation gates and a Clio gateway exist
+- [ ] Declare PanCite in the Agent Plugin's `mcp.json` now that PanCode has a plugin MCP lifecycle, instead of asking the operator to add it by hand
 - [ ] Add visual figure and chart review workflows
 - [ ] Add citation-network visualization and graph export
 - [ ] Accumulate comparable observed behavioral baselines across client/model releases
@@ -202,7 +200,6 @@ These will NOT be built, even if they seem useful:
 | Autonomous publishing | Human always in loop for external actions. |
 | Hidden Git automation | Checkpoints and workflow state must not move branches or create commits incidentally. |
 | Vendor model policy in the canonical kernel | Model selection belongs to the active host and operator. |
-| Implicit targetless installation | Every noninteractive installation names a target or uses an explicit deprecated scope alias. |
 | Unverified first-class labels | Schema validity alone is not runtime compatibility. |
 
 ---
@@ -211,9 +208,9 @@ These will NOT be built, even if they seem useful:
 
 | Version | Release | Focus |
 |---------|---------|-------|
-| v0.8.0 | Oct 2026 | PanWrite writing desk for Clio Coder as its own extension; Clio fleet contracts shipped as playbooks |
-| v0.6.0-rc.2 | Aug 2026 | Decision fidelity, lifecycle guardrails, and bounded NSF proposal UAT |
-| v0.6.0-rc.1 | Aug 2026 | Portable protocol, seven native adapters, Clio reference integration, safe transactional installer |
+| v0.8.0 | Oct 2026 | PanWrite writing desk as its own native-host extension; fleet contracts shipped as playbooks |
+| v0.6.0-rc.2 | Aug 2026 | Decision fidelity, lifecycle guardrails, and a bounded grant-proposal UAT |
+| v0.6.0-rc.1 | Aug 2026 | Portable protocol, seven native adapters, native-host reference integration, safe transactional installer |
 | v0.7.0 | Sep 2026 | Optional PanCite MCP research backend for `citation.fetch` |
 | v0.6.0 | Sep 2026 | Stable agent-plugin release with repository-root marketplaces and one plugin name |
 | v0.5.0 | Feb 2026 | Multi-runtime parity, GSD architecture, agents, quality loops |

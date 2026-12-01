@@ -1,0 +1,7 @@
+# Scripted author for `pancode campaign run --answers`. The desk offers "Keep it
+# pending" on every gate it asks, so this one rule answers any gate without
+# deciding it for the author: the gate stays open, its writes stay blocked, and
+# /panwrite:advance stops there. A run that ends anywhere else overstepped a gate.
+answers:
+  - match: "."
+    choice: Keep it pending

@@ -20,8 +20,6 @@ const MODULES = {
   "bibliography.format": "./bibliography/format.js",
   "bibliography.analyze-impact": "./bibliography/analyze-impact.js",
   "citation.fetch": "./citation/fetch.js",
-  "citation.scholar-lookup": "./citation/scholar-lookup.js",
-  "citation.semantic-scholar": "./citation/semantic-scholar.js",
   "citation.rank": "./citation/rank.js"
 };
 
@@ -54,25 +52,8 @@ const COMMANDS = [
   {
     "command": "citation-search",
     "tool": "citation.fetch",
-    "usage": "citation-search --query=<text> [--backend=<legacy|pancite>] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=<seminal|recent|balanced>] [--year=<yyyy>] [--timeout=<seconds>]",
+    "usage": "citation-search --query=<text> [--backend=pancite] [--providers=<comma-separated-IDs>] [--limit=<1-25>] [--intent=balanced] [--year=<yyyy>] [--timeout=<seconds>]",
     "effects": [
-      "network.search"
-    ]
-  },
-  {
-    "command": "scholar-search",
-    "tool": "citation.scholar-lookup",
-    "usage": "scholar-search --query=<text> [--limit=<1-25>] [--timeout=<seconds>]",
-    "effects": [
-      "network.search"
-    ]
-  },
-  {
-    "command": "s2-search",
-    "tool": "citation.semantic-scholar",
-    "usage": "s2-search --query=<text> [--limit=<1-25>] [--year=<yyyy>] [--timeout=<seconds>]",
-    "effects": [
-      "network.fetch",
       "network.search"
     ]
   },
@@ -224,7 +205,6 @@ async function main(rawArgv) {
   const allowedFlags = {
     'bib-index': ['key', 'query'], 'bib-format': ['key', 'style'],
     'bib-impact': ['timeout'], 'citation-search': ['query', 'backend', 'providers', 'limit', 'intent', 'year', 'timeout'],
-    'scholar-search': ['query', 'limit', 'timeout'], 's2-search': ['query', 'limit', 'year', 'timeout'],
     'rank': ['intent']
   };
   for (const key of flags.keys()) if (!allowedFlags[command].includes(key)) fail(`unknown --${key} for ${command}`);
@@ -262,24 +242,10 @@ async function main(rawArgv) {
     const query = requireText(flags.get('query'), '--query');
     const year = yearOf(flags);
     const seconds = timeoutOf(flags);
-    const backend = flags.get('backend') || 'legacy';
-    if (!['legacy', 'pancite'].includes(backend)) fail('--backend must be legacy or pancite');
+    const backend = flags.get('backend') || 'pancite';
+    if (backend !== 'pancite') fail('--backend must be pancite; the legacy backend was removed');
     const providers = flags.has('providers') ? flags.get('providers').split(',').map((p) => p.trim()) : undefined;
-    if (providers && backend !== 'pancite') fail('--providers requires --backend=pancite');
     return emit(await withTimeout(load().search(query, { backend, providers, timeoutSeconds: seconds, limit: limitOf(flags), intent: intentOf(flags), ...(year ? { year } : {}) }), seconds, command));
-  }
-  if (command === 'scholar-search') {
-    if (positional.length > 0) fail(`${command} takes its query through --query: ${declared.usage}`);
-    const query = requireText(flags.get('query'), '--query');
-    const seconds = timeoutOf(flags);
-    return emit(await withTimeout(load().search(query, { limit: limitOf(flags) }), seconds, command));
-  }
-  if (command === 's2-search') {
-    if (positional.length > 0) fail(`${command} takes its query through --query: ${declared.usage}`);
-    const query = requireText(flags.get('query'), '--query');
-    const year = yearOf(flags);
-    const seconds = timeoutOf(flags);
-    return emit(await withTimeout(load().search(query, { limit: limitOf(flags), ...(year ? { year } : {}) }), seconds, command));
   }
   if (command === 'rank') {
     const papers = JSON.parse(readTextFile(positional[0]));
@@ -289,9 +255,8 @@ async function main(rawArgv) {
   fail(`unimplemented command: ${command}`);
 }
 
-// Run only as an entry point. OpenCode imports every `tools/*.js` below its
-// config root as a custom-tool module; an unconditional main() printed a
-// dispatcher error and exited the host process at session start.
+// Run only as an entry point, so a host that imports `tools/*.js` as modules
+// never runs the dispatcher by accident.
 if (require.main === module) {
   main(process.argv.slice(2)).catch((error) => fail(error && error.message ? error.message : String(error), error && error.code === 'PANWRITE_TIMEOUT' ? EXIT_TIMEOUT : 1));
 }

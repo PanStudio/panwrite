@@ -1,12 +1,12 @@
 # Contributing to PanWrite
 
-PanWrite is a portable academic-research and writing protocol for AI coding agents. Contributions are welcome across workflows, project schemas, Agent Skills, specialist roles, runtime adapters, installation safety, documentation, and tests.
+PanWrite is an academic-research and writing protocol that runs on PanCode. Contributions are welcome across workflows, project schemas, Agent Skills, specialist roles, the PanCode desk, documentation, and tests.
 
 ## Before you start
 
 - Open an issue for behavior changes that affect the public action catalog, project protocol, or compatibility claims.
-- Never test an installer against your normal agent profile. Use explicit disposable client homes and a disposable fixture project.
-- Treat `protocol/` as the source of truth and `vendors/` as generated output.
+- Never test against your normal PanCode profile. Use disposable PanCode roots and a disposable fixture project.
+- Treat `protocol/` and `hosts/pancode/` as the source of truth and `pancode/` as generated output.
 - Preserve user-authored worktree changes and unrelated files.
 - Do not publish packages, push branches, register personal marketplaces, or modify a user's normal client configuration as part of a development test.
 
@@ -23,19 +23,16 @@ npm test
 Useful commands:
 
 ```bash
-npm run build:adapters       # Regenerate all native envelopes
+npm run build:adapters       # Regenerate the PanCode plugin and extension
 npm run check:adapters       # Fail if generated output is stale
 npm run test:protocol        # Catalog, workflows, roles, schemas, skills, compiler
-npm run test:installer       # Import safety, containment, ownership, races, targets
 npm run test:compatibility   # Package structure, content lint, dry-run wiring, feature checks
-npm run test:integration     # Isolated install/uninstall lifecycle
-npm run test:all             # Complete regression suite
-npm run preflight            # Complete suite plus release-archive inspection
+npm test                     # All of the above
 ```
 
 ## Architecture and ownership
 
-The repository has four layers:
+The repository has these layers:
 
 ```text
 protocol/
@@ -48,35 +45,29 @@ protocol/
   effects.json              effect and capability vocabulary
   tools.json                exact portable-tool allowlist
 
-bin/
-  lib/adapter-compiler.js    deterministic native-envelope compiler
-  lib/manifest.js            installer target and component definitions
-  lib/native-registration.js native marketplace/plugin lifecycle drivers
-  commands/install-logic.js  transactional installation
+hosts/pancode/              human-edited source of the PanCode desk extension
 
-.claude-plugin/, .agents/, .github/plugin/
-                            repository-root marketplaces so Claude Code, Codex, and
-                            Copilot CLI can install the committed envelopes from Git
+bin/lib/
+  adapter-compiler.js       deterministic compiler for the two PanCode packages
+  bib-*.js, citation-*.js   the bundled bibliography and citation tools
 
 pancode/                    generated PanCode packages; do not hand-edit
-  plugin/                   canonical Agent Plugins 1.0.0 bundle; PanCode installs this one
-  extension/                PanCode extension built from hosts/pancode/
+  plugin/                   the Agent Plugins 1.0.0 bundle PanCode's hub installs
+  extension/                the PanCode desk extension built from hosts/pancode/
 
-vendors/                    generated client resources; do not hand-edit
-  claude/                   Claude Code plugin and marketplace, carrying the same root manifest
-  codex/                    Codex plugin and personal-marketplace envelope
-  copilot/                  Copilot CLI plugin plus .github project projection
-  opencode/                 OpenCode filesystem bundle
-  antigravity/              Antigravity CLI plugin
-  gemini/                   Gemini CLI extension
+.claude-plugin/, .agents/, .github/plugin/
+                            repository-root marketplaces through which Claude Code,
+                            Codex and Copilot CLI install pancode/plugin for its skills
 
-test/                       contract, regression, adversarial, and integration tests
+evaluation/campaign/        the fixture for pancode campaign run
+
+test/                       contract and regression tests
 ```
 
 Canonical changes flow in one direction:
 
 ```text
-protocol source → adapter compiler → vendors/* → isolated native validation
+protocol source → adapter compiler → pancode/* → isolated native validation
 ```
 
 Generated files carry a compiler provenance marker and are authenticated by `.panwrite-generated.json` inventories. A generated output may be inspected or tested, but its fix belongs in the canonical source or compiler. Run the compiler once after the source change and commit its complete output.
@@ -94,7 +85,7 @@ The stable public namespace contains the `panwrite:<action>` aliases listed in `
 7. Run `npm run build:adapters` once.
 8. Run `npm run test:protocol` and `npm run check:adapters`.
 
-Do not add a second hand-maintained Claude, Gemini, OpenCode, or other runtime body. The compiler owns native syntax, resource roots, frontmatter, command namespaces, argument placeholders, and relevant action/schema/template binding.
+Do not add a hand-maintained prompt or agent body. The compiler owns native syntax, resource roots, frontmatter, command namespaces, argument placeholders, and relevant action/schema/template binding.
 
 ## Changing project state
 
@@ -125,51 +116,30 @@ Roles are semantic contracts, not vendor-specific agent recipes. Each role must 
 
 Compiler output must be deterministic across machines and isolated homes. Adapter changes must preserve:
 
-- exact 36-action alias parity on command-capable hosts;
+- one `panwrite:<action>` prompt per catalog action;
 - all seven skills and eleven roles;
-- target-native command syntax and invocation-argument forwarding;
+- PanCode prompt syntax and invocation-argument forwarding;
 - contained resource references with no unresolved include;
 - exact, fail-closed generated inventories and stale-file cleanup;
-- only the seven tools declared by `protocol/tools.json`;
-- marketplace/plugin manifests that native validators accept;
+- only the tools declared by `protocol/tools.json`;
+- plugin and extension manifests that PanCode's validators accept, and no top-level directory Claude Code or Copilot CLI would auto-scan;
 - no incidental network, VCS, package-publish, or profile mutation behavior.
 
-Update `test/adapter-compiler.test.js` for a new invariant. Never loosen a test merely to accept nondeterminism or a broader permission projection. Any change to a generated envelope also requires resealing the routing-matrix evidence; see the reseal procedure in `docs/BUILD_AND_RELEASE.md`.
-
-## Installer and uninstaller safety
-
-Installation code handles user data and has a higher review bar. Preserve these invariants:
-
-- CLI modules remain silent and mutation-free when imported.
-- Noninteractive mutation requires an explicit target or scope.
-- Roots, homes, repository roots, traversal, and symlink escapes are rejected.
-- Planning snapshots source and destination identity before publication.
-- Writes and receipts are atomic where the platform permits.
-- A v2 receipt records only actual owned writes with SHA-256 hashes.
-- Rollback preserves concurrent edits and reports any residual recovery work.
-- Uninstall removes exact unchanged owned files only, unless an explicit force policy applies.
-- Generic directories and unowned siblings are never recursively deleted.
-- Native marketplace registration is idempotent and collision-safe.
-- Native activation compensates registrations created by a failed activation attempt.
-- A partial bundle with preserved conflicts is never newly registered as native.
-- Every test uses disposable client roots; a developer's real profile is out of scope.
-
-Add adversarial coverage for path, race, receipt, rollback, and repeated-operation behavior. A happy-path test is not sufficient for a new filesystem mutation.
+Update `test/adapter-compiler.test.js` for a new invariant. Never loosen a test merely to accept nondeterminism or a broader permission projection.
 
 ## Native validation
 
-Static tests are the minimum. Before advertising a client as verified, validate its generated envelope with the actual supported CLI under an isolated home. Record exact client/model versions and distinguish discovery, static validation, and paid model evaluation.
+Static tests are the minimum. Before advertising a host as verified, validate the generated packages with that host's own CLI under an isolated home. Record exact client/model versions and distinguish discovery, static validation, and paid model evaluation.
 
-Never copy or expose credentials in logs. If an isolated credential store is necessary, use restrictive permissions, verify normal-profile hashes before and after the run, and securely remove copied credentials. See `docs/COMPATIBILITY.md` and `docs/BUILD_AND_RELEASE.md` for the current matrix and release procedure.
+Never copy or expose credentials in logs. If an isolated credential store is necessary, use restrictive permissions, verify normal-profile hashes before and after the run, and securely remove copied credentials. See `docs/HOST_CAPABILITIES.md` and `docs/BUILD_AND_RELEASE.md` for the current matrix and release procedure.
 
 ## Pull requests
 
 Before opening a PR:
 
 1. Run `npm run check:adapters`.
-2. Run `npm run test:all` for code or protocol changes.
-3. Run `npm run preflight` for release-facing changes.
-4. Check `git diff --check` and review the package archive summary.
+2. Run `npm test` for code or protocol changes.
+3. Check `git diff --check`.
 5. Describe canonical sources changed, generated outputs affected, tests run, compatibility implications, and any deliberate deferral.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/):
@@ -178,7 +148,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 <type>(optional-scope): <imperative description>
 ```
 
-Common types are `feat`, `fix`, `docs`, `refactor`, `test`, and `chore`. Useful scopes include `protocol`, `skills`, `adapters`, `pancode`, `cli`, `installer`, `safety`, and `release`. A scope is encouraged when it makes the ownership boundary clearer, but is not required.
+Common types are `feat`, `fix`, `docs`, `refactor`, `test`, and `chore`. Useful scopes include `protocol`, `skills`, `adapters`, `pancode`, `tools`, `safety`, and `release`. A scope is encouraged when it makes the ownership boundary clearer, but is not required.
 
 ## Questions and responsible reports
 

@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "panwrite",
-      "source": "./vendors/claude",
+      "source": "./pancode/plugin",
       "description": "Portable academic research and writing workflows.",
       "author": {
         "name": "Anthony Kougkas"

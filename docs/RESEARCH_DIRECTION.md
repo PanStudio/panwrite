@@ -1,14 +1,14 @@
 # Research direction and competitive evidence
 
-Recorded 2026-10-13. Repository baseline: PanWrite 0.8.0, commit `eff98ba`.
+Recorded 2026-10-13. Repository baseline: PanWrite 0.8.0, commit `eff98ba`. Updated 2026-12-01: the reference implementation is PanCode, PanWrite's native host since 0.9.0.
 
 ## Maintainer decisions
 
 Anthony Kougkas established these priorities on 2026-10-13:
 
-1. **Clio Coder is the reference implementation.** Other hosts progressively match its guarantees through the canonical protocol and verified native bindings.
+1. **PanCode is the reference implementation.** Other hosts progressively match its guarantees through the canonical protocol and verified native bindings.
 2. **Separate human gates are essential.** Humans remain in the loop at the writing workflow's consequential boundaries. Improved ergonomics must preserve those decisions and their records.
-3. **The decisive demonstration is a real, citation-grounded paper or proposal completed in Clio.** After hardening the system, use PanWrite to write about PanWrite and evaluate it against relevant research.
+3. **The decisive demonstration is a real, citation-grounded paper or proposal completed in PanCode.** After hardening the system, use PanWrite to write about PanWrite and evaluate it against relevant research.
 
 These are confirmed product decisions. The positioning, priorities, and experimental design below are recommendations for achieving them, not approved manuscript claims or a completed evaluation protocol.
 
@@ -16,7 +16,7 @@ These are confirmed product decisions. The positioning, priorities, and experime
 
 Investigate whether a portable academic workflow with explicit author decisions, source-to-claim evidence records, independently checked plans and drafts, and durable project state can improve the reliability of manuscript production at acceptable human effort and runtime cost.
 
-Clio provides the reference implementation in which to test this proposition. Host portability remains an architectural commitment; equal behavioral guarantees on every host require additional evidence.
+PanCode provides the reference implementation in which to test this proposition. Host portability remains an architectural commitment; equal behavioral guarantees on every host require additional evidence.
 
 The presence of multiple agents, citation search, human interaction, or provenance alone does not establish novelty. The contribution needs a precise account of the combined mechanism, observable failure modes, and a comparison showing what that mechanism changes.
 
@@ -66,18 +66,18 @@ The authors acknowledge diagram faithfulness failures such as incorrect arrow di
 
 | Priority | Work | Evidence required before claiming completion |
 | --- | --- | --- |
-| 1 | Audit and harden the Clio lifecycle | Exercise interview, mapping, outline, section discussion, research, plan, write, review, revision, pause/resume, and delivery against an explicit checklist; retain failures and recovery paths. |
+| 1 | Audit and harden the PanCode lifecycle | Exercise interview, mapping, outline, section discussion, research, plan, write, review, revision, pause/resume, and delivery against an explicit checklist; retain failures and recovery paths. |
 | 2 | Verify evidence and gate behavior | Demonstrate that candidate citations cannot silently become verified support, author choices cannot be fabricated, and changed inputs cannot silently reuse stale approval. Audit runtime tools, native edits, delegated work, and alternative write paths separately. |
 | 3 | Complete a real manuscript | Finish a real paper or proposal with citations, inspectable artifacts, separate author gates, independent review, and fresh-process resumption. Capture interventions and defects as well as successful steps. |
 | 4 | Establish comparative evidence | Freeze a benchmark and rubric, run matched baselines and targeted ablations, and report quality, reliability, human effort, latency, and cost separately. |
 | 5 | Write the PanWrite paper using PanWrite | Ground every system and evaluation claim in the frozen implementation and retained evidence. Obtain independent assessment; authoring its own paper is a case study, not proof of comparative efficacy. |
-| 6 | Transfer demonstrated guarantees | Extend other host bindings and conformance tests from Clio's observed behavior. Add visual or executable-paper integrations when a demonstrated authoring need justifies them. |
+| 6 | Transfer demonstrated guarantees | Extend other host bindings and conformance tests from PanCode's observed behavior. Add visual or executable-paper integrations when a demonstrated authoring need justifies them. |
 
-These are work items, not findings from a completed security or correctness audit. In particular, declared workflow rules and schema-valid JSON do not prove enforcement or factual support. The existing [evaluation methodology](../evaluation/README.md) and [compatibility evidence](COMPATIBILITY.md) document the narrower results already observed.
+These are work items, not findings from a completed security or correctness audit. In particular, declared workflow rules and schema-valid JSON do not prove enforcement or factual support. The [campaign fixture](../evaluation/campaign/README.md) and [host capabilities](HOST_CAPABILITIES.md) document the narrower checks available and the results already observed.
 
 ## Proposed readiness criteria for the real manuscript
 
-- The full workflow completes on a pinned Clio/PanWrite build and identified model configuration, with the author making each required decision.
+- The full workflow completes on a pinned PanCode/PanWrite build and identified model configuration, with the author making each required decision.
 - All factual claims requiring external support resolve to inspected sources and claim-level evidence with usable locators. Unsupported claims are removed or explicitly unresolved; a valid DOI alone is insufficient.
 - Approved plans, manuscript artifacts, reviews, and portable state agree. Rejected and deferred author decisions survive subsequent writing and resumption.
 - A fresh process resumes from durable records without relying on prior chat history. Interruptions or partial writes produce a recoverable state and an honest next action.
@@ -89,7 +89,7 @@ Thresholds and manuscript scope should be fixed before the evaluation campaign, 
 
 ## Proposed evaluation design
 
-The first useful baseline is the same Clio/model configuration with the same materials and task but without PanWrite. A second baseline can use a documented expert prompt/checklist. Match or explicitly account for model access, evidence access, compute budget, and human assistance. Preserve independent sessions and actual client/model identities.
+The first useful baseline is the same PanCode/model configuration with the same materials and task but without PanWrite. A second baseline can use a documented expert prompt/checklist. Match or explicitly account for model access, evidence access, compute budget, and human assistance. Preserve independent sessions and actual client/model identities.
 
 Measure unsupported-claim rate, citation-support precision, coverage of claims needing citations, author-decision violations, recovery success, completion rate, and independently judged manuscript quality. Also measure active author minutes, approval/revision effort, latency, and model cost. Gate counts alone cannot show either usefulness or burden.
 

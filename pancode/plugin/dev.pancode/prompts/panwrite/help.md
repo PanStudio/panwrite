@@ -4,7 +4,7 @@ display-only: true
 ---
 
 ```text
-PanWrite 1.0.0 on PanCode: evidence-grounded academic writing
+PanWrite 1.1.0 on PanCode: evidence-grounded academic writing
 
 Start here
   /panwrite:new-paper [input]
