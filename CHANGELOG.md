@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-01
+
+PanWrite runs on PanCode alone. PanCode installs its Agent Plugin and desk
+extension through its hub, and Claude Code, Codex and Copilot CLI install the
+same Agent Plugin from the repository marketplaces for its seven skills. The
+npm package is now private development tooling; nothing is published to npm.
+
+### Changed
+
+- **Breaking:** PanCode installs PanWrite: `pancode hub install
+  plugin:panwrite` and `pancode hub install extension:panwrite`, or from a
+  checkout `pancode hub install ./pancode/plugin` and `pancode extensions
+  install ./pancode/extension`. An install made by the 1.0.0 npm installer is
+  removed with `pancode hub remove` for both packages, then delete its
+  `.panwrite-version` receipt
+- **Breaking:** the repository marketplaces for Claude Code, Codex and Copilot
+  CLI install `pancode/plugin`, which gives those hosts the seven skills only:
+  no `/panwrite:` commands, role agents, playbooks or desk
+- **Breaking:** scholarly search runs only through PanCite. `citation-search`
+  defaults to `--backend=pancite` and refuses `--backend=legacy`
+- The generated playbooks are version 5, which PanCode 0.9.2 and newer
+  require and 0.9.0 and 0.9.1 already read, so PanCode's hub validation
+  accepts the Agent Plugin again
+- The evaluation suite is a `pancode campaign run` fixture in
+  `evaluation/campaign/`
+- CI pins its actions to full commit SHAs
+
+### Removed
+
+- **Breaking:** the six non-PanCode host envelopes under `vendors/` (Claude
+  Code, Codex, Copilot CLI with its `.github` projection, OpenCode,
+  Antigravity CLI and Gemini CLI) and their compiler projections
+- **Breaking:** the npm installer and uninstaller (`panwrite`,
+  `panwrite-uninstall`, `status`, `doctor`, `update`), its receipt and
+  native-registration modules, and the npm publish workflow, preflight,
+  publish guard and release finalizer
+- **Breaking:** the `scholar-search` and `s2-search` commands and their
+  `citation.scholar-lookup` and `citation.semantic-scholar` logical tools.
+  `bib-impact` keeps a private Semantic Scholar client until PanCite serves
+  citation metrics
+- The sealed routing matrix, evaluation evidence packs, their runners and the
+  reseal helper
+- Documentation written for the previous native host
+
 ## [1.0.0] - 2026-11-26
 
 WTF-P is now PanWrite, published by PanStudio. The package, commands,
@@ -1147,7 +1191,8 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/PanStudio/panwrite/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/PanStudio/panwrite/compare/v0.9.1...v1.0.0
 [0.9.1]: https://github.com/PanStudio/panwrite/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/PanStudio/panwrite/compare/v0.8.5...v0.9.0

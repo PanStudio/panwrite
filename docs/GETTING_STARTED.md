@@ -1,4 +1,4 @@
-# Getting started with PanWrite 1.0.0
+# Getting started with PanWrite 1.1.0
 
 PanWrite installs a portable academic workflow into PanCode. It does not install PanCode, submit a paper, or run an entire research project in the background. You invoke one bounded action at a time; the agent interviews you where author judgment is required, previews consequential changes, and records approved state under the project root.
 

@@ -1,6 +1,6 @@
 # PanWrite documentation
 
-Version `1.0.0`. Start with the [README](../README.md) for the two-screen
+Version `1.1.0`. Start with the [README](../README.md) for the two-screen
 overview, then use the guide that matches your role.
 
 ## For scientists and operators
