@@ -1,22 +1,20 @@
 # Getting started with PanWrite 1.0.0
 
-PanWrite installs a portable academic workflow into an agent client you already use. It does not install that client, submit a paper, or run an entire research project in the background. You invoke one bounded action at a time; the agent interviews you where author judgment is required, previews consequential changes, and records approved state under the project root.
+PanWrite installs a portable academic workflow into PanCode. It does not install PanCode, submit a paper, or run an entire research project in the background. You invoke one bounded action at a time; the agent interviews you where author judgment is required, previews consequential changes, and records approved state under the project root.
 
-> **The scientist stays in the loop.** PanWrite does not autonomously run a paper or proposal from idea to submission. You invoke each bounded action. The agent interviews you, previews consequential changes, and waits at the gates recorded in `.planning/config.json` (outline, plan, write, review, and delivery are enabled by default). Author decisions are stored separately from model inference. `--advanced` skips PanWrite installer confirmations; it does not disable project interviews or approval gates.
+> **The scientist stays in the loop.** PanWrite does not autonomously run a paper or proposal from idea to submission. You invoke each bounded action. The agent interviews you, previews consequential changes, and waits at the gates recorded in `.planning/config.json` (outline, plan, write, review, and delivery are enabled by default). Author decisions are stored separately from model inference.
 
 The same action set covers the four document types PanWrite scaffolds from `protocol/templates/`: a paper, a grant proposal, a conference poster, and a talk. For a worked grant-writing example, continue with the [proposal workflow](PROPOSAL_WORKFLOW.md). The full documentation set is indexed in [docs/README.md](README.md).
 
 ## Requirements
 
-- Node.js 20 or newer, including `npx` (for the npm installer used by the non-PanCode hosts).
-- One supported client installed and working: PanCode, Claude Code, Codex, GitHub Copilot CLI, OpenCode, Antigravity CLI, or Gemini CLI. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) records the exact client versions exercised for this candidate.
-- For PanCode, version 0.9.0 or newer, which itself requires Node.js 22.19 or newer. PanCode installs PanWrite itself as two packages: the workflow plugin and the writing desk extension.
-- A real paper or proposal directory. Start the client from that directory so the project root and allowed resources are unambiguous.
+- PanCode 0.9.0 or newer (which requires Node.js 22.19 or newer). PanCode installs PanWrite itself as two packages: the workflow plugin and the writing desk extension.
+- A real paper or proposal directory. Start PanCode from that directory so the project root and allowed resources are unambiguous.
 - Source material you are authorized to use. Put solicitations, papers, notes, data descriptions, and existing drafts inside the project before asking PanWrite to map them.
 
-## Install exactly one client adapter
+## Install PanWrite in PanCode
 
-PanCode installs PanWrite itself as two packages, the plugin and the writing desk extension. From the PanCode hub:
+PanCode is PanWrite's native host and installs both packages itself. There is no npm installer for PanWrite. From the PanCode hub:
 
 ```bash
 pancode hub install plugin:panwrite
@@ -31,7 +29,9 @@ pancode hub install ./pancode/plugin --user
 pancode extensions install ./pancode/extension --user
 ```
 
-Claude Code, Codex, and GitHub Copilot CLI can install PanWrite straight from the Git repository with their own plugin managers; the repository root carries a marketplace for each:
+## Skills on Claude Code, Codex and Copilot CLI
+
+The repository marketplaces (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `.github/plugin/marketplace.json`) point directly at `./pancode/plugin`, the portable Agent Plugin:
 
 ```bash
 claude plugin marketplace add PanStudio/panwrite && claude plugin install panwrite@panwrite
@@ -39,50 +39,18 @@ codex plugin marketplace add PanStudio/panwrite && codex plugin add panwrite@pan
 copilot plugin marketplace add PanStudio/panwrite && copilot plugin install panwrite@panwrite
 ```
 
-That route loads the committed envelope and runs no PanWrite code. It does not copy the eleven Codex role agents into `$CODEX_HOME/agents/`; use the npm installer below for Codex when you want subagents. Do not combine both routes on one profile: they register the same `panwrite` plugin and the host keeps only one.
-
-The npm installer covers the other six hosts. Pin the version when reproducibility matters:
-
-```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install claude
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install codex
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install copilot
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install opencode
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install antigravity
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install gemini
-```
-
-Run only the line for the client you intend to use. Each line installs the generated adapter for that client into the client's documented user configuration root and, where the client has a plugin lifecycle, registers it natively (Claude and Copilot marketplace plus plugin install, Codex marketplace plus plugin add, Antigravity `plugin install`). It does not replace the client or launch an interactive session.
-
-The explicit `--package=@panstudio/panwrite@1.0.0 -- panwrite` split is intentional. It makes npm select the requested package before resolving its executable. On a workstation with another `panwrite` executable on PATH, the shorter `npx @panstudio/panwrite@1.0.0 ...` form can dispatch that executable instead. The leading `npx --yes` permits npm to acquire that exact package without a separate download prompt; because it appears before `--`, it is not a PanWrite workflow approval. Confirm that the installer banner reports `Write the paper v1.0.0`; stop if it reports another version or target.
-
-An unqualified `npx @panstudio/panwrite` follows npm's stable `latest` tag, which is 1.0.0 from this release on. WTF-P releases up to 0.9.1 stay on npm under the old `wtf-p` package name.
-
-The installer asks before consequential installation choices. Add `--advanced` only for reviewed automation or a disposable profile:
-
-```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install claude --advanced
-```
-
-That flag changes installer interaction only. It does not enable client Full Auto, answer scientist interviews, or waive a workflow approval.
+These three hosts get the seven skills only: no `/panwrite:` slash commands, no role agents, no playbooks, and no writing desk. A skill stops when it reaches a capability that the host lacks. See [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md#skills-only-hosts) for observed installation checks.
 
 ## Launch and invoke PanWrite
 
-Start the client from the project directory after installation:
+Start PanCode from the project directory after installation:
 
-| Client | Launch | Explicit first action |
-| --- | --- | --- |
-| PanCode | `pancode --autonomy yolo` | `/panwrite:new-paper <exact brief>`, then `/panwrite:advance` |
-| Claude Code | `claude` | `/panwrite:new-paper <exact brief>` |
-| Codex | `codex` | `$panwrite-start-project Run the new-paper action. <exact brief>` |
-| GitHub Copilot CLI | `copilot` | `/panwrite:new-paper <exact brief>` |
-| OpenCode | `opencode` | `/panwrite:new-paper <exact brief>` |
-| Antigravity CLI | `agy` | `/panwrite-new-paper <exact brief>` |
-| Gemini CLI | `gemini` | `/panwrite:new-paper <exact brief>` |
+```bash
+cd /path/to/proposal
+pancode --autonomy yolo
+```
 
-PanCode, Claude, Copilot CLI, OpenCode, and Gemini expose the `/panwrite:<action>` namespace and nothing else. Antigravity 1.5 loads plugin actions only as skills, so there each action is `/panwrite-<action>`; `/panwrite-write-section` and `/panwrite-plan-section` open the router skill of that name, which runs the action of the same name. Codex exposes the same action contracts through seven native Agent Skills rather than slash commands. When Codex routing must be unambiguous, name the owning skill and the action as shown in the table; do not ask Codex to run `/panwrite:help`.
-
-GitHub Copilot cloud is a separate, deliberately narrower surface. A CLI installation does not alter a repository. To use the cloud projection, review `vendors/copilot/project/.github/` from the release source, copy the desired files into the target repository, and commit them through that repository's normal review process.
+PanCode exposes the `/panwrite:<action>` namespace and nothing else. Start a new project with `/panwrite:new-paper <exact brief>`, then continue step by step or run `/panwrite:advance` to drive the project to the next gate that only you can answer.
 
 ## Initialize before mapping
 
@@ -104,7 +72,7 @@ A typical supervised start is:
 
 Enter those actions one at a time. Complete the current interview, inspect its preview and persisted result, and cross any applicable author gate before invoking the next action. Do not paste the whole lifecycle as one autonomous request.
 
-Use stable, descriptive section identifiers returned by the approved outline, such as `tcr-fit-significance`, in later commands. Do not assume that a displayed list position such as `1` is the persistent section ID.
+Use stable, descriptive section identifiers returned by the approved outline, such as `track-a-fit-significance`, in later commands. Do not assume that a displayed list position such as `1` is the persistent section ID.
 
 ## What happens during one action
 
@@ -264,31 +232,22 @@ run_isolated_pancode pancode --autonomy default
 
 ## Verify or remove an installation
 
-The `status` and `doctor` commands remain legacy Claude-oriented. Passing a modern target selector to them does not establish that a PanCode, Codex, or other modern adapter was discovered. Use the client's native discovery surface instead: `pancode hub inspect plugin:panwrite --user --json` and `pancode extensions list --user --json` (with `pancode hub skills --all --json`), `pancode agents`, and `pancode playbook list` for PanCode; `claude plugin list --json` and `claude plugin details panwrite@panwrite` for Claude Code; `codex plugin list --json` for Codex; `copilot plugin list` for Copilot CLI; `opencode agent list` and `opencode debug skill` for OpenCode; `agy plugin list` and `agy agents` for Antigravity; `gemini extensions list` and `gemini skills list --all` for Gemini. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) shows what each of those reported for this candidate.
+Use PanCode's native discovery surface to verify an installation: `pancode hub inspect plugin:panwrite --user --json`, `pancode extensions list --user --json`, `pancode hub skills --all --json`, `pancode agents`, and `pancode playbook list`. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) records the verification commands for PanCode and the skills-only hosts.
 
-For PanCode, PanCode owns the install, so remove both packages with PanCode's own commands:
+PanCode owns the install, so remove both packages with PanCode's own commands:
 
 ```bash
 pancode hub remove plugin:panwrite
 pancode hub remove extension:panwrite
 ```
 
-An install made by the 1.0.0 npm installer is removed once with `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode`.
-
-For the other six hosts installed with npm, preview removal before deleting exact receipt-owned files:
-
-```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall claude --dry-run
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall claude --yes
-```
-
-Replace `claude` with the intended target (`claude`, `codex`, `copilot`, `opencode`, `antigravity`, or `gemini`). Uninstall preserves modified files and unrelated siblings by default. It removes client resources, not the academic project's `.planning/` or `paper/` data.
+An install made by the 1.0.0 npm installer is removed once with `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode`. Removal removes client resources, not the academic project's `.planning/` or `paper/` data.
 
 ## Boundaries of this candidate
 
-All seven host adapters discover the same 37 stable action routes. Availability is a complete adapter mapping, not a successful model run, and is recorded per host in each generated `compatibility/action-availability.json`. PanCode projects 32 of 37 actions as available and Claude Code 31 of 37, since only the PanCode desk drives `advance`; Codex, Copilot CLI, OpenCode, Antigravity, and Gemini project 26 of 37. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) lists which actions fail closed on which host and why.
+PanCode discovers all 37 stable action routes and projects 32 of 37 as available, recorded in `pancode/plugin/compatibility/action-availability.json`. Five actions fail closed with `PANWRITE_ACTION_UNAVAILABLE`: `contribute`, `report-bug`, `request-feature`, `remove-section`, and `update`. Availability is a complete adapter mapping, not a successful model run. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) lists each unavailable action and its blocking capability.
 
-Where a research route is available, `tool.execute` authorises exactly one command, the bundled `tools/panwrite-tool.js` dispatcher. To reach its PanCite backend, invoke `research-gap` for literature discovery or `check-refs` for citation audit (for example, `/panwrite:research-gap related-work Find related work with --backend=pancite --providers=crossref,datacite,europe_pmc` or `/panwrite:check-refs Audit references with --backend=pancite --providers=crossref,datacite,europe_pmc`). `research-gap` on PanCode at `yolo` autonomy may search bounded public metadata through that dispatcher using only free no-key indexes without per-query approval; it still honors offline mode. On a PanCode build with user MCP `actionClass: read` support, it prefers an operator-configured PanCite connection through `gateway`. Other provider choices and `check-refs` still require the declared author network gate; see [PANCITE.md](PANCITE.md). `create-poster`, `create-slides`, and `export-latex` emit source and return the render or compile step as an author handoff; none of them runs a renderer or LaTeX. `submit-milestone` creates a reproducible local archive; despite its historical command name, it does not submit to a journal, funder, or external service.
+Where a research route is available, `tool.execute` authorizes exactly one command, the bundled `tools/panwrite-tool.js` dispatcher. To reach its PanCite backend, invoke `research-gap` for literature discovery or `check-refs` for citation audit (for example, `/panwrite:research-gap related-work Find related work with --backend=pancite --providers=crossref,datacite,europe_pmc` or `/panwrite:check-refs Audit references with --backend=pancite --providers=crossref,datacite,europe_pmc`). `research-gap` on PanCode at `yolo` autonomy may search bounded public metadata through that dispatcher using only free no-key indexes without per-query approval; it still honors offline mode. On a PanCode build with user MCP `actionClass: read` support, it prefers an operator-configured PanCite connection through `gateway`. Other provider choices and `check-refs` still require the declared author network gate; see [PANCITE.md](PANCITE.md). `create-poster`, `create-slides`, and `export-latex` emit source and return the render or compile step as an author handoff; none of them runs a renderer or LaTeX. `submit-milestone` creates a reproducible local archive; despite its historical command name, it does not submit to a journal, funder, or external service.
 
 If an action returns `PANWRITE_ACTION_UNAVAILABLE`, do not ask the model to improvise around the refusal. If a project has materials but no portable manifest, initialize it with `new-paper` before `map-project`. If records disagree, stop, preserve them, and use `progress` or `verify-work` to inspect the mismatch before approving a repair. Deny and stop an unexpected shell, network, Git, broad-filesystem, or external-service request.
 

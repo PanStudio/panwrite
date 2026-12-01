@@ -27,23 +27,21 @@ export PANWRITE_PANCITE_COMMAND="$HOME/.local/share/pancite/bin/pancite-panwrite
 ```
 
 An operator can exercise an installed or checked-out PanWrite package directly; the
-dispatcher lives at `tools/panwrite-tool.js` in every generated envelope:
+dispatcher lives at `pancode/plugin/tools/panwrite-tool.js`:
 
 ```bash
 node pancode/plugin/tools/panwrite-tool.js citation-search \
   --backend=pancite --query="reproducible research" --limit=5 --timeout=30
 ```
 
-The existing `tool.execute` binding is certified on PanCode and Claude Code, so their
-research actions can reach this backend. The five other host projections still report
-the relevant actions unavailable; this backend does not certify their shell execution
-or native MCP lifecycle. The helper is packaged in all nine envelopes, but packaging
-is not a host binding, and an operator's manual CLI check does not change that
-compatibility matrix.
+The `tool.execute` binding is certified on PanCode, so PanWrite's research actions on
+PanCode can reach this backend. Skills-only installations on Claude Code, Codex, and
+Copilot CLI do not bind `tool.execute`, and an operator's manual CLI check does not
+change that boundary.
 
 ## Invoking PanCite in a session
 
-On PanCode and Claude Code, two actions reach the backend. Both declare the logical tool `citation.fetch`, which the dispatcher exposes as `citation-search` in `tools/panwrite-tool.js`.
+On PanCode, two actions reach the backend. Both declare the logical tool `citation.fetch`, which the dispatcher exposes as `citation-search` in `tools/panwrite-tool.js`.
 
 1. `research-gap` maps related literature and positions a section against it. Search results stay candidates in research and evidence records, and the action never writes to the project bibliography.
 2. `check-refs` verifies and audits existing bibliography references against scholarly registries.
@@ -135,7 +133,7 @@ cd ../pancite
 uv run python scripts/check_panwrite.py --panwrite-root /absolute/path/to/panwrite
 ```
 
-The cross-repository check uses the generated PanCode and Claude dispatchers, the real
+The cross-repository check uses the generated PanCode dispatcher, the real
 MCP stdio transport and fixture provider responses. It does not contact vendors
 or modify a client profile. Companion process tests exercise Linux only; Windows
 and macOS are not qualified.

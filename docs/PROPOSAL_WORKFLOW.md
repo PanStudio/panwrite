@@ -64,7 +64,7 @@ pancode --autonomy default
 
 Run `/prompts` and verify that `/panwrite:new-paper` reports the PanWrite plugin as its source. If a user-level prompt shadows it, stop and resolve that copy deliberately before treating the run as evidence for this candidate.
 
-The slash commands below also apply to Claude Code, Copilot CLI, OpenCode, Antigravity, and Gemini. In Codex, select the owning `$panwrite-<skill>` and request the named action with the same exact argument payload. See [Getting started](GETTING_STARTED.md) for the client table and an isolated PanCode profile recipe.
+See [Getting started](GETTING_STARTED.md) for PanCode discovery checks, isolated PanCode profile setup, and skills-only installation on Claude Code, Codex, and Copilot CLI.
 
 ## 3. Initialize through an interview
 
@@ -110,7 +110,7 @@ Review the resulting state rather than counting files as progress:
 - A source record identifies the solicitation, paper, data set, prior system, or other supplied artifact.
 - An evidence record says exactly what that source supports, contradicts, or contextualizes.
 - An unsupported aspiration is a decision or planned claim, not evidence.
-- A missing citation remains missing. On PanCode and Claude Code, `research-gap`, `analyze-bib`, and `check-refs` run only the bundled `tools/panwrite-tool.js` dispatcher, and the agent should start it with `--offline` until you approve network use for the session. On the other hosts those routes return `PANWRITE_ACTION_UNAVAILABLE`; see [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md).
+- A missing citation remains missing. On PanCode, `research-gap`, `analyze-bib`, and `check-refs` run only the bundled `tools/panwrite-tool.js` dispatcher (or an operator-configured PanCite MCP server through `gateway`), and the agent starts the dispatcher with `--offline` until you approve network use for the session; see [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md).
 
 Use `progress` for a read-oriented reconciliation before outlining:
 

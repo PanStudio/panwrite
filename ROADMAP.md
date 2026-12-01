@@ -129,8 +129,6 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 
 ### Deferred beyond 0.6.0
 
-- [ ] Project a spec-native Copilot envelope (root `plugin.json` plus `com.github.copilot/`) instead of the Claude-compatible fallback
-- [ ] Ship a `claude plugin eval` suite for the entry workflow
 
 - [x] Evaluate MCP versus deterministic local tools and accept the local-first hybrid ADR
 - [ ] Declare PanCite in the Agent Plugin's `mcp.json` now that PanCode has a plugin MCP lifecycle, instead of asking the operator to add it by hand
@@ -202,7 +200,6 @@ These will NOT be built, even if they seem useful:
 | Autonomous publishing | Human always in loop for external actions. |
 | Hidden Git automation | Checkpoints and workflow state must not move branches or create commits incidentally. |
 | Vendor model policy in the canonical kernel | Model selection belongs to the active host and operator. |
-| Implicit targetless installation | Every noninteractive installation names a target or uses an explicit deprecated scope alias. |
 | Unverified first-class labels | Schema validity alone is not runtime compatibility. |
 
 ---
