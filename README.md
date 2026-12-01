@@ -31,9 +31,9 @@ queries Crossref, DataCite and Europe PMC by default, plus explicitly selected a
 APIs, through the [PanCite](docs/PANCITE.md) MCP server. Results keep their source
 evidence and stay candidates. PanCite is a separate Python package
 (`pip install pancite==0.3.0`) that PanWrite never installs for you; without it the
-research actions run no search. Research
-actions reach it on PanCode and Claude Code; the other hosts keep their existing
-capability blockers.
+research actions run no search. Research actions reach it on PanCode only: the
+skills-only installs on Claude Code, Codex and Copilot CLI bind no `tool.execute`,
+so they run no bundled tool.
 
 ## Install on your agent
 
@@ -59,8 +59,8 @@ pancode extensions install ./pancode/extension --user
 Both packages declare `pancode: ">=0.9.0"`, and PanCode itself requires
 Node.js 22.19 or newer. Remove them with `pancode hub remove plugin:panwrite`
 and `pancode hub remove extension:panwrite`. An install made by the 1.0.0 npm
-installer is removed once with
-`npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode`.
+installer is removed the same way; then delete the `.panwrite-version` receipt
+it left in PanCode's configuration directory.
 
 **Skills on Claude Code, Codex and Copilot CLI.** Their plugin managers read
 a marketplace straight from this repository and install the Agent Plugin in

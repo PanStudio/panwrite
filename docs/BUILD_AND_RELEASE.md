@@ -66,7 +66,7 @@ After the release commit reaches `main`, the maintainer creates and pushes an an
 
 ## Native validation
 
-Qualify against a released PanCode, installed into a clean prefix with `npm install pancode@<version>`, not an operator's working checkout, and record its version. With `PANCODE` naming `<prefix>/node_modules/pancode/bin/pancode.cjs` and every PanCode root under a disposable directory:
+Qualify against a released PanCode, installed into a clean prefix with `npm install @panstudio/pancode@<version>`, not an operator's working checkout, and record its version. With `PANCODE` naming `<prefix>/node_modules/@panstudio/pancode/bin/pancode.cjs` and every PanCode root under a disposable directory:
 
 ```bash
 TMPDIR=<disposable-tmp> node "$PANCODE" hub validate ./pancode/plugin --json

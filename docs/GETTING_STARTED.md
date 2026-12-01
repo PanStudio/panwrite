@@ -241,7 +241,7 @@ pancode hub remove plugin:panwrite
 pancode hub remove extension:panwrite
 ```
 
-An install made by the 1.0.0 npm installer is removed once with `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode`. Removal removes client resources, not the academic project's `.planning/` or `paper/` data.
+An install made by the 1.0.0 npm installer is removed with the same two commands; then delete the `.panwrite-version` receipt it left in PanCode's configuration directory. Removal removes client resources, not the academic project's `.planning/` or `paper/` data.
 
 ## Boundaries of this candidate
 

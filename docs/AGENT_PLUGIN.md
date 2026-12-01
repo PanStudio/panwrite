@@ -25,7 +25,7 @@ Until the PanCode hub lists `panwrite`, install the two directories from a check
 
 PanCode holds a project's plugins and extensions until the operator trusts that project's package state, and PanWrite does not grant that trust; run `pancode config trust plugins` and then `/reload hub` in a running session, and `pancode config trust extensions` for the desk.
 
-PanCode owns integrity, provenance, drift, enable/disable and removal for the installed packages: `pancode hub drift plugin:panwrite`, `pancode hub enable|disable plugin:panwrite`, `pancode extensions enable|disable panwrite`, and `pancode hub remove plugin:panwrite` with `pancode hub remove extension:panwrite`. Runtime skills can be listed with `pancode hub skills --all --json`. An install made by the 1.0.0 npm installer carries a PanWrite receipt beside the packages; remove it once with `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode`.
+PanCode owns integrity, provenance, drift, enable/disable and removal for the installed packages: `pancode hub drift plugin:panwrite`, `pancode hub enable|disable plugin:panwrite`, `pancode extensions enable|disable panwrite`, and `pancode hub remove plugin:panwrite` with `pancode hub remove extension:panwrite`. Runtime skills can be listed with `pancode hub skills --all --json`. An install made by the 1.0.0 npm installer is removed with the same commands; then delete the `.panwrite-version` receipt it left in PanCode's configuration directory.
 
 ## Research execution boundaries
 
