@@ -14,7 +14,7 @@ Bibliography transforms remain local Node.js modules. Network research remains b
 The 0.6 release deliberately does **not** translate logical
 `tool.execute` into an unrestricted Claude `Bash` or Copilot `execute` grant.
 The seven modules are packaged and inventory-authenticated, but PanWrite does not
-yet ship a closed logical-tool launcher or native Clio binding. A host must bind
+yet ship a closed logical-tool launcher or native previous-host binding. A host must bind
 the exact logical tool itself, or report the capability unavailable; an operator
 may also invoke a module manually under the host's own containment policy. The
 current local modules are therefore not claimed to be an autonomously contained
@@ -81,7 +81,7 @@ The official SDK catalog currently classifies TypeScript, Python, C#, Go, and Ru
 
 | PanWrite host | Current native evidence | Extension-owned lifecycle usable by the current PanWrite envelope | Consequence |
 | --- | --- | ---: | --- |
-| Clio Coder 0.3.8 | No gateway. At merged branch `v0.3.8` commit `9b7b80cc`, `gateway` is design-reserved and ACP rejects non-empty `mcpServers`. | No | Blocks a Clio-targeted implementation |
+| The previous host 0.3.8 | No gateway. At merged branch `v0.3.8` commit `9b7b80cc`, `gateway` is design-reserved and ACP rejects non-empty `mcpServers`. | No | Blocks a previous-host-targeted implementation |
 | Claude Code | Supports stdio/HTTP MCP; plugins can bundle `.mcp.json` servers that start and stop with the plugin. | Technically yes, but PanWrite declares none | Do not revive the broken prototype |
 | Codex CLI/IDE/desktop | Supports stdio and Streamable HTTP; current plugin configuration can bundle MCP servers and tool approval policy. | Technically yes, but PanWrite declares none | Keep the generated profile unchanged until the canonical server exists |
 | GitHub Copilot CLI 1.0.81 research probe | `copilot mcp --help` reports local stdio, remote HTTP/SSE, workspace, user, and installed-plugin sources. Compatibility certification separately used 1.0.80. | Technically yes, but PanWrite declares none | Native support alone is not a reason to add a server |
@@ -121,7 +121,7 @@ Accepted conditionally. It preserves fast offline behavior and the same seven lo
 | Error isolation | Host may use a bounded child process | Stronger crash boundary and structured transport errors |
 | Credential/environment isolation | Manual invocation or an external host binding supplies provider environment; PanWrite does not claim isolation | Server launcher can forward only allowlisted variables |
 | Network permission boundary | Declared by action/tool metadata; generated adapters do not widen it to a general shell | Can be separately enabled and approved per server/tool |
-| Lifecycle/ownership | Exact generated-file receipts already exist | Incomplete across Clio, OpenCode, Antigravity, and Copilot cloud |
+| Lifecycle/ownership | Exact generated-file receipts already exist | Incomplete across the previous host, OpenCode, Antigravity, and Copilot cloud |
 | Provenance/observability | Must be recorded by each workflow | Natural place for request IDs, provider, latency, and status telemetry |
 | Offline fallback | Available for manual or exact host binding of index/format/rank; network workflows must degrade explicitly when enrichment is unavailable | Must delegate back to local transforms and the same honest degraded workflow path |
 | Packaging/cross-platform | Dependency-free CommonJS on Node.js 20+ | Adds SDK/version/dependency and subprocess packaging risk |
@@ -130,7 +130,7 @@ Accepted conditionally. It preserves fast offline behavior and the same seven lo
 
 No generated client manifest may declare the server until all of these are executable tests, not documentation promises:
 
-1. Clio exposes a supported gateway or extension-owned MCP lifecycle, including deterministic shutdown on disable/remove. If another host is used for an earlier experiment, it must remain explicitly experimental and cannot support a cross-client compatibility claim.
+1. The previous host exposes a supported gateway or extension-owned MCP lifecycle, including deterministic shutdown on disable/remove. If another host is used for an earlier experiment, it must remain explicitly experimental and cannot support a cross-client compatibility claim.
 2. The canonical registry defines closed Draft 2020-12 input and output schemas, maximum sizes, timeout policy, and error codes for each exposed logical tool. Only registry tools may be exposed; there is no arbitrary shell or generic filesystem tool.
 3. Every project path is lexical- and realpath-contained under an explicit root, rejects symlinks and traversal, and is checked again at use time.
 4. Network tools and local tools are separately enabled. Provider hosts, query limits, result limits, retry ceilings, and paid-service use are explicit. Credentials are forwarded by name through an allowlist and are never accepted as tool arguments or logged.
@@ -167,7 +167,7 @@ All web sources were accessed 2026-08-29.
 - [Gemini CLI MCP servers](https://geminicli.com/docs/tools/mcp-server)
 - [Gemini CLI extension authoring](https://geminicli.com/docs/extensions/writing-extensions)
 - [OpenCode MCP servers](https://opencode.ai/docs/mcp-servers)
-- Clio Coder source evidence: `docs/prompt-envelope-and-tools.md`, `docs/acp.md`, and branch `v0.3.8` at `9b7b80cc`
+- Previous-host source evidence: `docs/prompt-envelope-and-tools.md`, `docs/acp.md`, and branch `v0.3.8` at `9b7b80cc`
 
 ## Amendment 2026-09-09: the bounded dispatcher
 
@@ -182,12 +182,12 @@ remain local Node.js modules. What changed since it was written:
   `network.*` commands under `--offline` or `PANWRITE_TOOL_OFFLINE=1`, enforces
   `--timeout=<seconds>` on network commands with exit 124, and runs only as an
   entry point so a host that imports `tools/*.js` sees no side effect.
-- `tool.execute` therefore has an exact binding on two hosts: Clio `bash` and
+- `tool.execute` therefore has an exact binding on two hosts: the previous host's `bash` and
   Claude Code `Bash`, each authorizing that dispatcher and nothing else. It
   stays `null`, and the five actions that need it stay `PANWRITE_ACTION_UNAVAILABLE`,
   on Codex, Copilot, OpenCode, Antigravity, and Gemini until their shell tools
   are verified and bound the same way.
-- Clio has no native web-search tool, so its `network.search` binding is the
+- The previous host has no native web-search tool, so its `network.search` binding is the
   same dispatcher running the bundled Semantic Scholar and Google Scholar
   clients, which are the only scholarly search these actions ever declared.
 
@@ -214,7 +214,7 @@ upgrade candidates to verified evidence. Per-call startup sacrifices cross-call
 caching for a predictable lifetime; cache hits are not claimed in telemetry.
 
 The compiler owns the private companion dependency in every envelope. It grants no
-new tool or capability. Clio and Claude retain their exact dispatcher binding;
+new tool or capability. The previous host and Claude retain their exact dispatcher binding;
 the other five hosts keep their existing blockers. Offline checks run before the
 companion is loaded, and failures never fall back to a different provider. Unit
 contracts cover malicious/malformed output, credential isolation, unavailable and
