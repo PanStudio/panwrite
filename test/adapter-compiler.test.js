@@ -613,8 +613,7 @@ record('the Agent Plugin exposes only declared tools plus the bounded dispatcher
   const expected = [
     ...toolsRegistry.map((tool) => `tools/${tool.implementation.slice('panwrite://tools/'.length)}.js`),
     'tools/panwrite-tool.js',
-    'tools/support/pancite-client.js',
-    'tools/support/semantic-scholar.js'
+    'tools/support/pancite-client.js'
   ].sort((left, right) => left.localeCompare(right));
   for (const target of ['pancode', 'pancode-plugin']) {
     const plan = plansById.get(target);

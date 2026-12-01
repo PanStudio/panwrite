@@ -9,15 +9,15 @@ package that PanWrite never installs, registers or updates.
 
 ## Install the companion
 
-Install Python 3.11+ and PanCite 0.3.0 into an environment you control:
+Install Python 3.11+ and PanCite 0.4.0 into an environment you control:
 
 ```bash
 python3 -m venv ~/.local/share/pancite
-~/.local/share/pancite/bin/pip install pancite==0.3.0
+~/.local/share/pancite/bin/pip install pancite==0.4.0
 ~/.local/share/pancite/bin/pancite-panwrite --check
 ```
 
-`uv tool install pancite==0.3.0` is an equivalent route. The check launches a
+`uv tool install pancite==0.4.0` is an equivalent route. The check launches a
 real MCP stdio server and lists provider configuration without querying an API.
 PanWrite runs `pancite-panwrite` from `PATH`, or the absolute executable named in the
 environment that launches the host:
@@ -70,13 +70,32 @@ servers:
 
 Run `/reload mcp` or restart PanCode after changing the MCP declaration. Project MCP declarations cannot set `actionClass`; the operator's user declaration is the authorization boundary for this route.
 
+## Citation impact
+
+`bib-impact`, which `analyze-bib` runs, asks PanCite for the observed citation count of
+every bibliography entry through the companion's `impact` operation, in batches of 25. It
+sends each entry's key, title, and its DOI and year when the entry has them; PanCite treats
+the DOI as the identity and otherwise requires the title and year to agree. Only a
+`matched` result is counted. An `ambiguous` result belongs to a candidate rather than the
+cited work, `not_found` and `unavailable` are listed under `unknown` with their status, and
+every provider issue PanCite reports is kept under `errors`. PanWrite computes the citation
+velocity and the seminal, rising and outdated groups itself; PanCite ranks nothing, and
+counts from different providers are not comparable.
+
+`impact` queries Semantic Scholar and, when `OPENALEX_API_KEY` is set, OpenAlex. Semantic
+Scholar answers without a key at a low shared rate, so a busy period returns entries as
+`unavailable`; `SEMANTIC_SCHOLAR_API_KEY` raises that rate. PanCite paces its calls one
+a second, so `bib-impact` waits up to 90 seconds by default; pass a larger `--timeout`
+for a long bibliography. `impact` ships in PanCite 0.4.0; PanCite 0.3.0 refuses the
+operation, and `bib-impact` then reports every entry as `unavailable`.
+
 ## Provider choice and costs
 
 The backend defaults to `crossref,datacite,europe_pmc`, with no mandatory keys.
 Use `--providers=crossref,arxiv` for a focused preprint search, or explicitly select
 `semantic_scholar`, `openalex`, `serpapi`, `scopus` or `wos`. Optional or required
 credentials use the names documented in the
-[PanCite 0.3.0 provider guide](https://github.com/PanStudio/pancite/blob/v0.3.0/docs/providers.md).
+[PanCite 0.4.0 provider guide](https://github.com/PanStudio/pancite/blob/v0.4.0/docs/providers.md).
 Declare the chosen providers and query scope in the workflow's network approval for any route outside the `yolo` public-index allowance or a host-authorized read-class MCP connection. Every route records that scope in the research artifact.
 Commercial/institutional APIs may incur cost or require an entitlement.
 
@@ -123,7 +142,7 @@ so its metadata cache is not shared across PanWrite searches.
 
 ## Verification and removal
 
-From a PanWrite checkout, with the PanCite 0.3.0 source checkout or source
+From a PanWrite checkout, with the PanCite 0.4.0 source checkout or source
 distribution alongside it:
 
 ```bash

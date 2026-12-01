@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-extension",
-  "sourceHash": "c54a6ff2a4b988f973f64c9156f496c5d5943dca9f0c4c1a9fd367dc71029307",
+  "sourceHash": "d96e571fed3d5231fb31bd3214234627275ecb7dc9a05af6098b79d3629ea75b",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -158,7 +158,7 @@
     },
     {
       "path": "pancode-extension.yaml",
-      "sha256": "5b6f228458927895562d9203e89c4b437267a5a86aa512bede00b65585dcdeff"
+      "sha256": "927404de93ff2ee6fb8ce9d2df88954e2d7af43188b5f2308f1bb0247c016efe"
     },
     {
       "path": "project/schemas/checkpoint.schema.json",

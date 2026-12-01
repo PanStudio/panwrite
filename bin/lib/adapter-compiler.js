@@ -1251,6 +1251,7 @@ const MAX_QUERY = 512;
 const MAX_PATH = 4096;
 const MAX_LIMIT = 25;
 const DEFAULT_TIMEOUT_SECONDS = 20;
+const IMPACT_TIMEOUT_SECONDS = 90;
 const MAX_TIMEOUT_SECONDS = 600;
 const EXIT_TIMEOUT = 124;
 
@@ -1314,8 +1315,8 @@ function requirePath(candidate) {
   return candidate;
 }
 
-function timeoutOf(flags) {
-  if (!flags.has('timeout')) return DEFAULT_TIMEOUT_SECONDS;
+function timeoutOf(flags, fallback = DEFAULT_TIMEOUT_SECONDS) {
+  if (!flags.has('timeout')) return fallback;
   const seconds = /^\\d+$/.test(flags.get('timeout')) ? Number(flags.get('timeout')) : NaN;
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_TIMEOUT_SECONDS) {
     fail(\`--timeout must be an integer number of seconds between 1 and \${MAX_TIMEOUT_SECONDS}\`);
@@ -1415,9 +1416,10 @@ async function main(rawArgv) {
   if (command === 'bib-impact') {
     const file = requirePath(positional[0]);
     readTextFile(file);
-    const seconds = timeoutOf(flags);
+    // PanCite paces Semantic Scholar at one call a second, so a batch of 25 needs longer than a search.
+    const seconds = timeoutOf(flags, IMPACT_TIMEOUT_SECONDS);
     const onProgress = (done, total) => progress(\`bib-impact: \${done}/\${total} entries queried\`);
-    return emit(await withTimeout(load().analyze(file, { onProgress }), seconds, command));
+    return emit(await withTimeout(load().analyze(file, { onProgress, timeoutSeconds: seconds }), seconds, command));
   }
   if (command === 'citation-search') {
     if (positional.length > 0) fail(\`\${command} takes its query through --query: \${declared.usage}\`);
@@ -1448,10 +1450,10 @@ if (require.main === module) {
 function addToolBundle(plan) {
   const registry = readJson(path.join(PROTOCOL_ROOT, 'tools.json'));
   const byLegacyName = new Map(registry.tools.map((tool) => [tool.legacyName, toolOutputPath(tool)]));
-  // Private dependencies, owned and hashed with the Agent Plugin: the PanCite
-  // companion client, and the Semantic Scholar client bib-impact reads counts
-  // through. Neither is a logical tool or receives an execution grant.
-  for (const support of ['pancite-client', 'semantic-scholar']) {
+  // A private dependency, owned and hashed with the Agent Plugin: the PanCite
+  // companion client behind citation-search and bib-impact. It is not a logical
+  // tool and receives no execution grant.
+  for (const support of ['pancite-client']) {
     byLegacyName.set(support, `tools/support/${support}.js`);
     addFile(plan, `tools/support/${support}.js`, fs.readFileSync(path.join(ROOT, 'bin', 'lib', `${support}.js`), 'utf8'));
   }
@@ -1507,7 +1509,7 @@ function addToolBundle(plan) {
     '',
     'For declared scholarly discovery, `citation-search --backend=pancite --query="<topic>"` uses the separately installed `pancite-panwrite` companion and its real MCP stdio server. Defaults are Crossref, DataCite and Europe PMC. Select providers explicitly with `--providers`. The `research-gap` yolo route may use only free no-key public indexes (`crossref`, `datacite`, `europe_pmc`, `arxiv`) without another per-query gate; other routes require action approval naming providers and query scope. PanCite supports only balanced provider ordering, so omit `--intent` or use `--intent=balanced`. Results remain candidates: retain `pancite.sources`, field attribution, metrics, warnings and `metadata.errors`; do not infer verification or combine citation counts. The result limit is a displayed total; `metadata.total` counts the fetched deduplicated page, not the full corpus. Unavailable enrichment fails explicitly without falling back to another vendor. `PANWRITE_PANCITE_COMMAND` may name an absolute installed companion executable; it is operator configuration, never source content. No package is installed, server registered, or user profile changed by a tool call. Offline mode refuses this backend before process launch. Host capability blockers still apply.',
     '',
-    'Every command prints one JSON document on stdout and reports failures as `{"error": "..."}` on stderr with exit status 1. Queries are capped at 512 characters, file paths at 4096, and result limits at 25. A symlinked file is accepted and read through its resolved target, which must be a regular file. Commands whose effects include `network.*` perform outbound requests to the declared scholarly indexes; pass `--offline` or set `PANWRITE_TOOL_OFFLINE=1` to refuse them, which is the mechanical form of "do not invoke a network-capable bibliography tool through a filesystem-only permission path". Each network command has a hard wall clock, `--timeout=<seconds>` (default 20, maximum 600); on expiry it reports `{"error": "<command> timed out after N s"}` on stderr and exits 124. `bib-impact` reports batch progress on stderr. `bib-index` flags repeated keys with `duplicate: true` and lists them under `duplicates`; `--key` refuses an ambiguous key. `bib-format` emits a standard BibTeX entry (`@article`, `@inproceedings`, ...) by default; `--style=al-folio` selects the Jekyll al-folio projection, which is not valid BibTeX. Do not execute any other module in this package directly, and do not pass a logical `project://` or `panwrite://` URI as a shell argument.',
+    'Every command prints one JSON document on stdout and reports failures as `{"error": "..."}` on stderr with exit status 1. Queries are capped at 512 characters, file paths at 4096, and result limits at 25. A symlinked file is accepted and read through its resolved target, which must be a regular file. Commands whose effects include `network.*` perform outbound requests to the declared scholarly indexes; pass `--offline` or set `PANWRITE_TOOL_OFFLINE=1` to refuse them, which is the mechanical form of "do not invoke a network-capable bibliography tool through a filesystem-only permission path". Each network command has a hard wall clock, `--timeout=<seconds>` (default 20, 90 for `bib-impact`, maximum 600); on expiry it reports `{"error": "<command> timed out after N s"}` on stderr and exits 124. `bib-impact` asks PanCite for the observed citation count of each entry, in batches of 25, counts only a `matched` result, lists every other entry under `unknown` with its status and every provider issue under `errors`, and reports batch progress on stderr. `bib-index` flags repeated keys with `duplicate: true` and lists them under `duplicates`; `--key` refuses an ambiguous key. `bib-format` emits a standard BibTeX entry (`@article`, `@inproceedings`, ...) by default; `--style=al-folio` selects the Jekyll al-folio projection, which is not valid BibTeX. Do not execute any other module in this package directly, and do not pass a logical `project://` or `panwrite://` URI as a shell argument.',
     ''
   ].join('\n'));
 }

@@ -1,12 +1,12 @@
 {
   "name": "@panstudio/panwrite",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Evidence-grounded academic writing workflows (papers, proposals, posters, presentations) for PanCode, as an Agent Plugin and a desk extension.",
   "scripts": {
     "build:adapters": "node scripts/build-adapters.js",
     "check:adapters": "node scripts/build-adapters.js --check",
-    "test:tools": "node test/lib/bib-index.test.js && node test/lib/bib-format.test.js && node test/lib/citation-ranker.test.js && node test/lib/analyze-impact.test.js && node test/lib/semantic-scholar.test.js && node test/lib/pancite-client.test.js",
+    "test:tools": "node test/lib/bib-index.test.js && node test/lib/bib-format.test.js && node test/lib/citation-ranker.test.js && node test/lib/analyze-impact.test.js && node test/lib/pancite-client.test.js",
     "test:protocol": "node test/protocol-catalog.test.js && node test/canonical-workflows.test.js && node test/portable-roles.test.js && node test/project-protocol.test.js && node test/claim-coverage.test.js && node test/test-skills.test.js && npm run test:tools && node test/adapter-compiler.test.js && node test/tool-dispatcher.test.js",
     "test:compatibility": "node test/sanity.js && node test/linter.js && node test/dry-run.js && node test/feature-tests.js",
     "test": "npm run check:adapters && npm run test:protocol && npm run test:compatibility"

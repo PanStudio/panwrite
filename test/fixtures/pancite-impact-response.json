@@ -1,0 +1,46 @@
+{
+  "schema_version": "pancite.panwrite/v1",
+  "results": [
+    {
+      "key": "lecun2015", "status": "matched", "title": "Deep learning", "year": 2015,
+      "citation_count": 5000, "influential_citation_count": 900, "provider": "semantic_scholar",
+      "identifier": "doi:10.1038/nature14539", "observed_at": "2026-12-01T17:35:00Z", "warnings": [],
+      "pancite": { "sources": [{ "provider": "semantic_scholar" }], "field_sources": {}, "identifiers": { "doi": "10.1038/nature14539" }, "metrics": [] }
+    },
+    {
+      "key": "rising2024", "status": "matched", "title": "Rising Star", "year": 2024,
+      "citation_count": 300, "influential_citation_count": null, "provider": "openalex",
+      "identifier": "openalex:W1", "observed_at": "2026-12-01T17:35:01Z", "warnings": [],
+      "pancite": { "sources": [{ "provider": "openalex" }], "field_sources": {}, "identifiers": {}, "metrics": [] }
+    },
+    {
+      "key": "old2005", "status": "matched", "title": "Old Paper", "year": 2005,
+      "citation_count": 10, "influential_citation_count": 1, "provider": "semantic_scholar",
+      "identifier": "s2:abc", "observed_at": "2026-12-01T17:35:02Z", "warnings": [],
+      "pancite": { "sources": [{ "provider": "semantic_scholar" }], "field_sources": {}, "identifiers": {}, "metrics": [] }
+    },
+    {
+      "key": "candidate2019", "status": "ambiguous", "title": "A Different Paper", "year": 2012,
+      "citation_count": 9999, "influential_citation_count": null, "provider": "semantic_scholar",
+      "identifier": "s2:def", "observed_at": "2026-12-01T17:35:03Z", "warnings": ["title or year disagrees with the entry"],
+      "pancite": { "sources": [{ "provider": "semantic_scholar" }], "field_sources": {}, "identifiers": {}, "metrics": [] }
+    },
+    {
+      "key": "missing2001", "status": "not_found", "title": null, "year": null,
+      "citation_count": null, "influential_citation_count": null, "provider": null,
+      "identifier": null, "observed_at": "2026-12-01T17:35:04Z", "warnings": [], "pancite": null
+    },
+    {
+      "key": "limited2020", "status": "unavailable", "title": null, "year": null,
+      "citation_count": null, "influential_citation_count": null, "provider": null,
+      "identifier": null, "observed_at": "2026-12-01T17:35:05Z", "warnings": [], "pancite": null
+    }
+  ],
+  "metadata": {
+    "backend": "pancite", "version": "0.4.0", "transport": "stdio", "request_id": "fixture",
+    "elapsed_ms": 0, "operation": "impact", "providers": ["semantic_scholar", "openalex"],
+    "returned": 6, "matched": 3, "ambiguous": 1, "not_found": 1, "unavailable": 1,
+    "errors": [{ "key": "limited2020", "provider": "semantic_scholar", "code": "rate_limited", "message": "Provider returned HTTP 429; try again later.", "retry_after": 2 }],
+    "interpretation": "Counts are observed by one provider at observed_at; counts from different providers are not comparable."
+  }
+}

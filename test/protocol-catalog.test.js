@@ -177,7 +177,7 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(
   toolsRegistry.tools.find((tool) => tool.id === 'bibliography.analyze-impact').effects,
   ['filesystem.read', 'network.search'],
-  'bibliography.analyze-impact must not conceal its Semantic Scholar search',
+  'bibliography.analyze-impact must not conceal its PanCite citation lookups',
 );
 assert.deepStrictEqual(
   toolsRegistry.tools.find((tool) => tool.id === 'citation.fetch').effects,
