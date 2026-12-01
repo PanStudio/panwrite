@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "antigravity",
-  "sourceHash": "e3e5cad6a847f4cbb6795a7a66c4a7d8c3afa0d8d46bab2de724151cbf2be2a3",
+  "sourceHash": "87fbd8ac09c86849031d57ac48e0930b82bc0714eabc38f69355ac893309ffdf",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -322,7 +322,7 @@
     },
     {
       "path": "repository/CONTRIBUTING.md",
-      "sha256": "7113ad4bb2a085eea1abcbac545f410ce5faa7b44b63f5865da41c902f2f3c64"
+      "sha256": "2d6685ef3cc120331a8bb29d7d7c09d508d41626b14d07f20cda992f962dc258"
     },
     {
       "path": "roles/argument-verifier.md",

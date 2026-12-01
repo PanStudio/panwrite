@@ -160,7 +160,7 @@ Add adversarial coverage for path, race, receipt, rollback, and repeated-operati
 
 Static tests are the minimum. Before advertising a client as verified, validate its generated envelope with the actual supported CLI under an isolated home. Record exact client/model versions and distinguish discovery, static validation, and paid model evaluation.
 
-Never copy or expose credentials in logs. If an isolated credential store is necessary, use restrictive permissions, verify normal-profile hashes before and after the run, and securely remove copied credentials. See `docs/COMPATIBILITY.md` and `docs/BUILD_AND_RELEASE.md` for the current matrix and release procedure.
+Never copy or expose credentials in logs. If an isolated credential store is necessary, use restrictive permissions, verify normal-profile hashes before and after the run, and securely remove copied credentials. See `docs/HOST_CAPABILITIES.md` and `docs/BUILD_AND_RELEASE.md` for the current matrix and release procedure.
 
 ## Pull requests
 

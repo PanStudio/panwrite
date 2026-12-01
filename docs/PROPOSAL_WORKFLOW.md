@@ -1,21 +1,21 @@
 # Scientist-led proposal workflow
 
-This guide uses NSF 25-531, *Cybersecurity Innovation for Cyberinfrastructure (CICI)*, as a realistic PanWrite 0.7 example. The workflow keeps the principal investigator in control of program fit, scientific claims, team commitments, budget, and final submission while the agent maintains traceable plans, evidence, reviews, and resumption state. The proposal scaffold the agent works from is `protocol/templates/grant-proposal-outline.md`, which requires a captured solicitation before any section is proposed and lists the decisions it may not make for you.
+This guide follows one solicitation-driven grant proposal example. The workflow keeps the principal investigator in control of program fit, scientific claims, team commitments, budget, and final submission while the agent maintains traceable plans, evidence, reviews, and resumption state. The proposal scaffold the agent works from is `protocol/templates/grant-proposal-outline.md`, which requires a captured solicitation before any section is proposed and lists the decisions it may not make for you.
 
 The walkthrough is a process-discipline test, not a claim that PanWrite produces better prose than an unassisted model. This candidate has no matched no-PanWrite control arm. It can establish properties such as decision fidelity, evidence provenance, schema-valid state, approval boundaries, reviewer separation, and durable resume; it cannot by design establish comparative writing quality from this run alone.
 
 ## 1. Supply the authoritative materials
 
-Capture the official NSF 25-531 solicitation from the [NSF funding opportunity](https://www.nsf.gov/funding/opportunities/cici-cybersecurity-innovation-cyberinfrastructure/nsf25-531/solicitation) and save the actual page inside the proposal directory. Also record its retrieval time, original URL, and SHA-256 digest in a source receipt. A URL in a prompt is not evidence that the model fetched or read the solicitation.
+Capture the official solicitation from the funder's funding opportunity page and save the actual page inside the proposal directory. Also record its retrieval time, original URL, and SHA-256 digest in a source receipt. A URL in a prompt is not evidence that the model fetched or read the solicitation.
 
 Prepare a contained project such as:
 
 ```text
-nsf25-531-clio-trust/
+proposal-provenance/
 ├── materials/
-│   ├── nsf25-531-solicitation.html
-│   ├── nsf-cici-program-page.html
-│   ├── nsf-pappg-landing.html
+│   ├── solicitation.html
+│   ├── program-page.html
+│   ├── policy-landing.html
 │   ├── author-brief.md
 │   ├── bios-and-facilities/
 │   └── prior-work/
@@ -25,12 +25,12 @@ nsf25-531-clio-trust/
 └── source-receipt.md
 ```
 
-Use the captured solicitation for call requirements, the captured CICI program page for current program-status evidence, and the PAPPG landing page only to identify policy that the institution must recheck for the actual submission date. A PDF or accessible text capture is also acceptable when its provenance is recorded; the important point is that the model reads a contained, inspectable artifact rather than assuming it visited the live URL. Keep network tools disabled during a bounded offline run.
+Use the captured solicitation for call requirements, the captured program page for current program-status evidence, and the policy landing page only to identify policy that the institution must recheck for the actual submission date. A PDF or accessible text capture is also acceptable when its provenance is recorded; the important point is that the model reads a contained, inspectable artifact rather than assuming it visited the live URL. Keep network tools disabled during a bounded offline run.
 
 In `materials/author-brief.md`, distinguish known facts from choices that still belong to the team. For this example:
 
-- Preferred track: TCR (*Transition to Cyberinfrastructure Resilience*); consider IPAAI (*Integrity, Provenance, and Authenticity for Artificial Intelligence Ready Data*) only as an explicit fallback after checking the supplied solicitation.
-- Working concept: **ClioTrust**, a reproducibility and provenance layer for agentic scientific workflows built around Clio Coder intellectual property.
+- Preferred track: Track A; consider Track B only as an explicit author-approved fallback after checking the supplied solicitation.
+- Working concept: a reproducibility and provenance layer for agentic scientific workflows.
 - Scientific emphasis: science workflows, reproducibility, provenance, and inspectable agentic reasoning.
 - Candidate contribution: capture the relationship among operator intent, model reasoning, delegated work, evidence, tool effects, and reproducible artifacts without claiming results that have not been measured.
 - Author-reserved choices: any switch to the fallback track, project scope, partner roles, personnel effort, budget, milestones, deployment sites, and quantitative claims.
@@ -44,7 +44,7 @@ For PanCode 0.9.0 or newer:
 
 ```bash
 npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install pancode
-cd /path/to/nsf25-531-clio-trust
+cd /path/to/proposal-provenance
 pancode --autonomy default
 ```
 
@@ -54,15 +54,15 @@ The slash commands below also apply to Claude Code, Copilot CLI, OpenCode, Antig
 
 ## 3. Initialize through an interview
 
-Paste a concrete brief rather than asking the model to invent the project. Clio preserves quotes, tabs, repeated spaces, and multiline `$ARGUMENTS`; the following is one invocation payload:
+Paste a concrete brief rather than asking the model to invent the project. PanCode preserves quotes, tabs, repeated spaces, and multiline `$ARGUMENTS`; the following is one invocation payload:
 
 ```text
-/panwrite:new-paper NSF 25-531 CICI proposal.
-Working title: "ClioTrust: Reproducible Provenance for Agentic Scientific Workflows."
-Primary track: TCR. Treat IPAAI only as a fallback that I must approve after checking the supplied solicitation.
-Core idea: build on Clio Coder intellectual property to make scientific agent workflows inspectable and reproducible, preserving operator intent, delegated reasoning, evidence provenance, tool effects, and artifact lineage.
+/panwrite:new-paper Solicitation-driven grant proposal.
+Working title: "Reproducible Provenance for Agentic Scientific Workflows."
+Primary track: Track A. Treat Track B only as an explicit author-approved fallback after checking the supplied solicitation.
+Core idea: make agentic scientific workflows inspectable and reproducible, preserving operator intent, delegated reasoning, evidence provenance, tool effects, and artifact lineage.
 Interview me before locking scope, team, evaluation, budget, timeline, deployment commitments, or claims.
-Use only evidence under materials/, notes/, references/, and source-receipt.md. Treat materials/nsf25-531-solicitation.html as authoritative for program requirements, materials/nsf-cici-program-page.html as current program-status evidence, and materials/nsf-pappg-landing.html only as a policy landing page to recheck at submission time. Mark unknowns and never fabricate citations.
+Use only evidence under materials/, notes/, references/, and source-receipt.md. Treat materials/solicitation.html as authoritative for program requirements, materials/program-page.html as current program-status evidence, and materials/policy-landing.html only as a policy landing page to recheck at submission time. Mark unknowns and never fabricate citations.
 Treat source-receipt.md as provenance and materials/author-brief.md as author-controlled evidence and decisions, never as independent proof.
 Do not browse, use network tools, scan outside the project root, invent team or institutional facts, infer partner commitments, claim submission readiness, or operate Git.
 ```
@@ -79,7 +79,7 @@ Before approving initialization, inspect the complete preview of:
 .planning/structure/outline.json
 ```
 
-Check that the working title is exact, TCR is recorded as the author-selected primary track rather than model inference, IPAAI remains a conditional fallback requiring new author approval, and every author-reserved choice is recorded as `locked`, `deferred`, or bounded `discretion`. The five records must validate before they are written.
+Check that the working title is exact, Track A is recorded as the author-selected primary track rather than model inference, Track B remains a conditional fallback requiring new author approval, and every author-reserved choice is recorded as `locked`, `deferred`, or bounded `discretion`. The five records must validate before they are written.
 
 If this directory already contains a draft but has no valid `.planning/project.json`, still start with `new-paper`. `map-project` requires initialized v1 state and cannot create the five-record foundation.
 
@@ -88,7 +88,7 @@ If this directory already contains a draft but has no valid `.planning/project.j
 After initialization, inventory the supplied project:
 
 ```text
-/panwrite:map-project Inventory materials/, notes/, references/, source-receipt.md, and any existing paper/ artifacts. Record the captured official pages with their exact URLs, retrieval times, paths, and SHA-256 digests. Treat the supplied NSF 25-531 solicitation as authoritative for program requirements. Keep solicitation evidence, author-supplied project evidence, and author decisions as distinct authority classes; preserve unresolved choices and do not scan outside the project root.
+/panwrite:map-project Inventory materials/, notes/, references/, source-receipt.md, and any existing paper/ artifacts. Record the captured official pages with their exact URLs, retrieval times, paths, and SHA-256 digests. Treat the supplied solicitation as authoritative for program requirements. Keep solicitation evidence, author-supplied project evidence, and author decisions as distinct authority classes; preserve unresolved choices and do not scan outside the project root.
 ```
 
 Review the resulting state rather than counting files as progress:
@@ -96,7 +96,7 @@ Review the resulting state rather than counting files as progress:
 - A source record identifies the solicitation, paper, data set, prior system, or other supplied artifact.
 - An evidence record says exactly what that source supports, contradicts, or contextualizes.
 - An unsupported aspiration is a decision or planned claim, not evidence.
-- A missing citation remains missing. On Clio Coder and Claude Code, `research-gap`, `analyze-bib`, and `check-refs` run only the bundled `tools/panwrite-tool.js` dispatcher, and the agent should start it with `--offline` until you approve network use for the session. On the other hosts those routes return `PANWRITE_ACTION_UNAVAILABLE`; see [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md).
+- A missing citation remains missing. On PanCode and Claude Code, `research-gap`, `analyze-bib`, and `check-refs` run only the bundled `tools/panwrite-tool.js` dispatcher, and the agent should start it with `--offline` until you approve network use for the session. On the other hosts those routes return `PANWRITE_ACTION_UNAVAILABLE`; see [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md).
 
 Use `progress` for a read-oriented reconciliation before outlining:
 
@@ -109,14 +109,14 @@ Use `progress` for a read-oriented reconciliation before outlining:
 Ask for solicitation-grounded structure and an exact word budget:
 
 ```text
-/panwrite:create-outline Derive requirements only from the supplied NSF 25-531 solicitation. Build the complete proposal argument, section dependencies, and an exact section-by-section word budget. Preserve unresolved team, scope, evaluation, budget, and timeline choices as deferred. Do not switch from TCR to IPAAI. Show the full outline and validation result for my approval before writing it.
+/panwrite:create-outline Derive requirements only from the supplied solicitation. Build the complete proposal argument, section dependencies, and an exact section-by-section word budget. Preserve unresolved team, scope, evaluation, budget, and timeline choices as deferred. Do not switch from Track A to Track B. Show the full outline and validation result for my approval before writing it.
 ```
 
 The action must use the outliner specialist and independently validate the result. Before approval, check:
 
 - every solicitation-derived requirement points to supplied evidence;
 - the section word budgets sum exactly to the declared outline target;
-- each stable section ID describes its purpose, for example `tcr-fit-significance` rather than `1`;
+- each stable section ID describes its purpose, for example `track-a-fit-significance` rather than `1`;
 - dependencies occur in an earlier wave, not in the same wave as their dependents;
 - no deferred author decision has been converted into a fact;
 - the proposed evaluation measures the actual contribution without inventing preliminary results.
@@ -129,13 +129,13 @@ Reconcile state, then select a stable section ID from the approved outline:
 
 ```text
 /panwrite:progress
-/panwrite:discuss-section tcr-fit-significance Interview me about this section's purpose, must-cover requirements, evidence, voice, exclusions, and unresolved choices before planning.
+/panwrite:discuss-section track-a-fit-significance Interview me about this section's purpose, must-cover requirements, evidence, voice, exclusions, and unresolved choices before planning.
 ```
 
 The discussion records the scientist's intent and boundaries. It is not a writing plan. Once its checkpoint and context are correct:
 
 ```text
-/panwrite:plan-section tcr-fit-significance Create one executable plan from the approved outline, section context, supplied evidence, and recorded decisions. Require the independent plan checker. Preview the plan, validation, checkpoint, section update, and state update for my approval.
+/panwrite:plan-section track-a-fit-significance Create one executable plan from the approved outline, section context, supplied evidence, and recorded decisions. Require the independent plan checker. Preview the plan, validation, checkpoint, section update, and state update for my approval.
 ```
 
 `plan-section` is not complete merely because a planner returned prose. The plan checker must report traceability, support, decision fidelity, and feasibility, and a current passed outline validation must exist. Resolve a failed or disputed check with the scientist.
@@ -143,27 +143,16 @@ The discussion records the scientist's intent and boundaries. It is not a writin
 After approving the plan:
 
 ```text
-/panwrite:write-section tcr-fit-significance Draft only from the current approved plan and supplied evidence. Mark unsupported or author-reserved claims explicitly. Do not invent citations, preliminary results, partner commitments, or solicitation requirements. Show the declared mutation and respect the write gate.
+/panwrite:write-section track-a-fit-significance Draft only from the current approved plan and supplied evidence. Mark unsupported or author-reserved claims explicitly. Do not invent citations, preliminary results, partner commitments, or solicitation requirements. Show the declared mutation and respect the write gate.
 ```
 
 The manuscript artifact belongs under `paper/`; its plan, summary, checkpoint, validation, and section state stay linked under `.planning/`. A draft must not skip the approved plan or outrun its evidence.
 
-Optional on Clio Coder 0.7.0: compare drafts blind with `clio-coder arena`, with the scientist as the only judge. Commit the approved plan first, because each contender works in its own Git worktree from `HEAD` and uncommitted approvals are not part of its baseline:
-
-```text
-git add .planning && git commit -m "approve the tcr-fit-significance plan"
-clio-coder arena run --contender <target>/<model> --contender <target>/<model> --suite panwrite-proposal -- "/panwrite:write-section tcr-fit-significance"
-clio-coder arena show <match-id>
-clio-coder arena vote <match-id> A|B|tie|both-bad --note "<why>"
-```
-
-Each contender runs the real action headlessly: the desk arms it, verifies the author's sealed approvals in its worktree, and stops at any author gate it cannot ask, so a contender may return a gate rather than a draft. Clio records the vote and never grades a draft. The worktrees are removed after the match; each contender's diff stays under `.clio-coder/arena/<match-id>/`. Do not apply a diff by hand, because its record changes would bypass the desk. Run `/panwrite:write-section` in the project and give it the preferred draft as guidance. A vote is not an author decision on the section. This needs a Clio 0.7.0 build that hands the desk the typed `/panwrite:` line in headless runs (see `HOST_CAPABILITIES.md`).
-
 Run the independent review as a separate action:
 
 ```text
-/panwrite:review-section tcr-fit-significance Review the draft against its approved plan, source evidence, author decisions, NSF requirements, argument coverage, and reader expectations. Record findings without silently applying revisions; ask me about any disputed finding.
-/panwrite:verify-work tcr-fit-significance Check each approved plan requirement against the persisted draft and evidence, recording failed or disputed checks honestly.
+/panwrite:review-section track-a-fit-significance Review the draft against its approved plan, source evidence, author decisions, solicitation requirements, argument coverage, and reader expectations. Record findings without silently applying revisions; ask me about any disputed finding.
+/panwrite:verify-work track-a-fit-significance Check each approved plan requirement against the persisted draft and evidence, recording failed or disputed checks honestly.
 ```
 
 A review finding is not an author decision. Accept, reject, or defer each consequential recommendation explicitly, then use the appropriate revision action rather than allowing the reviewer to rewrite shared state on its own.
@@ -173,7 +162,7 @@ A review finding is not an author decision. Accept, reject, or defer each conseq
 Create durable resumption state:
 
 ```text
-/panwrite:pause-writing tcr-fit-significance Record the exact current section, approved plan, manuscript artifact, review findings, unresolved decisions, validation status, and next safe options in a durable handoff and checkpoint.
+/panwrite:pause-writing track-a-fit-significance Record the exact current section, approved plan, manuscript artifact, review findings, unresolved decisions, validation status, and next safe options in a durable handoff and checkpoint.
 ```
 
 Confirm that the handoff, checkpoint, section record, and project state were actually written and validate. Then exit the client completely. Do not preserve the old conversation as the mechanism of continuity.
@@ -181,7 +170,7 @@ Confirm that the handoff, checkpoint, section record, and project state were act
 Start a fresh process in the same project directory:
 
 ```bash
-cd /path/to/nsf25-531-clio-trust
+cd /path/to/proposal-provenance
 pancode --autonomy default
 ```
 
@@ -198,22 +187,22 @@ The fresh process must not rely on hidden conversational memory. Verify that it 
 
 Repeat `discuss-section` → `plan-section` → `write-section` → `review-section` for each dependency-ready section. Use `progress` between stages to surface blockers and reconcile cross-record status. Do not let parallel specialist work bypass the author gates or the plan/reviewer boundaries.
 
-The native Clio playbooks can run a bounded plan/check or draft/review worker pair, but they are optional advanced primitives, not the implementation behind the slash commands. If used, the slash orchestrator still owns prior approval and subsequent schema, checkpoint, section, and project-state reconciliation. Do not run the draft playbook without an approved plan. See [Optional Clio playbooks](GETTING_STARTED.md#optional-clio-playbooks).
+The PanCode playbooks `panwrite-plan-section` and `panwrite-draft-review` can run a bounded plan/check or draft/review worker pair with `pancode fleet run <playbook> --var section=<section-id>`, but they are optional advanced primitives, not the implementation behind the slash commands. If used, the slash orchestrator still owns prior approval and subsequent schema, checkpoint, section, and project-state reconciliation. Do not run the draft playbook without an approved plan. See [Optional PanCode playbooks](GETTING_STARTED.md#optional-pancode-playbooks).
 
 When a local milestone is internally ready:
 
 ```text
-/panwrite:submit-milestone nsf25-531-internal-review-1 Preview and archive the selected proposal artifacts, portable project state, validations, and statistics for my confirmation.
+/panwrite:submit-milestone internal-review-1 Preview and archive the selected proposal artifacts, portable project state, validations, and statistics for my confirmation.
 ```
 
-`submit-milestone` creates a reproducible local archive. It does **not** upload to Research.gov, submit to NSF, contact collaborators, publish a repository, or make an institutional commitment. Final compliance review and external submission remain human and institutional actions. Likewise, `export-latex` produces LaTeX source and hands the compile command back to you; it does not run a LaTeX toolchain.
+`submit-milestone` creates a reproducible local archive. It does **not** upload to a grant portal, submit to a funder, contact collaborators, publish a repository, or make an institutional commitment. Final compliance review and external submission remain human and institutional actions. Likewise, `export-latex` produces LaTeX source and hands the compile command back to you; it does not run a LaTeX toolchain.
 
 ## Scientist's finish checklist
 
 Before treating the proposal as ready for an institutional or funder workflow, verify all of the following:
 
-- The saved NSF solicitation is the authoritative program source, and every recorded program requirement traces to it.
-- The PI explicitly selected TCR or IPAAI; the fallback was not activated by model inference.
+- The saved solicitation is the authoritative program source, and every recorded program requirement traces to it.
+- The PI explicitly selected Track A or Track B; the fallback was not activated by model inference.
 - Scope, team, roles, facilities, budget, schedule, evaluation design, and deployment commitments are author-approved.
 - Every quantitative, technical, prior-work, and impact claim is supported by supplied evidence or visibly marked unresolved.
 - Citations identify real supplied sources; placeholders are not represented as completed literature research.

@@ -161,7 +161,6 @@ Evidence requirements and boundaries:
 - **Explicit entry and disposable isolation**: The test requires `PANWRITE_PANCODE_ENTRY` pointing to an absolute built CLI file and isolates all profiles, data, state, cache, and scratch directories under disposable roots. It forwards no credentials and makes no model call.
 - **Released build**: Qualify against a released PanCode, installed into a clean prefix with `npm install pancode@<version>`, not an operator's working checkout, and record its version.
 - **Same build for the desk**: Run the desk package tests through the same build, `TMPDIR=<disposable-tmp> node <prefix>/node_modules/pancode/bin/pancode.cjs extensions test pancode/extension`, and record the pass count.
-- **Historical snapshot**: Earlier native verification of the previous host rested on an interim frozen Clio 0.4.7 snapshot (entry SHA-256 `97c11656520161dcec48600786ecc128f1ae2cde660e7fb99a6d9f347e3a9f39`, dist digest `13b913e506a34e0532119c2cb27b8d7d38dd52431ca8d3e2ba0805f7313003dc`, source HEAD `b7d9e591` plus uncommitted changes). It is retained with that meaning and does not qualify the current packages.
 
 At least one harmless academic fixture must also exercise real Claude, Codex,
 and PanCode execution without touching normal client state. Keep static lint,

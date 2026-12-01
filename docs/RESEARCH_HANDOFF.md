@@ -12,7 +12,7 @@ Use these entry points for the generated host adapters. Append the corresponding
 
 | Host | Initialize | Map supplied research | Create outline |
 | --- | --- | --- | --- |
-| Clio Coder | `/panwrite:new-paper` | `/panwrite:map-project` | `/panwrite:create-outline` |
+| PanCode | `/panwrite:new-paper` | `/panwrite:map-project` | `/panwrite:create-outline` |
 | Claude Code | `/panwrite:new-paper` | `/panwrite:map-project` | `/panwrite:create-outline` |
 | Codex | `$panwrite-start-project Run the new-paper action.` | `$panwrite-start-project Run the map-project action.` | `$panwrite-start-project Run the create-outline action.` |
 | GitHub Copilot CLI, OpenCode, Antigravity CLI, Gemini CLI | `/panwrite:new-paper` | `/panwrite:map-project` | `/panwrite:create-outline` |
@@ -43,6 +43,6 @@ Use the mapped evidence to propose [structure and word target].
 Keep [locked choice]; ask me to resolve [open choice]. Preview the full diff.
 ```
 
-Structured bibliography parsing requires an exact declared parser binding. The current `map-project` action has no such binding and reports that structured parsing as unavailable; do not substitute shell execution or fabricate missing identity fields. Author-provided narrative source metadata remains usable. The follow-on research routes `research-gap`, `analyze-bib`, and `check-refs` are available on Clio Coder and Claude Code, where `tool.execute` is bound to the bundled `tools/panwrite-tool.js` dispatcher and nothing else, and they return `PANWRITE_ACTION_UNAVAILABLE` on Codex, Copilot CLI, OpenCode, Antigravity, and Gemini until their shell tools are verified and bound. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) records the per-host availability.
+Structured bibliography parsing requires an exact declared parser binding. The current `map-project` action has no such binding and reports that structured parsing as unavailable; do not substitute shell execution or fabricate missing identity fields. Author-provided narrative source metadata remains usable. The follow-on research routes `research-gap`, `analyze-bib`, and `check-refs` are available on PanCode and Claude Code, where `tool.execute` is bound to the bundled `tools/panwrite-tool.js` dispatcher and nothing else, and they return `PANWRITE_ACTION_UNAVAILABLE` on Codex, Copilot CLI, OpenCode, Antigravity, and Gemini until their shell tools are verified and bound. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) records the per-host availability.
 
 No bridge initializes Git, commits research, creates Git-tag checkpoints, or writes legacy `.planning/PROJECT.md`. Research checkpoint archives and task completion do not substitute for PanWrite author gates or readback.

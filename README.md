@@ -173,7 +173,7 @@ see [PanCite setup](docs/PANCITE.md).
   branches, pushes, tags, or publishes as a side effect.
 - It does not claim more than it has observed. Native discovery is verified
   per host; model-backed lifecycle evidence is partial and listed in
-  [Compatibility](docs/COMPATIBILITY.md).
+  [Host capabilities](docs/HOST_CAPABILITIES.md).
 
 ## How it is built
 
@@ -203,8 +203,6 @@ than from chat history.
 - [Getting started](docs/GETTING_STARTED.md)
 - [Host capabilities and verification commands](docs/HOST_CAPABILITIES.md)
 - [Proposal workflow](docs/PROPOSAL_WORKFLOW.md)
-- [Migrating from v0.5](docs/MIGRATION_V05_TO_V06.md)
-- [Compatibility and evidence](docs/COMPATIBILITY.md)
 - [Packaging and the PanCode plugin lifecycle](docs/AGENT_PLUGIN.md)
 - [Building and releasing](docs/BUILD_AND_RELEASE.md)
 - [Changelog](CHANGELOG.md) and [Contributing](CONTRIBUTING.md)

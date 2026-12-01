@@ -266,4 +266,4 @@ Where a research route is available, `tool.execute` authorises exactly one comma
 
 If an action returns `PANWRITE_ACTION_UNAVAILABLE`, do not ask the model to improvise around the refusal. If a project has materials but no portable manifest, initialize it with `new-paper` before `map-project`. If records disagree, stop, preserve them, and use `progress` or `verify-work` to inspect the mismatch before approving a repair. Deny and stop an unexpected shell, network, Git, broad-filesystem, or external-service request.
 
-See [COMPATIBILITY.md](COMPATIBILITY.md) for exact client and model observations and their limits, and the [portable project protocol](../protocol/project/README.md) for record-level invariants.
+See [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) for exact client observations and their limits, and the [portable project protocol](../protocol/project/README.md) for record-level invariants.

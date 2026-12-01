@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "copilot",
-  "sourceHash": "8df91bfef2a67002de26c6f00d83b408fa47eb52152e43948a714e76841c0bf3",
+  "sourceHash": "7d97b91ff678474d57e2279e94250ec945c3750c8782b2e5fea892e877ef48a1",
   "files": [
     {
       "path": ".claude-plugin/plugin.json",
@@ -470,7 +470,7 @@
     },
     {
       "path": "repository/CONTRIBUTING.md",
-      "sha256": "7113ad4bb2a085eea1abcbac545f410ce5faa7b44b63f5865da41c902f2f3c64"
+      "sha256": "2d6685ef3cc120331a8bb29d7d7c09d508d41626b14d07f20cda992f962dc258"
     },
     {
       "path": "roles/argument-verifier.md",

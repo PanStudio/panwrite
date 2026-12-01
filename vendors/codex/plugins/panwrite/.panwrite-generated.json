@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "codex",
-  "sourceHash": "591941c782abacc5653d5b610e7191658d54419c2970bf0da752e8c34d9128b6",
+  "sourceHash": "8de7c84dd312bdb30662fae47b320a10c811d0ec2440d323257078e35277056e",
   "files": [
     {
       "path": ".codex-plugin/plugin.json",
@@ -326,7 +326,7 @@
     },
     {
       "path": "repository/CONTRIBUTING.md",
-      "sha256": "7113ad4bb2a085eea1abcbac545f410ce5faa7b44b63f5865da41c902f2f3c64"
+      "sha256": "2d6685ef3cc120331a8bb29d7d7c09d508d41626b14d07f20cda992f962dc258"
     },
     {
       "path": "roles/argument-verifier.md",

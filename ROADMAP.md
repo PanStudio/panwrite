@@ -133,7 +133,7 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 - [ ] Ship a `claude plugin eval` suite for the entry workflow
 
 - [x] Evaluate MCP versus deterministic local tools and accept the local-first hybrid ADR
-- [ ] Reconsider an optional network-only MCP server when the ADR activation gates and a Clio gateway exist
+- [ ] Declare PanCite in the Agent Plugin's `mcp.json` now that PanCode has a plugin MCP lifecycle, instead of asking the operator to add it by hand
 - [ ] Add visual figure and chart review workflows
 - [ ] Add citation-network visualization and graph export
 - [ ] Accumulate comparable observed behavioral baselines across client/model releases
