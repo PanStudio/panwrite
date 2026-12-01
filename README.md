@@ -64,17 +64,15 @@ plugin, so do not use both on the same profile.
 
 **From this repository, with the host's own plugin manager.** Claude Code,
 Codex, and Copilot CLI read a marketplace straight from the Git repository and
-load the committed envelope, so no installer runs:
+install the portable Agent Plugin in `pancode/plugin/` itself, so no installer
+runs. They load its seven skills; the slash commands, role agents and the
+desk are PanCode's:
 
 ```bash
 claude plugin marketplace add PanStudio/panwrite && claude plugin install panwrite@panwrite
 codex plugin marketplace add PanStudio/panwrite && codex plugin add panwrite@panwrite
 copilot plugin marketplace add PanStudio/panwrite && copilot plugin install panwrite@panwrite
 ```
-
-Codex still needs the eleven role agents copied to `$CODEX_HOME/agents/`,
-because Codex plugins do not carry agents; the npm installer does that for
-you, the Git route does not.
 
 **From npm, with the PanWrite installer.** You need Node.js 20 or newer and one
 supported host. Run one line. The installer publishes the generated package

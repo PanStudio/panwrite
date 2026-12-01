@@ -8,7 +8,7 @@
       "name": "panwrite",
       "source": {
         "source": "local",
-        "path": "./vendors/codex/plugins/panwrite"
+        "path": "./pancode/plugin"
       },
       "policy": {
         "installation": "AVAILABLE",

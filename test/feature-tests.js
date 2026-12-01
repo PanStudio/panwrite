@@ -189,9 +189,9 @@ check(packageJson.scripts.prepack === 'npm run check:adapters', 'package creatio
 
 section('Repository-root marketplaces');
 const rootMarketplaces = {
-  '.claude-plugin/marketplace.json': { plugin: 'panwrite', source: (entry) => entry.source, target: 'vendors/claude/.claude-plugin/plugin.json' },
-  '.agents/plugins/marketplace.json': { plugin: 'panwrite', source: (entry) => entry.source.path, target: 'vendors/codex/plugins/panwrite/plugin.json' },
-  '.github/plugin/marketplace.json': { plugin: 'panwrite', source: (entry) => entry.source, target: 'vendors/copilot/plugins/panwrite/.claude-plugin/plugin.json' }
+  '.claude-plugin/marketplace.json': { plugin: 'panwrite', source: (entry) => entry.source, target: 'pancode/plugin/plugin.json' },
+  '.agents/plugins/marketplace.json': { plugin: 'panwrite', source: (entry) => entry.source.path, target: 'pancode/plugin/plugin.json' },
+  '.github/plugin/marketplace.json': { plugin: 'panwrite', source: (entry) => entry.source, target: 'pancode/plugin/plugin.json' }
 };
 for (const [file, expected] of Object.entries(rootMarketplaces)) {
   const marketplace = json(file);
@@ -200,7 +200,7 @@ for (const [file, expected] of Object.entries(rootMarketplaces)) {
   check(Boolean(entry), `${file} lists the ${expected.plugin} plugin`);
   const source = entry ? expected.source(entry) : '';
   check(typeof source === 'string' && source.startsWith('./') && !source.includes('..'), `${file} uses a contained relative source`);
-  check(Boolean(source) && fs.existsSync(path.join(ROOT, source)) && fs.existsSync(path.join(ROOT, expected.target)), `${file} points at a committed envelope with a manifest`);
+  check(source === './pancode/plugin' && fs.existsSync(path.join(ROOT, expected.target)), `${file} points at the committed Agent Plugin`);
   check(!entry || !('version' in entry), `${file} does not pin a version that the envelope manifest already carries`);
 }
 
