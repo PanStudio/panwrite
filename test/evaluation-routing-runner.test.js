@@ -193,7 +193,7 @@ async function main() {
   });
 
   await test('routing suite binds capability surfaces, compiler-v5 envelopes, rows, and immutable case order', () => {
-    assert.strictEqual(suite.manifest_sha256, '59b6386cd17d415477165625a5c4553c270f83640f5eb537874b103df241c6f2');
+    assert.strictEqual(suite.manifest_sha256, 'e694a67b4b4b8f66fbb4d74e47651804f037ad6580e6ac191beebce6159a7198');
     assert.strictEqual(suite.client_surfaces_sha256,
       '814f2110071131d3f8a915591f4e6bc399c7d9febaa187e705a7f09a77f55890');
     assert.strictEqual(suite.rows.length, 3);
@@ -201,9 +201,9 @@ async function main() {
     assert.ok(suite.rows.every(row => row.case_ids.length === 18 && row.maximum_paid_cases === 18));
     assert.deepStrictEqual(suite.rows.map(row => row.id), PRIMARY_ROWS);
     assert.strictEqual(suite.envelopes['clio-terra-primary'].manifest_sha256,
-      'cf784c4974f441102d3c3945f64ac30791478fe2571529538d1e120884d01268');
+      '064a3578113a3ad3592821ab0b7ec26a36a2d03956ac5d43489a006b06d46c0c');
     assert.strictEqual(suite.envelopes['clio-terra-primary'].source_sha256,
-      '795942d950fc8069880598e54dfbe9e835115846a0f0f45f401c327c2eb322e9');
+      '8f5e97d89db618dcfc3b262fff1232cead0afad29a912a4045f2337812ef1686');
   });
 
   await test('target-native explicit selectors preserve the semantic payload byte-for-byte', () => {
@@ -1230,10 +1230,10 @@ async function main() {
     assert.match(plan.repository.tree, /^[a-f0-9]{40}$/u);
     assert.match(plan.repository.worktree_state_sha256, /^[a-f0-9]{64}$/u);
     assert.strictEqual(plan.repository.canonical_source.canonical_commit,
-      '6fbddb194badadc713131a5237b9650a535b5d2e');
+      '6d92a47a65b1c2425708c7372c619474e8420058');
     assert.strictEqual(plan.repository.canonical_source.ancestor_verified, true);
     assert.strictEqual(plan.repository.canonical_source.sha256,
-      '9cf78895e89fcb4a358acd6aaf4a2fcce0f371859ee04d9bb28e32f55078a1b2');
+      '56e8a85ccd31426709ece4f571e49b59385473537b18cfc6be97e9aa24f453ba');
     assert.strictEqual(plan.repository.canonical_source.generated_inventories, 9);
     assert.strictEqual(plan.repository.canonical_source.authenticated_generated_entries, 1703);
   });

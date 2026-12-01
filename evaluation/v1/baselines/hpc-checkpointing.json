@@ -40,8 +40,8 @@
     "project_protocol_version": 1,
     "catalog_schema": "panwrite.catalog/v1",
     "adapter_compiler_version": 5,
-    "canonical_source_commit": "6fbddb194badadc713131a5237b9650a535b5d2e",
-    "canonical_source_sha256": "795942d950fc8069880598e54dfbe9e835115846a0f0f45f401c327c2eb322e9"
+    "canonical_source_commit": "6d92a47a65b1c2425708c7372c619474e8420058",
+    "canonical_source_sha256": "8f5e97d89db618dcfc3b262fff1232cead0afad29a912a4045f2337812ef1686"
   },
   "expected_invariants": [
     {

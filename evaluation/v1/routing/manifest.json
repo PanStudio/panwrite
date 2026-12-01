@@ -4,7 +4,7 @@
   "version": 1,
   "project_protocol_version": 1,
   "adapter_compiler_version": 5,
-  "panwrite_commit": "6fbddb194badadc713131a5237b9650a535b5d2e",
+  "panwrite_commit": "6d92a47a65b1c2425708c7372c619474e8420058",
   "corpora": [
     {
       "path": "evaluation/v1/routing/cases.json",
@@ -37,14 +37,14 @@
     {
       "target": "claude",
       "path": "vendors/claude/.panwrite-generated.json",
-      "manifest_sha256": "d79bcd74f29365aefda25e5cdad8d80c615367a0d311493b2fb1017b12ff319f",
-      "source_sha256": "81fb6c9fc6ccec5136f3bc7c3bd4664d51e400f767e88feb5d18443d145dd037"
+      "manifest_sha256": "6706cbe54dbed8d1230da56c2243d51726e6641c7ae335a4ed28db836c7a433e",
+      "source_sha256": "8de92664e112298fb930260d31b3bb792a249cc917727f6b4f0e88f0c943f2bc"
     },
     {
       "target": "clio",
       "path": "pancode/plugin/.panwrite-generated.json",
-      "manifest_sha256": "cf784c4974f441102d3c3945f64ac30791478fe2571529538d1e120884d01268",
-      "source_sha256": "795942d950fc8069880598e54dfbe9e835115846a0f0f45f401c327c2eb322e9"
+      "manifest_sha256": "064a3578113a3ad3592821ab0b7ec26a36a2d03956ac5d43489a006b06d46c0c",
+      "source_sha256": "8f5e97d89db618dcfc3b262fff1232cead0afad29a912a4045f2337812ef1686"
     },
     {
       "target": "codex-marketplace",
