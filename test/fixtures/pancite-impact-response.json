@@ -37,7 +37,7 @@
     }
   ],
   "metadata": {
-    "backend": "pancite", "version": "0.3.0", "transport": "stdio", "request_id": "fixture",
+    "backend": "pancite", "version": "0.4.0", "transport": "stdio", "request_id": "fixture",
     "elapsed_ms": 0, "operation": "impact", "providers": ["semantic_scholar", "openalex"],
     "returned": 6, "matched": 3, "ambiguous": 1, "not_found": 1, "unavailable": 1,
     "errors": [{ "key": "limited2020", "provider": "semantic_scholar", "code": "rate_limited", "message": "Provider returned HTTP 429; try again later.", "retry_after": 2 }],

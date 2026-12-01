@@ -14,7 +14,26 @@ const bibIndex = require('./index.js');
  * nothing; velocity and the buckets are computed here.
  */
 
-const BATCH_SIZE = 25;
+// A batch holds at most PanCite's 25 entries and stays under the 16 KiB PanCite
+// reads, measured on the request as it is written, with the widest timeout and
+// the providers it will carry.
+function batches(entries, providers) {
+  const envelope = (batch) => ({ schema_version: 'pancite.panwrite/v1', operation: 'impact', entries: batch, timeout_seconds: 600, ...(providers ? { providers } : {}) });
+  const out = [];
+  let batch = [];
+  for (const entry of entries) {
+    const candidate = [...batch, entry];
+    if (batch.length > 0 && (candidate.length > pancite.MAX_IMPACT_ENTRIES ||
+        pancite.impactRequestBytes(envelope(candidate)) > pancite.MAX_REQUEST_BYTES)) {
+      out.push(batch);
+      batch = [entry];
+    } else {
+      batch = candidate;
+    }
+  }
+  if (batch.length > 0) out.push(batch);
+  return out;
+}
 
 function doiOf(entry) {
   const raw = /\bdoi\s*=\s*[{"']\s*([^}"']+?)\s*[}"']/i.exec(entry.fullText || '')?.[1];
@@ -54,17 +73,24 @@ async function analyze(filePath, options = {}) {
     const title = typeof entry.title === 'string' && entry.title !== 'Unknown Title' ? entry.title.trim() : '';
     if (seen.has(entry.key)) {
       results.unknown.push({ key: entry.key, title, status: 'skipped', error: 'duplicate citation key' });
+    } else if (entry.key.length > 200) {
+      results.unknown.push({ key: entry.key, title, status: 'skipped', error: 'citation key longer than the 200 characters PanCite accepts' });
     } else if (!title) {
       results.unknown.push({ key: entry.key, title, status: 'skipped', error: 'no title to look up' });
     } else {
-      queued.push({ key: entry.key, title: title.slice(0, 512), doi: doiOf(entry), year: yearOf(entry) });
+      const lookup = { key: entry.key, title: title.slice(0, 512) };
+      const doi = doiOf(entry);
+      const year = yearOf(entry);
+      if (doi) lookup.doi = doi;
+      if (year) lookup.year = year;
+      queued.push(lookup);
     }
     seen.add(entry.key);
   }
 
   const currentYear = referenceDate.getUTCFullYear();
-  for (let i = 0; i < queued.length; i += BATCH_SIZE) {
-    const batch = queued.slice(i, i + BATCH_SIZE);
+  let done = 0;
+  for (const batch of batches(queued, options.providers)) {
     const request = {};
     if (deadline !== null) request.timeoutSeconds = Math.max(1, Math.min(600, Math.floor((deadline - Date.now()) / 1000)));
     if (options.providers) request.providers = options.providers;
@@ -73,7 +99,8 @@ async function analyze(filePath, options = {}) {
       response = await pancite.impact(batch, request);
     } catch (error) {
       for (const entry of batch) results.unknown.push({ key: entry.key, title: entry.title, status: 'unavailable', error: error.message });
-      onProgress(Math.min(i + BATCH_SIZE, queued.length), queued.length);
+      done += batch.length;
+      onProgress(done, queued.length);
       continue;
     }
     results.errors.push(...response.metadata.errors);
@@ -102,7 +129,8 @@ async function analyze(filePath, options = {}) {
       else if (age > 15 && result.citation_count < 50) results.outdated.push({ ...enriched, concern: `${age} years old, low citations` });
       else results.unknown.push({ ...enriched, status: 'matched' });
     }
-    onProgress(Math.min(i + BATCH_SIZE, queued.length), queued.length);
+    done += batch.length;
+    onProgress(done, queued.length);
   }
 
   results.seminal.sort((a, b) => b.citations - a.citations);

@@ -71,12 +71,14 @@ async function main() {
   const entry = { key: 'lecun2015', title: 'Deep learning', doi: '10.1038/nature14539', year: 2015 };
   assert.deepStrictEqual(client.impactRequestFor([entry], {}), { schema_version: 'pancite.panwrite/v1', operation: 'impact', entries: [entry], timeout_seconds: 90 });
   assert.deepStrictEqual(client.impactRequestFor([{ key: 'k', title: 't' }], { providers: ['openalex'] }).providers, ['openalex']);
+  assert.strictEqual(client.impactRequestFor([{ key: 'k'.repeat(200), title: 't' }], {}).entries[0].key.length, 200, 'PanCite 0.4.0 accepts a 200-character key');
   for (const [entries, options] of [
     [[], {}], [Array.from({ length: 26 }, (_, i) => ({ key: `k${i}`, title: 't' })), {}],
     [[{ key: 'k', title: 't' }, { key: 'k', title: 'u' }], {}], [[{ key: '', title: 't' }], {}], [[{ key: 'k', title: '' }], {}],
     [[{ key: 'k', title: 't', doi: 'not-a-doi' }], {}], [[{ key: 'k', title: 't', year: 99999 }], {}],
     [[{ key: 'k', title: 't' }], { providers: ['crossref'] }], [[{ key: 'k', title: 't' }], { providers: [] }], [[{ key: 'k', title: 't' }], { timeoutSeconds: 0 }],
-    [Array.from({ length: 25 }, (_, i) => ({ key: `k${i}`.padEnd(256, 'x'), title: 'x'.repeat(512) })), {}]
+    [[{ key: 'k'.repeat(201), title: 't' }], {}],
+    [Array.from({ length: 25 }, (_, i) => ({ key: `k${i}`.padEnd(200, 'x'), title: 'x'.repeat(512) })), {}]
   ]) {
     assert.throws(() => client.impactRequestFor(entries, options));
   }

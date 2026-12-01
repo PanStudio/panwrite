@@ -70,8 +70,9 @@ function impactRequestFor(entries, options) {
   if (!Array.isArray(entries) || entries.length < 1 || entries.length > 25) throw new Error('PanCite impact takes 1-25 entries');
   const keys = new Set();
   const cleaned = entries.map((entry) => {
-    if (!entry || typeof entry.key !== 'string' || !entry.key.trim() || entry.key.length > 256 || keys.has(entry.key)) {
-      throw new Error('PanCite impact entries need unique keys of 1-256 characters');
+    // PanCite 0.4.0 caps a key at 200 characters.
+    if (!entry || typeof entry.key !== 'string' || !entry.key.trim() || entry.key.length > 200 || keys.has(entry.key)) {
+      throw new Error('PanCite impact entries need unique keys of 1-200 characters');
     }
     keys.add(entry.key);
     if (typeof entry.title !== 'string' || !entry.title.trim() || entry.title.length > 512) throw new Error(`PanCite impact entry ${entry.key} needs a title of 1-512 characters`);
@@ -94,8 +95,13 @@ function impactRequestFor(entries, options) {
     }
     request.providers = [...new Set(options.providers)];
   }
-  if (Buffer.byteLength(JSON.stringify(request)) > MAX_REQUEST_BYTES) throw new Error('PanCite impact request exceeds 16 KiB; send fewer entries');
+  if (impactRequestBytes(request) > MAX_REQUEST_BYTES) throw new Error('PanCite impact request exceeds 16 KiB; send fewer entries');
   return request;
+}
+
+// The bytes PanCite reads for a request: its JSON as written to the companion.
+function impactRequestBytes(request) {
+  return Buffer.byteLength(JSON.stringify(request));
 }
 
 function validateImpactResponse(text, keys) {
@@ -195,4 +201,4 @@ async function exchange(request, providers, validate, options) {
   });
 }
 
-module.exports = { search, impact, requestFor, impactRequestFor, validateResponse, validateImpactResponse };
+module.exports = { search, impact, requestFor, impactRequestFor, impactRequestBytes, validateResponse, validateImpactResponse, MAX_IMPACT_ENTRIES: 25, MAX_REQUEST_BYTES };

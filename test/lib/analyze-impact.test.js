@@ -83,6 +83,24 @@ async function main() {
     assert.strictEqual(calls[0].options.timeoutSeconds, undefined, 'without a wall clock PanCite keeps its own default');
     assert.strictEqual(batched.unknown.length, 30);
 
+    // Wide entries split under the 16 KiB PanCite reads, not only at 25 entries.
+    const wide = path.join(root, 'wide.bib');
+    fs.writeFileSync(wide, Array.from({ length: 25 }, (_, i) => `@misc{${`w${i}`.padEnd(200, 'x')}, title={${'T'.repeat(512)}}, year={2020}, doi={10.1000/${'d'.repeat(200)}}}`).join('\n')
+      + `\n@misc{${'z'.repeat(201)}, title={Key Too Long}, year={2020}}`);
+    calls.length = 0;
+    pancite.impact = async (entries, options) => {
+      calls.push({ entries, options });
+      return { schema_version: 'pancite.panwrite/v1', results: entries.map((entry) => ({ key: entry.key, status: 'not_found' })), metadata: { backend: 'pancite', operation: 'impact', returned: entries.length, errors: [] } };
+    };
+    const split = await analyzer.analyze(wide, { referenceDate, timeoutSeconds: 600 });
+    assert.ok(calls.length > 1, 'a 25-entry batch over 16 KiB is split');
+    assert.strictEqual(calls.reduce((total, call) => total + call.entries.length, 0), 25, 'splitting drops no entry');
+    for (const call of calls) {
+      const request = { schema_version: 'pancite.panwrite/v1', operation: 'impact', entries: call.entries, timeout_seconds: 600 };
+      assert.ok(pancite.impactRequestBytes(request) <= pancite.MAX_REQUEST_BYTES, 'every request PanCite reads stays under 16 KiB');
+    }
+    assert.ok(split.unknown.some((entry) => entry.status === 'skipped' && /200 characters/.test(entry.error)), 'a key PanCite would refuse is reported, not sent');
+
     // A companion failure marks the batch unavailable instead of failing the analysis.
     pancite.impact = async () => { throw new Error('PanCite companion unavailable; install pancite separately and run pancite-panwrite --check'); };
     const failed = await analyzer.analyze(bib, { referenceDate });
@@ -91,7 +109,7 @@ async function main() {
     assert.strictEqual(failed.unknown.filter((entry) => entry.status === 'unavailable').length, 6);
 
     await assert.rejects(() => analyzer.analyze(bib, { referenceDate: null }), /referenceDate must be a valid Date/, 'invalid explicit clocks must fail closed');
-    console.log('✔ analyze-impact counts only PanCite matches, batches by 25, and reports every other status');
+    console.log('✔ analyze-impact counts only PanCite matches, batches by 25 entries and 16 KiB, and reports every other status');
   } finally {
     pancite.impact = originalImpact;
     fs.rmSync(root, { recursive: true, force: true });

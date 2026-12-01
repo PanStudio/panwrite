@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "c1a1f50faee0330932d5794ba4e4115ad161cd4df1a523b0c20faad57b9d5f3f",
+  "sourceHash": "270ea869ce8184cf3cadccbd68d415601644d6cf86697876a558eb4c13ee757f",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -650,7 +650,7 @@
     },
     {
       "path": "tools/bibliography/analyze-impact.js",
-      "sha256": "9b47cf5c54ca93913f92aebe86fa273c394cd9f0f65f497c1fb155c9f007154f"
+      "sha256": "56867d344c00580ba368dbc2c2e95af4f2a465f598a68452251c5e033ceae907"
     },
     {
       "path": "tools/bibliography/format.js",
@@ -682,7 +682,7 @@
     },
     {
       "path": "tools/support/pancite-client.js",
-      "sha256": "0b677944290d6d1a86d1e03cdcc61b5d21e3a7fdca460e2f22bbf63729e26141"
+      "sha256": "72d9e93cfd12b7fa9465fc693bb03fe5d92ea99a2a1646d8b21a320e36d38944"
     },
     {
       "path": "workflows/add-todo.md",
