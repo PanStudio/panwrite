@@ -34,8 +34,33 @@ capability blockers.
 
 ## Install on your agent
 
-Two routes. Pick one per host; both register the same plugin, so do not use
-both on the same profile.
+**On PanCode, with PanCode's hub.** PanWrite ships to PanCode as two packages:
+the Agent Plugin in `pancode/plugin/` and the writing desk extension in
+`pancode/extension/`. PanCode installs both, pins them by digest and reviews
+the desk's capability envelope:
+
+```bash
+pancode hub install plugin:panwrite
+pancode hub install extension:panwrite
+```
+
+Until the PanCode hub lists `panwrite`, install the same two packages from a
+checkout of this repository:
+
+```bash
+git clone https://github.com/PanStudio/panwrite && cd panwrite
+pancode hub install ./pancode/plugin --user
+pancode extensions install ./pancode/extension --user
+```
+
+Both packages declare `pancode: ">=0.9.0"`, and PanCode itself requires
+Node.js 22.19 or newer. Remove them with `pancode hub remove plugin:panwrite`
+and `pancode hub remove extension:panwrite`. An install made by the 1.0.0 npm
+installer is removed once with
+`npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode`.
+
+**On the other hosts**, two routes. Pick one per host; both register the same
+plugin, so do not use both on the same profile.
 
 **From this repository, with the host's own plugin manager.** Claude Code,
 Codex, and Copilot CLI read a marketplace straight from the Git repository and
@@ -58,7 +83,6 @@ registers it with the host's native plugin lifecycle where one exists.
 
 | Host | Install | Native registration the installer performs | Verified with |
 | --- | --- | --- | --- |
-| PanCode (0.9.0 or newer) | `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install pancode` | `pancode hub install <staged-plugin> --user` and `pancode hub inspect plugin:panwrite --user --json`, then `pancode extensions install <staged-extension> --user` and `pancode extensions list --user --json` | Pending; see [Host capabilities](docs/HOST_CAPABILITIES.md#pancode-090) |
 | Claude Code | `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install claude` | `claude plugin marketplace add <root>/marketplaces/panwrite --scope user`, then `claude plugin install panwrite@panwrite --scope user -y` | 2.1.319 |
 | Codex | `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install codex` | `codex plugin marketplace add <root>/marketplaces/panwrite`, then `codex plugin add panwrite@panwrite --json`; agents copied to `$CODEX_HOME/agents/` | 0.163.0 |
 | GitHub Copilot CLI | `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install copilot` | `copilot plugin marketplace add <root>/marketplaces/panwrite`, then `copilot plugin install panwrite@panwrite` | 1.0.107 |
@@ -68,10 +92,7 @@ registers it with the host's native plugin lifecycle where one exists.
 
 "Verified" means native discovery in a disposable profile on this exact
 envelope, with the commands recorded in
-[Host capabilities](docs/HOST_CAPABILITIES.md). Both PanCode packages declare
-`pancode: ">=0.9.0"`, and PanCode itself requires Node.js 22.19 or newer. When
-`pancode` is not on PATH, the installer publishes the files and leaves
-registration pending until you re-run `npx @panstudio/panwrite install pancode`.
+[Host capabilities](docs/HOST_CAPABILITIES.md).
 
 Keep the explicit `--package=@panstudio/panwrite@<version> -- panwrite` form. On a workstation
 with another `panwrite` executable on PATH, the shorter `npx @panstudio/panwrite@<version>` can run
@@ -80,7 +101,7 @@ that executable instead.
 ## Sixty-second start
 
 ```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install pancode
+pancode hub install plugin:panwrite && pancode hub install extension:panwrite
 cd /path/to/your-paper-or-proposal
 pancode --autonomy yolo
 ```

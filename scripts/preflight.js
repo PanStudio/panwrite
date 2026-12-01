@@ -207,8 +207,6 @@ async function main() {
         'bin/install.js',
         'bin/uninstall.js',
         'protocol/catalog.json',
-        'pancode/plugin/plugin.json',
-        'pancode/extension/pancode-extension.yaml',
         'vendors/claude/.claude-plugin/marketplace.json',
         'vendors/codex/.agents/plugins/marketplace.json',
         'vendors/copilot/marketplace.json',
@@ -221,7 +219,8 @@ async function main() {
       const forbiddenPrefixes = [
         'vendors/claude/mcp/',
         'vendors/claude/skills/panwrite/',
-        'evaluation/'
+        'evaluation/',
+        'pancode/'
       ];
       const forbidden = [...files].filter((relativePath) =>
         forbiddenPrefixes.some((prefix) => relativePath.startsWith(prefix))

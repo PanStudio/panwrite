@@ -2,7 +2,6 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { activatePanCode, deactivatePanCode } = require('./pancode-registration');
 
 const DEFAULT_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
@@ -25,15 +24,9 @@ function antigravityHome(targetDir) {
   return path.dirname(path.dirname(resolved));
 }
 
-function nativeEnvironment(runtime, targetDir, baseEnvironment = process.env, options = {}) {
+function nativeEnvironment(runtime, targetDir, baseEnvironment = process.env) {
   const environment = { ...baseEnvironment };
-  if (runtime === 'pancode') {
-    // Project destinations are selected by cwd and --project. Repointing the
-    // user config there aliases the two hub scopes, including their locks
-    // and state files. Preserve the caller's independent user profile.
-    const project = path.resolve(targetDir) === path.join(path.resolve(options.cwd || process.cwd()), '.pancode');
-    if (!project) environment.PANCODE_CONFIG_DIR = targetDir;
-  } else if (runtime === 'claude') {
+  if (runtime === 'claude') {
     environment.CLAUDE_CONFIG_DIR = targetDir;
   } else if (runtime === 'codex') {
     environment.CODEX_HOME = targetDir;
@@ -107,8 +100,6 @@ function execute(command, args, environment, options = {}) {
   };
 }
 
-// PanCode is handled entirely by pancode-registration.js through its plugin
-// lifecycle and never reaches this marketplace-shaped command table.
 function nativeCommands(runtime, targetDir, native) {
   const source = path.join(targetDir, native.source);
   if (runtime === 'claude') {
@@ -278,9 +269,6 @@ function verifyRegistration(runtime, native, result) {
 
 function activateNativeRegistration(runtime, targetDir, native, options = {}) {
   if (!native) return { status: 'not-required', results: [] };
-  if (runtime === 'pancode') {
-    return activatePanCode(targetDir, native, { ...options, execute, environment: nativeEnvironment(runtime, targetDir, options.environment, options) });
-  }
   const commands = nativeCommands(runtime, targetDir, native);
   if (!commands) return { status: 'not-required', results: [] };
   const environment = nativeEnvironment(runtime, targetDir, options.environment);
@@ -448,7 +436,6 @@ function isAlreadyAbsent(result) {
 
 function deactivateNativeRegistration(runtime, targetDir, native, options = {}) {
   if (!native) return { status: 'not-required', results: [] };
-  if (runtime === 'pancode') return deactivatePanCode(targetDir, native, { ...options, execute, environment: nativeEnvironment(runtime, targetDir, options.environment, options) });
   const commands = nativeCommands(runtime, targetDir, native);
   if (!commands) return { status: 'not-required', results: [] };
   const environment = nativeEnvironment(runtime, targetDir, options.environment);

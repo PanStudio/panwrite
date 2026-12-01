@@ -40,10 +40,24 @@ Add only real prior work, measurements, citations, collaborator statements, and 
 
 ## 2. Install this candidate and start the client
 
-For PanCode 0.9.0 or newer:
+For PanCode 0.9.0 or newer, install both packages from the PanCode hub:
 
 ```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install pancode
+pancode hub install plugin:panwrite
+pancode hub install extension:panwrite
+```
+
+Until the PanCode hub lists `panwrite`, install both packages from a checkout:
+
+```bash
+git clone https://github.com/PanStudio/panwrite && cd panwrite
+pancode hub install ./pancode/plugin --user
+pancode extensions install ./pancode/extension --user
+```
+
+Then start PanCode from the proposal directory:
+
+```bash
 cd /path/to/proposal-provenance
 pancode --autonomy default
 ```

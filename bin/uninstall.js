@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 
 const MANIFEST = require('./lib/manifest');
+const { PANCODE_HUB_GUIDANCE } = require('./lib/pancode-hub');
 const { deactivateNativeRegistration } = require('./lib/native-registration');
 const {
   createOutput,
@@ -109,12 +110,14 @@ function parseArgs(argv = []) {
     options.explicitConfigDir = value;
   }
 
+  if (options.hasPanCode) {
+    throw new Error(`PanCode installs PanWrite itself; this uninstaller has no pancode target.\n${PANCODE_HUB_GUIDANCE}`);
+  }
   if (options.hasGlobal && options.hasLocal) {
     throw new Error('Choose either --global or --local, not both');
   }
   const selectedTargetIds = [
     ['claude', options.hasClaude],
-    ['pancode', options.hasPanCode],
     ['codex', options.hasCodex],
     ['copilot', options.hasCopilot],
     ['gemini', options.hasGemini],
@@ -189,7 +192,6 @@ function showHelp(out) {
     ${c.cyan('-g, --global')}              Claude user installation (legacy alias)
     ${c.cyan('-l, --local')}               Claude installation in ./.claude
     ${c.cyan('--claude')}                  Claude Code user installation
-    ${c.cyan('--pancode')}                 PanCode plugin and extension installation
     ${c.cyan('--codex')}                   Codex plugin installation
     ${c.cyan('--copilot')}                 GitHub Copilot CLI plugin installation
     ${c.cyan('--gemini')}                  Gemini CLI user installation
@@ -774,30 +776,10 @@ async function uninstall(runtime, options, out) {
   );
   if (canRemoveNativeRegistration) {
     assertReceiptUnchanged(plan);
-    const nativeRemoval = deactivateNativeRegistration(
-      vendorKey,
-      targetDir,
-      vendorConfig.native,
-      { ...(vendorKey === 'pancode' && plan.receipt.scope === 'project'
-        ? { scope: 'project', cwd: path.dirname(targetDir) } : {}),
-      // Receipt paths below the target; PanCode checks each package root against them.
-      ownedFiles: new Map(plan.items
-        .filter(item => item.state === 'unchanged')
-        .map(item => [item.path, item.entry.sha256])) }
-    );
+    const nativeRemoval = deactivateNativeRegistration(vendorKey, targetDir, vendorConfig.native);
     if (nativeRemoval.status === 'unavailable' && !options.hasQuiet) {
       out.warn(`${nativeRemoval.executable} is unavailable; removing the PanWrite-owned staging files without changing the client's native registry.`);
     } else if (nativeRemoval.status === 'deferred') {
-      // A package PanCode still registers keeps every owned file and its receipt
-      // entries; removing them would leave a registration with no content.
-      for (const root of nativeRemoval.keptRoots || []) {
-        for (const item of plan.items) {
-          if (item.path.startsWith(`${root}/`) && item.removable) {
-            item.removable = false;
-            item.keptRegistered = true;
-          }
-        }
-      }
       if (!options.hasQuiet) out.warn(nativeRemoval.reason || 'The target cannot be natively unregistered; only PanWrite-owned staging files will be removed.');
     }
   } else if (vendorConfig.native && !options.hasQuiet) {
@@ -813,16 +795,11 @@ async function uninstall(runtime, options, out) {
   }
 
   const remaining = plan.items.filter(item => !item.removed && item.state !== 'missing');
-  const keptRegistered = remaining.filter(item => item.keptRegistered).length;
-  if (keptRegistered > 0) {
-    out.log(`\n  ${c.yellow('Partial uninstall:')} kept ${keptRegistered} owned file(s) of a package PanCode still registers, with their receipt entries, so uninstall can finish once the unowned files are moved out.`);
-  }
-  if (remaining.length > keptRegistered) {
-    out.log(`\n  ${c.yellow('Partial uninstall:')} preserved ${remaining.length - keptRegistered} modified, untrusted, or unsafe file(s).`);
+  if (remaining.length > 0) {
+    out.log(`\n  ${c.yellow('Partial uninstall:')} preserved ${remaining.length} modified, untrusted, or unsafe file(s).`);
     out.log(`  Re-run with ${c.cyan('--force')} only if you intend to remove exact modified/legacy receipt files.\n`);
     return { status: 'partial', plan, summary };
   }
-  if (keptRegistered > 0) return { status: 'partial', plan, summary };
 
   out.log(`\n  ${c.green('Done!')} Removed PanWrite-owned files from ${vendorConfig.name}.`);
   out.log(`  ${c.dim('Unowned files and nonempty shared directories were not touched.')}\n`);

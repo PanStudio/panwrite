@@ -10,6 +10,7 @@ const {
 // Get version from package.json
 const pkg = require('../package.json');
 const MANIFEST = require('./lib/manifest');
+const { PANCODE_HUB_GUIDANCE } = require('./lib/pancode-hub');
 
 // Command modules
 const showStatus = require('./commands/status');
@@ -112,7 +113,7 @@ function parseOnlyArg() {
 function validateArguments() {
   if (subcommand === 'uninstall') return;
   const booleanFlags = new Set([
-    '--global', '-g', '--local', '-l', '--claude', '--pancode', '--codex',
+    '--global', '-g', '--local', '-l', '--claude', '--codex',
     '--copilot', '--gemini', '--opencode', '--antigravity', '--all',
     '--force', '-f', '--backup-all', '-b', '--help', '-h', '--version', '-v',
     '--list', '--no-color', '--quiet', '-q', '--verbose', '--beginner', '--advanced'
@@ -216,7 +217,6 @@ function showHelp() {
     ${c.cyan('uninstall [<target>]')}      Remove PanWrite (see Uninstall Options)
 
   ${c.yellow('Targets:')}
-    ${c.cyan('pancode')}                   PanCode plugin                 
     ${c.cyan('claude')}                    Claude Code plugin
     ${c.cyan('codex')}                     Codex plugin
     ${c.cyan('copilot')}                   GitHub Copilot CLI plugin
@@ -235,7 +235,7 @@ function showHelp() {
     ${c.cyan('--only=<type>')}             Install one generated component type
 
   ${c.yellow('Uninstall Options:')} ${c.dim('(npx @panstudio/panwrite uninstall --help for the full list)')}
-    ${c.cyan('<target>')} or ${c.cyan('--<target>')}    Client to remove from (pancode, claude, ...)
+    ${c.cyan('<target>')} or ${c.cyan('--<target>')}    Client to remove from (claude, codex, ...)
     ${c.cyan('--all')}                     Every detected user installation
     ${c.cyan('-c, --config-dir <path>')}   Custom root; requires an explicit target
     ${c.cyan('-n, --dry-run')}             Classify receipt paths without changing them
@@ -258,15 +258,19 @@ function showHelp() {
     ${c.dim('# Install with interactive prompts')}
     npx @panstudio/panwrite
 
-    ${c.dim('# Install the PanCode plugin without prompts')}
-    npx @panstudio/panwrite install pancode --advanced
+    ${c.dim('# Install the Claude Code plugin without prompts')}
+    npx @panstudio/panwrite install claude --advanced
 
-    ${c.dim('# Preview, then remove, the PanCode plugin')}
-    npx @panstudio/panwrite uninstall pancode --dry-run
-    npx @panstudio/panwrite uninstall pancode --yes
+    ${c.dim('# Preview, then remove, the Claude Code plugin')}
+    npx @panstudio/panwrite uninstall claude --dry-run
+    npx @panstudio/panwrite uninstall claude --yes
 
     ${c.dim('# Install a Codex plugin into an isolated home')}
     CODEX_HOME=/tmp/codex-test npx @panstudio/panwrite install codex --advanced
+
+  ${c.yellow('PanCode:')}
+    PanCode installs PanWrite itself; this installer has no pancode target.
+${PANCODE_HUB_GUIDANCE.split('\n').map((line) => `    ${line}`).join('\n')}
 
   ${c.yellow('After installing:')}
     Open your AI assistant and run ${c.cyan('/panwrite:help')} to see all commands.
@@ -276,6 +280,10 @@ function showHelp() {
 // ============ Main ============ 
 
 async function main() {
+  if (positionalInstallTarget === 'pancode' || hasPanCode || (subcommand === 'uninstall' && args.includes('pancode'))) {
+    process.stderr.write(`PanCode installs PanWrite itself; this installer has no pancode target.\n${PANCODE_HUB_GUIDANCE}\n`);
+    process.exit(2);
+  }
   validateArguments();
   if (configDirParseError) {
     throw new Error(configDirParseError);
@@ -309,7 +317,6 @@ async function main() {
   }
   const flagSelectedTargets = [
     ['claude', hasClaude],
-    ['pancode', hasPanCode],
     ['codex', hasCodex],
     ['copilot', hasCopilot],
     ['gemini', hasGemini],
@@ -409,7 +416,6 @@ async function main() {
     out.log(`  ${out.colors.yellow('Which tool do you use for AI-assisted coding?')}
 `);
     const interactiveTargets = [
-      ['pancode', 'PanCode', '~/.config/pancode'],
       ['claude', 'Claude Code', '~/.claude'],
       ['codex', 'Codex', '~/.codex'],
       ['copilot', 'GitHub Copilot CLI', '~/.copilot'],

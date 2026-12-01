@@ -20,14 +20,6 @@ const {
 } = require('../bin/lib/native-registration');
 
 const MODERN_TARGETS = {
-  pancode: {
-    configDirEnv: 'PANCODE_CONFIG_DIR',
-    defaultDir: '.config/pancode',
-    source: path.join(ROOT, 'pancode', 'plugin'),
-    destination: 'plugins/panwrite',
-    resource: '.',
-    component: 'plugin'
-  },
   codex: {
     configDirEnv: 'CODEX_HOME',
     defaultDir: '.codex',
@@ -60,8 +52,7 @@ const ALL_TARGETS = [
   'codex',
   'copilot',
   'gemini',
-  'opencode',
-  'pancode'
+  'opencode'
 ];
 
 const testRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'panwrite-modern-targets-'));
@@ -584,13 +575,7 @@ process.exitCode = 91;
       assert.ok(target, `missing ${runtime} manifest`);
       assert.strictEqual(target.configDirEnv, expected.configDirEnv);
       assert.strictEqual(target.defaultDir, expected.defaultDir);
-      assert.strictEqual(target.components.length, runtime === 'codex' || runtime === 'pancode' ? 2 : 1);
-      if (runtime === 'pancode') {
-        assert.deepStrictEqual(
-          { ...target.components[1] },
-          { id: 'extension', src: path.join(path.dirname(expected.source), 'extension'), dest: 'extensions/panwrite', type: 'dir' }
-        );
-      }
+      assert.strictEqual(target.components.length, runtime === 'codex' ? 2 : 1);
       if (runtime === 'codex') {
         assert.deepStrictEqual(
           { ...target.components[1] },
@@ -627,7 +612,7 @@ process.exitCode = 91;
     for (const target of ALL_TARGETS) {
       assert.match(result.output, new RegExp(`\\b${target}\\b`), `help omits ${target}`);
     }
-    for (const flag of ['--pancode', '--claude', '--codex', '--copilot', '--opencode', '--antigravity', '--gemini']) {
+    for (const flag of ['--claude', '--codex', '--copilot', '--opencode', '--antigravity', '--gemini']) {
       assert.ok(result.output.includes(flag) || result.output.includes('--<target>'), `help omits ${flag}`);
     }
     assert.match(result.output, /deprecated alias/);
@@ -642,15 +627,29 @@ process.exitCode = 91;
     const installerHelp = run(INSTALL, ['--help', '--no-color']);
     assert.match(installerHelp.output, /uninstall \[<target>\]/);
     assert.match(installerHelp.output, /Uninstall Options/);
-    assert.ok(!/extension/i.test(installerHelp.output.split('\n').filter((line) => /pancode/i.test(line)).join('\n')),
-      'installer help must not describe PanCode as an extension');
     const emptyRoot = path.join(testRoot, 'uninstall-positional');
     fs.mkdirSync(emptyRoot, { recursive: true });
-    const positional = run(INSTALL, ['uninstall', 'pancode', '--config-dir', emptyRoot, '--dry-run', '--no-color']);
+    const positional = run(INSTALL, ['uninstall', 'claude', '--config-dir', emptyRoot, '--dry-run', '--no-color']);
     assertSuccess(positional, 'positional uninstall target');
     assert.match(positional.output, /No PanWrite installation receipt found/);
     const unknown = run(INSTALL, ['uninstall', 'bogus', '--dry-run', '--no-color']);
     assertFailure(unknown, /Unknown uninstall target: bogus/, 'unknown uninstall target');
+  });
+
+  record('pancode is refused with the PanCode hub commands and writes nothing', () => {
+    const targetDir = path.join(testRoot, 'pancode-refused');
+    for (const argv of [
+      ['install', 'pancode', '--config-dir', targetDir, '--advanced', '--quiet', '--no-color'],
+      ['--pancode', '--config-dir', targetDir, '--advanced', '--quiet', '--no-color'],
+      ['uninstall', 'pancode', '--config-dir', targetDir, '--dry-run', '--no-color']
+    ]) {
+      const result = run(INSTALL, argv);
+      assert.strictEqual(result.status, 2, `${argv.join(' ')}: ${result.output}`);
+      assert.match(result.output, /pancode hub install plugin:panwrite && pancode hub install extension:panwrite/);
+      assert.match(result.output, /@panstudio\/panwrite@1\.0\.0 -- panwrite uninstall pancode/);
+    }
+    assert.throws(() => uninstallLogic.parseArgs(['--pancode', '--dry-run']), /no pancode target/);
+    assert.strictEqual(fs.existsSync(targetDir), false);
   });
 
   record('noninteractive install still fails closed without explicit intent', () => {
@@ -670,12 +669,12 @@ process.exitCode = 91;
       'unknown positional target'
     );
     assertFailure(
-      run(INSTALL, ['install', 'pancode', 'codex', '--advanced', '--quiet']),
+      run(INSTALL, ['install', 'claude', 'codex', '--advanced', '--quiet']),
       /exactly one target/,
       'duplicate positional targets'
     );
     assertFailure(
-      run(INSTALL, ['install', 'pancode', '--pancode', '--advanced', '--quiet']),
+      run(INSTALL, ['install', 'claude', '--claude', '--advanced', '--quiet']),
       /either `install <target>` or a compatibility target flag/,
       'mixed target forms'
     );
@@ -693,7 +692,7 @@ process.exitCode = 91;
 
   record('modern compatibility target flags dispatch without implicit fallback', () => {
     for (const runtime of ALL_TARGETS) {
-      const nonMatchingComponent = runtime === 'pancode' ? 'agents' : 'extension';
+      const nonMatchingComponent = 'extension';
       const targetDir = path.join(testRoot, 'compatibility-flags', runtime);
       const result = run(INSTALL, [
         `--${runtime}`,
@@ -713,7 +712,7 @@ process.exitCode = 91;
   record('all-target planning rejects overlapping client roots before writing', () => {
     const overlapRoot = path.join(testRoot, 'overlap');
     const result = run(INSTALL, ['--all', '--advanced', '--quiet', '--no-color'], {
-      PANCODE_CONFIG_DIR: path.join(overlapRoot, 'client'),
+      COPILOT_HOME: path.join(overlapRoot, 'client'),
       CODEX_HOME: path.join(overlapRoot, 'client', 'nested')
     });
     assertFailure(result, /install roots overlap/i, 'overlapping all-target install');
@@ -728,7 +727,7 @@ process.exitCode = 91;
     assert.strictEqual(uninstallLogic.parseArgs(['--global', '--dry-run']).hasGlobal, true);
     assert.strictEqual(uninstallLogic.parseArgs(['--local', '--dry-run']).hasLocal, true);
     assert.throws(
-      () => uninstallLogic.parseArgs(['--pancode', '--codex']),
+      () => uninstallLogic.parseArgs(['--claude', '--codex']),
       /Choose one target/
     );
   });

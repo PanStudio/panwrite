@@ -149,18 +149,16 @@ Before claiming first-class support, validate the packed artifact in disposable 
 
 Record the exact commands and their output in `docs/HOST_CAPABILITIES.md`, and mark a projection unverified when its CLI was not available for the run.
 
-### Native PanCode test recipe and pinned build
+### Native PanCode check
 
-The reproducible native PanCode integration suite is run with an explicit `PANWRITE_PANCODE_ENTRY`:
+Qualify against a released PanCode, installed into a clean prefix with `npm install pancode@<version>`, not an operator's working checkout, and record its version. With `PANCODE` naming `<prefix>/node_modules/pancode/bin/pancode.cjs` and every PanCode root under a disposable directory:
 
 ```bash
-TMPDIR=<disposable-tmp> PANWRITE_PANCODE_ENTRY=/path/to/node_modules/pancode/bin/pancode.cjs node test/pancode-native-integration.test.js
+TMPDIR=<disposable-tmp> node "$PANCODE" hub validate ./pancode/plugin --json
+TMPDIR=<disposable-tmp> node "$PANCODE" extensions test pancode/extension
 ```
 
-Evidence requirements and boundaries:
-- **Explicit entry and disposable isolation**: The test requires `PANWRITE_PANCODE_ENTRY` pointing to an absolute built CLI file and isolates all profiles, data, state, cache, and scratch directories under disposable roots. It forwards no credentials and makes no model call.
-- **Released build**: Qualify against a released PanCode, installed into a clean prefix with `npm install pancode@<version>`, not an operator's working checkout, and record its version.
-- **Same build for the desk**: Run the desk package tests through the same build, `TMPDIR=<disposable-tmp> node <prefix>/node_modules/pancode/bin/pancode.cjs extensions test pancode/extension`, and record the pass count.
+Record the validation result and the desk's pass count. Neither command forwards credentials or makes a model call.
 
 At least one harmless academic fixture must also exercise real Claude, Codex,
 and PanCode execution without touching normal client state. Keep static lint,

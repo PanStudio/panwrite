@@ -67,7 +67,7 @@ claude plugin details panwrite@panwrite    # Skills (43) = 36 commands + 7 skill
 claude plugin uninstall panwrite@panwrite --scope user -y && claude plugin marketplace remove panwrite --scope user   # disposable-profile cleanup
 ```
 
-The installer writes 258 files for this envelope. Root manifest: `vendors/claude/plugin.json` declares the `dev.pancode` namespace with fleet contracts under their pre-playbook `fleets` names, for older PanCode builds, and the `dev.pancode/{prompts,agents,fleets}` files its component graph names are carried beside Claude's own `commands/`, `agents/`, `skills/`, `hooks/`, and `output-styles/`. Claude Code reads neither the root manifest nor `dev.pancode/`; the `plugin details` counts above are unchanged from the envelope without them. PanCode no longer adopts this copy; it labels it as built for an older PanCode and points to `panwrite install pancode`. The compiler contract `the Claude envelope keeps its pre-playbook PanCode namespace under the legacy fleet names` in `test/adapter-compiler.test.js` pins it.
+The installer writes 258 files for this envelope. Root manifest: `vendors/claude/plugin.json` declares the `dev.pancode` namespace with fleet contracts under their pre-playbook `fleets` names, for older PanCode builds, and the `dev.pancode/{prompts,agents,fleets}` files its component graph names are carried beside Claude's own `commands/`, `agents/`, `skills/`, `hooks/`, and `output-styles/`. Claude Code reads neither the root manifest nor `dev.pancode/`; the `plugin details` counts above are unchanged from the envelope without them. PanCode no longer adopts this copy and labels it as built for an older PanCode. The compiler contract `the Claude envelope keeps its pre-playbook PanCode namespace under the legacy fleet names` in `test/adapter-compiler.test.js` pins it.
 
 Format facts, from the plugin reference at code.claude.com/docs/en/plugins-reference and confirmed by `plugin details`:
 
@@ -126,13 +126,13 @@ Whether Codex loads the TOML agents at runtime was not observed: there is no CLI
 
 ## PanCode 0.9.0
 
-PanWrite 0.9.0 installs into PanCode 0.9.0 or newer as two packages: the canonical bundle `pancode/plugin` through `pancode hub`, and the writing desk `pancode/extension` through `pancode extensions`. Both declare `pancode: ">=0.9.0"`, in `extensions["dev.pancode"].compatibility` of `plugin.json` and in `compatibility` of `pancode-extension.yaml`. The installer resolves the configuration root as PanCode does (`PANCODE_CONFIG_DIR`, then `$PANCODE_HOME/config`, then the platform default, `~/.config/pancode` on Linux), and a `--config-dir` of `<project>/.pancode` selects project scope. Native discovery of the 0.9.0 envelope is not yet recorded in this document; the commands are:
+PanWrite installs into PanCode 0.9.0 or newer as two packages that PanCode installs itself: the Agent Plugin `pancode/plugin` through `pancode hub`, and the writing desk `pancode/extension` through `pancode extensions`. Both declare `pancode: ">=0.9.0"`, in `extensions["dev.pancode"].compatibility` of `plugin.json` and in `compatibility` of `pancode-extension.yaml`. The npm installer has no `pancode` target. Native discovery is not yet recorded in this document; in a disposable PanCode profile the commands are:
 
 ```bash
 pancode hub validate ./pancode/plugin
 pancode extensions validate ./pancode/extension
 pancode extensions test ./pancode/extension
-node bin/install.js install pancode --config-dir <tmp>/config --force --advanced --no-color
+pancode hub install ./pancode/plugin --user && pancode extensions install ./pancode/extension --user
 pancode hub list --kind plugin --json
 pancode hub inspect plugin:panwrite --user --json
 pancode extensions list --user --json
@@ -140,10 +140,10 @@ pancode hub skills --all --json
 pancode agents
 pancode playbook validate panwrite-plan-section && pancode playbook graph panwrite-plan-section --json
 pancode run '/panwrite:help'
-node bin/install.js uninstall pancode --config-dir <tmp>/config --yes --no-color
+pancode hub remove extension:panwrite && pancode hub remove plugin:panwrite
 ```
 
-`test/pancode-native-integration.test.js` runs the installer, discovery, and uninstall checks against an explicit built CLI named by `PANWRITE_PANCODE_ENTRY`; see [AGENT_PLUGIN.md](AGENT_PLUGIN.md#repeating-the-native-pancode-test).
+See [AGENT_PLUGIN.md](AGENT_PLUGIN.md#validating-the-pancode-packages) for validating the packages without installing them.
 
 Format facts, from PanCode's plugin and extension guides:
 

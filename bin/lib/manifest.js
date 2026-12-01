@@ -1,32 +1,6 @@
-const os = require('os');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '../..');
-
-// Mirror of PanCode's own resolution (pancode src/core/xdg.ts): the explicit
-// PANCODE_CONFIG_DIR wins, then PANCODE_HOME/config, then the platform
-// default. On Linux that default is ${XDG_CONFIG_HOME:-~/.config}/pancode.
-// Publishing anywhere else registers the plugin in a profile the operator's
-// normal PanCode never reads.
-function pancodeConfigRoot(env = process.env, platform = process.platform, home = os.homedir()) {
-  const value = (key) => {
-    const raw = env[key];
-    return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
-  };
-  const explicit = value('PANCODE_CONFIG_DIR');
-  if (explicit) return explicit;
-  const pancodeHome = value('PANCODE_HOME');
-  if (pancodeHome) return path.join(pancodeHome, 'config');
-  if (platform === 'win32') {
-    const appData = value('APPDATA') || path.join(home, 'AppData', 'Roaming');
-    return path.join(appData, 'pancode', 'config');
-  }
-  if (platform === 'darwin') {
-    return path.join(home, 'Library', 'Application Support', 'pancode', 'config');
-  }
-  const xdgConfig = value('XDG_CONFIG_HOME') || path.join(home, '.config');
-  return path.join(xdgConfig, 'pancode');
-}
 
 function generatedBundle(target, selectionRoots = {}, componentIds = {}, dest = '.') {
   return [{
@@ -65,39 +39,6 @@ const MANIFEST = {
       plugin: 'panwrite',
       selector: 'panwrite@panwrite',
       source: 'marketplaces/panwrite'
-    }
-  },
-  // PanCode consumes the canonical Agent Plugins bundle through its hub
-  // lifecycle and the desk through its extension lifecycle: two packages, two
-  // PanCode installs, one PanWrite receipt.
-  pancode: {
-    name: 'PanCode',
-    configDirEnv: 'PANCODE_CONFIG_DIR',
-    defaultDir: '.config/pancode',
-    resolveConfigRoot: pancodeConfigRoot,
-    components: [
-      {
-        id: 'plugin',
-        src: path.join(ROOT, 'pancode', 'plugin'),
-        dest: 'plugins/panwrite',
-        type: 'dir'
-      },
-      {
-        id: 'extension',
-        src: path.join(ROOT, 'pancode', 'extension'),
-        dest: 'extensions/panwrite',
-        type: 'dir'
-      }
-    ],
-    discovery: {
-      kind: 'directory',
-      path: 'plugins/panwrite'
-    },
-    native: {
-      kind: 'pancode-plugin',
-      id: 'panwrite',
-      source: 'plugins/panwrite',
-      extension: { id: 'panwrite', source: 'extensions/panwrite' }
     }
   },
   codex: {

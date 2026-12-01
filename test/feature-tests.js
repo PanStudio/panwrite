@@ -65,14 +65,13 @@ function recursiveCount(relativePath, basename) {
 console.log(`=== Feature Tests for PanWrite ${packageJson.version} ===`);
 
 section('First-class agent hosts');
-const runtimeIds = ['claude', 'pancode', 'codex', 'copilot', 'gemini', 'opencode', 'antigravity'];
-check(Object.keys(MANIFEST).sort().join(',') === runtimeIds.slice().sort().join(','), 'manifest exposes exactly seven runtime ids');
+const runtimeIds = ['claude', 'codex', 'copilot', 'gemini', 'opencode', 'antigravity'];
+check(Object.keys(MANIFEST).sort().join(',') === runtimeIds.slice().sort().join(','), 'manifest exposes exactly six runtime ids; PanCode installs through its own hub');
 for (const id of runtimeIds) {
   const runtime = MANIFEST[id];
   check(Boolean(runtime && runtime.name && runtime.defaultDir && runtime.configDirEnv), `${id} has a complete runtime definition`);
-  // Codex additionally publishes its generated TOML agents to $CODEX_HOME/agents/,
-  // and PanCode its desk extension beside the plugin.
-  const second = { codex: ' plus its native agents', pancode: ' plus its desk extension' }[id];
+  // Codex additionally publishes its generated TOML agents to $CODEX_HOME/agents/.
+  const second = { codex: ' plus its native agents' }[id];
   check(runtime.components.length === (second ? 2 : 1), `${id} installs one generated, self-contained bundle${second || ''}`);
   check(fs.existsSync(runtime.components[0].src), `${id} bundle source exists`);
 }

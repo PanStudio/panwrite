@@ -8,13 +8,28 @@ The same action set covers the four document types PanWrite scaffolds from `prot
 
 ## Requirements
 
-- Node.js 20 or newer, including `npx`.
+- Node.js 20 or newer, including `npx` (for the npm installer used by the non-PanCode hosts).
 - One supported client installed and working: PanCode, Claude Code, Codex, GitHub Copilot CLI, OpenCode, Antigravity CLI, or Gemini CLI. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) records the exact client versions exercised for this candidate.
-- For PanCode, version 0.9.0 or newer, which itself requires Node.js 22.19 or newer. PanWrite installs into PanCode as a plugin package through `pancode hub install`, then installs its writing desk as a separate extension through `pancode extensions install`.
+- For PanCode, version 0.9.0 or newer, which itself requires Node.js 22.19 or newer. PanCode installs PanWrite itself as two packages: the workflow plugin and the writing desk extension.
 - A real paper or proposal directory. Start the client from that directory so the project root and allowed resources are unambiguous.
 - Source material you are authorized to use. Put solicitations, papers, notes, data descriptions, and existing drafts inside the project before asking PanWrite to map them.
 
 ## Install exactly one client adapter
+
+PanCode installs PanWrite itself as two packages, the plugin and the writing desk extension. From the PanCode hub:
+
+```bash
+pancode hub install plugin:panwrite
+pancode hub install extension:panwrite
+```
+
+Until the PanCode hub lists `panwrite`, install both packages from a checkout:
+
+```bash
+git clone https://github.com/PanStudio/panwrite && cd panwrite
+pancode hub install ./pancode/plugin --user
+pancode extensions install ./pancode/extension --user
+```
 
 Claude Code, Codex, and GitHub Copilot CLI can install PanWrite straight from the Git repository with their own plugin managers; the repository root carries a marketplace for each:
 
@@ -26,10 +41,9 @@ copilot plugin marketplace add PanStudio/panwrite && copilot plugin install panw
 
 That route loads the committed envelope and runs no PanWrite code. It does not copy the eleven Codex role agents into `$CODEX_HOME/agents/`; use the npm installer below for Codex when you want subagents. Do not combine both routes on one profile: they register the same `panwrite` plugin and the host keeps only one.
 
-The npm installer covers every host. Pin the version when reproducibility matters:
+The npm installer covers the other six hosts. Pin the version when reproducibility matters:
 
 ```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install pancode
 npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install claude
 npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install codex
 npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install copilot
@@ -38,7 +52,7 @@ npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install antigravity
 npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install gemini
 ```
 
-Run only the line for the client you intend to use. Each line installs the generated adapter for that client into the client's documented user configuration root and, where the client has a plugin lifecycle, registers it natively (PanCode `hub install` and `extensions install`, Claude and Copilot marketplace plus plugin install, Codex marketplace plus plugin add, Antigravity `plugin install`). It does not replace the client or launch an interactive session. For PanCode, the installer registers the plugin and the desk extension when `pancode` is on PATH; without the binary both packages are staged and the installer tells you to re-run the same command once `pancode` is on PATH.
+Run only the line for the client you intend to use. Each line installs the generated adapter for that client into the client's documented user configuration root and, where the client has a plugin lifecycle, registers it natively (Claude and Copilot marketplace plus plugin install, Codex marketplace plus plugin add, Antigravity `plugin install`). It does not replace the client or launch an interactive session.
 
 The explicit `--package=@panstudio/panwrite@1.0.0 -- panwrite` split is intentional. It makes npm select the requested package before resolving its executable. On a workstation with another `panwrite` executable on PATH, the shorter `npx @panstudio/panwrite@1.0.0 ...` form can dispatch that executable instead. The leading `npx --yes` permits npm to acquire that exact package without a separate download prompt; because it appears before `--`, it is not a PanWrite workflow approval. Confirm that the installer banner reports `Write the paper v1.0.0`; stop if it reports another version or target.
 
@@ -47,7 +61,7 @@ An unqualified `npx @panstudio/panwrite` follows npm's stable `latest` tag, whic
 The installer asks before consequential installation choices. Add `--advanced` only for reviewed automation or a disposable profile:
 
 ```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install pancode --advanced
+npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install claude --advanced
 ```
 
 That flag changes installer interaction only. It does not enable client Full Auto, answer scientist interviews, or waive a workflow approval.
@@ -145,13 +159,13 @@ The default config enables confirmation gates for outline, plan, write, review, 
 
 ## PanCode compatibility notes
 
-PanWrite installs into PanCode as a plugin at `<config>/plugins/panwrite/` and a desk extension at `<config>/extensions/panwrite/`. The installer resolves the PanCode configuration root the way PanCode does: `PANCODE_CONFIG_DIR`, then `$PANCODE_HOME/config`, then `${XDG_CONFIG_HOME:-~/.config}/pancode` on Linux (`~/Library/Application Support/pancode/config` on macOS, `%APPDATA%/pancode/config` on Windows); pass `--config-dir` to override. A target at `<working directory>/.pancode` uses project scope, so run `npx @panstudio/panwrite install pancode --config-dir .pancode` from the project directory for a project install. The lifecycle the installer follows, and what PanCode owns afterwards, is described in [AGENT_PLUGIN.md](AGENT_PLUGIN.md).
+PanCode installs PanWrite as two packages: a plugin at `<config>/plugins/panwrite/` and a writing desk extension at `<config>/extensions/panwrite/`. PanCode resolves its configuration root from `PANCODE_CONFIG_DIR`, then `$PANCODE_HOME/config`, then `${XDG_CONFIG_HOME:-~/.config}/pancode` on Linux (`~/Library/Application Support/pancode/config` on macOS, `%APPDATA%/pancode/config` on Windows). For a project-scope install under `<working directory>/.pancode`, pass `--project` from the project directory (`pancode hub install plugin:panwrite --project` and `pancode hub install extension:panwrite --project`, or from a checkout, `pancode hub install /path/to/panwrite/pancode/plugin --project` and `pancode extensions install /path/to/panwrite/pancode/extension --project`). Package structure and PanCode ownership are described in [AGENT_PLUGIN.md](AGENT_PLUGIN.md).
 
 Three behaviors are worth knowing before the first install:
 
-- Registration is verified with `pancode hub inspect plugin:panwrite --user --json` and `pancode extensions list --user --json` (or `--project` for project scope); the installer requires each package to be `valid` at the expected `rootPath` and scope, with no diagnostics beyond PanCode's project trust warning. It never changes `enabled`: a package you disabled stays disabled and the installer names `pancode hub enable plugin:panwrite --user` or `pancode extensions enable panwrite --user` (or `--project`) as the command to run.
+- Registration can be checked with `pancode hub inspect plugin:panwrite --user --json` and `pancode extensions list --user --json` (or `--project` for project scope). Both packages should report `valid` at the expected `rootPath` and scope, with no diagnostics beyond PanCode's project trust warning. A package you disabled stays disabled until you run `pancode hub enable plugin:panwrite --user` or `pancode extensions enable panwrite --user` (or `--project`).
 - PanCode holds a project's plugins and extensions until you trust that project's package state, and PanWrite does not grant that trust. After a project install, run `pancode config trust plugins` and then `/reload hub` in a running session, and `pancode config trust extensions` for the desk.
-- Do not point `pancode hub install` at `<config>/plugins/panwrite` itself. PanCode rejects a source that overlaps its managed destination; re-run the PanWrite installer instead. Previews can be inspected with `pancode hub install --dry-run`.
+- Do not point `pancode hub install` at `<config>/plugins/panwrite` itself. PanCode rejects a source that overlaps its managed destination; install from the hub or from a separate checkout instead. Previews can be inspected with `pancode hub install --dry-run`.
 
 After installing, confirm native discovery:
 
@@ -196,7 +210,7 @@ A project whose `.gitignore` excludes either directory is refused with a `write 
 
 ### Isolated PanCode evaluation
 
-Setting only `PANCODE_CONFIG_DIR` changes one destination; it does not isolate PanCode's home, XDG, state, cache, data, and temporary roots, or the sibling-agent roots PanCode reads from your home directory. For a disposable evaluation, put all of them beneath one mode-0700 root and run both the installer and PanCode through the same environment. The config, data, state, and cache directories below are descendants of `PANCODE_HOME`, as the prefix guard requires, and `PANCODE_INTEROP_HOME=none` stops PanCode from reading foreign user roots such as `~/.claude/skills`:
+Setting only `PANCODE_CONFIG_DIR` changes one destination; it does not isolate PanCode's home, XDG, state, cache, data, and temporary roots, or the sibling-agent roots PanCode reads from your home directory. For a disposable evaluation, put all of them beneath one mode-0700 root and run both PanCode's install commands and the session through the same environment. The config, data, state, and cache directories below are descendants of `PANCODE_HOME`, as the prefix guard requires, and `PANCODE_INTEROP_HOME=none` stops PanCode from reading foreign user roots such as `~/.claude/skills`:
 
 ```bash
 PANWRITE_PANCODE_SANDBOX="$(mktemp -d /tmp/panwrite-pancode.XXXXXX)"
@@ -210,8 +224,7 @@ mkdir -p \
   "$PANWRITE_PANCODE_SANDBOX/home/pancode/config" \
   "$PANWRITE_PANCODE_SANDBOX/home/pancode/data" \
   "$PANWRITE_PANCODE_SANDBOX/home/pancode/state" \
-  "$PANWRITE_PANCODE_SANDBOX/home/pancode/cache" \
-  "$PANWRITE_PANCODE_SANDBOX/home/npm-cache"
+  "$PANWRITE_PANCODE_SANDBOX/home/pancode/cache"
 
 run_isolated_pancode() {
   env -i \
@@ -232,31 +245,44 @@ run_isolated_pancode() {
     PANCODE_INTEROP_HOME=none \
     PANCODE_REQUIRE_HOME_PREFIX=1 \
     PANCODE_DISABLE_RETRIEVE_TOOLS=1 \
-    NPM_CONFIG_CACHE="$PANWRITE_PANCODE_SANDBOX/home/npm-cache" \
     "$@"
 }
 
-run_isolated_pancode npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite install pancode --advanced
+# From the PanCode hub:
+run_isolated_pancode pancode hub install plugin:panwrite
+run_isolated_pancode pancode hub install extension:panwrite
+
+# Or, until the PanCode hub lists panwrite, from a local checkout:
+# run_isolated_pancode pancode hub install /path/to/panwrite/pancode/plugin --user
+# run_isolated_pancode pancode extensions install /path/to/panwrite/pancode/extension --user
+
 cd /path/to/disposable-proposal
 run_isolated_pancode pancode --autonomy default
 ```
 
-`env -i` prevents ambient provider keys, npm credentials, and unrelated client variables from leaking into the run. The empty profile therefore has no model credentials unless you deliberately configure a PanCode-supported isolated credential mechanism. Never copy, print, or embed credentials in a fixture or evidence trace. Remove the disposable root after preserving any non-secret evidence you need.
+`env -i` prevents ambient provider keys and unrelated client variables from leaking into the run. The empty profile therefore has no model credentials unless you deliberately configure a PanCode-supported isolated credential mechanism. Never copy, print, or embed credentials in a fixture or evidence trace. Remove the disposable root after preserving any non-secret evidence you need.
 
 ## Verify or remove an installation
 
 The `status` and `doctor` commands remain legacy Claude-oriented. Passing a modern target selector to them does not establish that a PanCode, Codex, or other modern adapter was discovered. Use the client's native discovery surface instead: `pancode hub inspect plugin:panwrite --user --json` and `pancode extensions list --user --json` (with `pancode hub skills --all --json`), `pancode agents`, and `pancode playbook list` for PanCode; `claude plugin list --json` and `claude plugin details panwrite@panwrite` for Claude Code; `codex plugin list --json` for Codex; `copilot plugin list` for Copilot CLI; `opencode agent list` and `opencode debug skill` for OpenCode; `agy plugin list` and `agy agents` for Antigravity; `gemini extensions list` and `gemini skills list --all` for Gemini. [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md) shows what each of those reported for this candidate.
 
-Preview removal before deleting exact receipt-owned files:
+For PanCode, PanCode owns the install, so remove both packages with PanCode's own commands:
 
 ```bash
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode --dry-run
-npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode --yes
+pancode hub remove plugin:panwrite
+pancode hub remove extension:panwrite
 ```
 
-Replace `pancode` with the intended target. Uninstall preserves modified files and unrelated siblings by default. It removes client resources, not the academic project's `.planning/` or `paper/` data. For PanCode, native `hub remove` and `extensions remove` run only when every file below the installed root is unchanged and receipt-owned.
+An install made by the 1.0.0 npm installer is removed once with `npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall pancode`.
 
-Remove PanWrite from PanCode with the PanWrite uninstaller rather than `pancode hub remove plugin:panwrite` and `pancode extensions remove panwrite` alone. The native commands delete the package files and registrations but leave PanWrite's `.panwrite-version` receipt in the PanCode config directory. If that has already happened, `panwrite uninstall pancode --yes` reports the removed files as already missing and removes the leftover receipt.
+For the other six hosts installed with npm, preview removal before deleting exact receipt-owned files:
+
+```bash
+npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall claude --dry-run
+npx --yes --package=@panstudio/panwrite@1.0.0 -- panwrite uninstall claude --yes
+```
+
+Replace `claude` with the intended target (`claude`, `codex`, `copilot`, `opencode`, `antigravity`, or `gemini`). Uninstall preserves modified files and unrelated siblings by default. It removes client resources, not the academic project's `.planning/` or `paper/` data.
 
 ## Boundaries of this candidate
 
