@@ -36,6 +36,14 @@
       },
       "then": { "required": ["seal"] },
       "else": { "not": { "required": ["seal"] } }
+    },
+    {
+      "if": {
+        "required": ["answered_by"],
+        "properties": { "answered_by": { "const": "scripted" } }
+      },
+      "then": { "required": ["script"] },
+      "else": { "not": { "required": ["script"] } }
     }
   ],
   "required": [
@@ -59,6 +67,16 @@
     "channel": { "enum": ["attested-interview", "host-prompt"] },
     "outcome": {
       "enum": ["selected", "done", "waived", "kept-pending", "approved", "declined", "discarded-stale"]
+    },
+    "answered_by": { "enum": ["author", "scripted"] },
+    "script": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "rule"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "rule": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
     },
     "selected_option": { "$ref": "https://schemas.panwrite.dev/project/common/v1#/$defs/identifier" },
     "presented": {

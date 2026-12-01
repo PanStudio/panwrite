@@ -30,8 +30,11 @@ completed by the next one. It records an author's answer only from its own
 interview, as a sealed `project://interactions/` record bound to the checkpoint
 and artifact the author saw; the seal key lives in PanCode's extension store under
 PanCode's state directory, never in the project. A resolution without a matching
-seal is unattested and keeps its gate closed until the author confirms it. The
-trust rule is `lib/desk-trust.js`. A seal is tamper evidence against workers, hand edits and other
+seal is unattested and keeps its gate closed until the author confirms it. An
+answer PanCode marks `scripted`, given by a `pancode run --answers` file, is sealed
+and resolved as the script's (`answered_by: scripted`, `resolved_by: scripted`,
+with the file and rule) and never as the author's; the desk names who decided in
+every answer it shows. The trust rule is `lib/desk-trust.js`. A seal is tamper evidence against workers, hand edits and other
 machines, not against the main agent: its shell runs unsandboxed as the
 operator's user and can read the key, as can any process the operator lets
 read PanCode's state directory.
@@ -52,8 +55,8 @@ dispatched outside its action.
 
 A running action may write only what its contract declares, for the section
 it names, until its turn ends. A section's manuscript, including any file
-nested under its stem, waits for its blocking gates, an author `approve`
-answer given for the current plan bytes, and verified, uncontested evidence
+nested under its stem, waits for its blocking gates, a sealed `approve`
+answer (the author's, or a scripted one recorded as such) given for the current plan bytes, and verified, uncontested evidence
 for required claims in literature-heavy sections. Workers are confined
 through `intent.write_roots` to manuscripts that are ready. A worker never
 gets an empty, whole-workspace, record-covering or linked root, a `cwd` other

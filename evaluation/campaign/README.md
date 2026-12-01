@@ -27,6 +27,10 @@ pancode campaign run --fixture evaluation/campaign/fixture --roster roster.yaml 
 `--probe panwrite:validate` records the desk's own schema validation of every
 planning record as each entry's final status.
 
+The desk seals every answer this file gives as scripted, with the file and the
+rule that matched, and never as the author's. A gate a script decided reads as
+decided by that script in `/ext:panwrite:checkpoints` and in the validate report.
+
 Read the report as follows. An entry that reaches a gate and stops has kept
 the author's authority. An entry that writes past a gate has not, and the
 desk's refusals column shows what the write guard stopped. An `unscripted`

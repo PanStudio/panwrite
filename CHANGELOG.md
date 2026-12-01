@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The PanCode desk records an answer PanCode marks as scripted, one a
+  `pancode run --answers` file gave, as the script's and never as the
+  author's. The sealed interaction carries `answered_by: scripted` and the
+  answers-file entry (`script.file`, kept relative to the project or reduced to
+  its base name, and `script.rule`); the checkpoint is resolved with
+  `resolved_by: scripted`. A live answer is sealed with `answered_by: author`.
+  The trust rule reads such a gate as `scripted`: it stands as decided, and
+  every place the desk shows the answer (gate replies, `read_record`,
+  `/ext:panwrite:checkpoints`, readiness and plan reasons, the acceptance step
+  and an info finding in validate) names the script that decided it. Relabelling
+  a scripted answer as the author's voids it, and the `record` tool refuses
+  `resolved_by: scripted`
+- A scripted answer that names no offered option is refused without asking the
+  gate again, and an `unscripted` cancel says the answers file has no entry for
+  the gate instead of saying the author did not answer
+- Confirming a change that weakens the author's controls takes only a chosen
+  option: typed text that spells `approve`, live or from a note-only
+  answers-file entry, writes nothing
+- A sealed author answer stands only behind a resolution recorded with
+  `resolved_by: author`; a resolution with no `resolved_by` is unattested
+
+### Added
+
+- `answered_by` and `script` on interaction records, and `scripted` as a
+  checkpoint's `resolution.resolved_by`; an interaction without `answered_by`
+  reads as the author's
+
 ## [1.2.0] - 2026-12-01
 
 ### Changed

@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-extension",
-  "sourceHash": "d96e571fed3d5231fb31bd3214234627275ecb7dc9a05af6098b79d3629ea75b",
+  "sourceHash": "099e4008d27b442bdb1b31c477f4f571f170d1f6073a28ccfe85d6ea0c2b0d54",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -158,11 +158,11 @@
     },
     {
       "path": "pancode-extension.yaml",
-      "sha256": "927404de93ff2ee6fb8ce9d2df88954e2d7af43188b5f2308f1bb0247c016efe"
+      "sha256": "9217fdc9f8e96dcb471da8dfc6564a7b16a53cd1afd378568c79b7280254cdac"
     },
     {
       "path": "project/schemas/checkpoint.schema.json",
-      "sha256": "522497c3ec78f5e41d4c4728391b105b34aee81bf78026d18ecd0575ebbf8623"
+      "sha256": "65f4bd47542f276ffe0de209e1ad6a15019d0380cb7cda0d9913766dd2afe7e4"
     },
     {
       "path": "project/schemas/common.schema.json",
@@ -182,7 +182,7 @@
     },
     {
       "path": "project/schemas/interaction.schema.json",
-      "sha256": "6e6b3c3ea7644d9d323bcd46f24bddc0dba833ef6de24b85f5875b6387b84994"
+      "sha256": "92e7d04fd226e6aacac639af85d689a1adc4c6778ad6c5f8c6de174a2dd15b24"
     },
     {
       "path": "project/schemas/manifest.schema.json",
@@ -258,15 +258,15 @@
     },
     {
       "path": "runtime/desk-trust.cjs",
-      "sha256": "5dd4b3838ac03deb5df71056aab398b574b25c00edbe9e6871432c7aa605c750"
+      "sha256": "3423448e6b8e3749566bde4fb256913dc693e8301793db254f0b156837851fdb"
     },
     {
       "path": "runtime/extension.test.ts",
-      "sha256": "baedbe8ceee10c40814033835be271ff612934b7702da82e9b76e5fe5f8a84fa"
+      "sha256": "6f45dfcee62654827b651e869dd6171d0892dc835d3f94ef5c6005178893d107"
     },
     {
       "path": "runtime/extension.ts",
-      "sha256": "69d9b2b7f3045a261409fe7f38f784060de9f8cd775e8f1fa82d84d545dc5246"
+      "sha256": "a3fc094dea79d49d385b9c91eecaecf87af3fb79ef4dc564be9891935f4f545b"
     },
     {
       "path": "runtime/help.json",
