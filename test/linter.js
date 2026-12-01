@@ -63,7 +63,7 @@ function validateUnavailableBody(body, filePath, actionId, argumentPlaceholder) 
   check(!/^@protocol:\/\//m.test(body), filePath, 'unavailable route received a portable include');
 }
 
-function validateMarkdownCommand(filePath, actionId, options) {
+function validateMarkdownCommand(filePath, actionId) {
   const content = readRequired(filePath);
   if (content === null) return;
   const parsed = parseFrontmatter(content);
@@ -73,14 +73,7 @@ function validateMarkdownCommand(filePath, actionId, options) {
   }
 
   check(Boolean(parsed.fields.description), filePath, 'description is required');
-  if (options.pathDerivedName) {
-    check(!Object.hasOwn(parsed.fields, 'name'), filePath, 'host derives the canonical name from plugin and file path');
-  } else if (options.skillName) {
-    check(parsed.fields.name === `panwrite-${actionId}`, filePath, `name must be panwrite-${actionId}`);
-    check(parsed.fields['disable-model-invocation'] === 'true', filePath, 'action skill must be explicit-only');
-  } else if (options.frontmatterName) {
-    check(parsed.fields.name === `panwrite:${actionId}`, filePath, `name must be panwrite:${actionId}`);
-  }
+  check(!Object.hasOwn(parsed.fields, 'name'), filePath, 'PanCode derives the canonical name from the prompt path');
   check(content.includes(GENERATED), filePath, 'compiler provenance banner is missing');
   if (isUnavailableBody(parsed.body)) {
     validateUnavailableBody(parsed.body, filePath, actionId, '$ARGUMENTS');
@@ -105,38 +98,7 @@ function validateMarkdownCommand(filePath, actionId, options) {
   passed++;
 }
 
-function parseTomlCommand(content) {
-  const description = content.match(/^description\s*=\s*"([^"]+)"$/m)?.[1];
-  const prompt = content.match(/^prompt\s*=\s*'''\n([\s\S]*?)\n'''\s*$/m)?.[1];
-  return { description, prompt };
-}
-
-function validateGeminiCommand(filePath, actionId) {
-  const content = readRequired(filePath);
-  if (content === null) return;
-  const parsed = parseTomlCommand(content);
-  check(Boolean(parsed.description), filePath, 'TOML description is required');
-  if (!parsed.prompt) {
-    fail(filePath, 'TOML prompt literal is missing or malformed');
-    return;
-  }
-  check(parsed.prompt.includes(GENERATED), filePath, 'compiler provenance banner is missing');
-  if (isUnavailableBody(parsed.prompt)) {
-    validateUnavailableBody(parsed.prompt, filePath, actionId, '{{args}}');
-    passed++;
-    return;
-  }
-  check(/^## Record contract$/m.test(parsed.prompt), filePath, 'portable record contract is missing');
-  check(/^## Procedure$/m.test(parsed.prompt), filePath, 'action procedure is missing');
-  check(/^## Safety and completion$/m.test(parsed.prompt), filePath, 'safety/completion contract is missing');
-  check(/^## Invocation input$/m.test(parsed.prompt), filePath, 'invocation input block is missing');
-  check(parsed.prompt.includes('{{args}}'), filePath, 'Gemini argument placeholder is missing');
-  check(!/^@protocol:\/\//m.test(parsed.prompt), filePath, 'portable include was not embedded');
-  check(!parsed.prompt.includes('${extensionPath}'), filePath, 'extensionPath is not expanded inside Gemini TOML prompts');
-  passed++;
-}
-
-function validateAgent(filePath, roleId) {
+function validateAgent(filePath) {
   const content = readRequired(filePath);
   if (content === null) return;
   const parsed = parseFrontmatter(content);
@@ -150,75 +112,21 @@ function validateAgent(filePath, roleId) {
   check(/^#\s+\S+/m.test(parsed.body), filePath, 'agent role heading is missing');
   check(/result contract/i.test(parsed.body), filePath, 'portable or native result contract is missing');
   check(!/^@protocol:\/\//m.test(parsed.body), filePath, 'portable include was not rendered for the host');
-  if (filePath.includes(`${path.sep}opencode${path.sep}`) || filePath.includes(`${path.sep}gemini${path.sep}`)) {
-    check(
-      content.includes('data-panwrite-source="protocol://schemas/role-result.schema.json"'),
-      filePath,
-      `${roleId} does not embed its portable result schema`,
-    );
-  }
   passed++;
 }
 
 const aliases = JSON.parse(fs.readFileSync(path.join(ROOT, 'protocol', 'aliases.lock.json'), 'utf8')).aliases;
 const actionIds = aliases.map((entry) => entry.action);
-const skillIds = JSON.parse(fs.readFileSync(path.join(ROOT, 'protocol', 'catalog.json'), 'utf8')).skills.map((skill) => skill.id);
 const roleIds = fs.readdirSync(path.join(ROOT, 'protocol', 'roles'))
   .filter((file) => file.endsWith('.md'))
   .map((file) => path.basename(file, '.md'))
   .sort((left, right) => left.localeCompare(right));
 
-const markdownCommands = [
-  {
-    target: 'claude',
-    pathFor: (id) => `vendors/claude/commands/${id}.md`,
-    options: { pathDerivedName: true },
-  },
-  {
-    target: 'pancode-nested',
-    pathFor: (id) => `pancode/plugin/dev.pancode/prompts/panwrite/${id}.md`,
-    options: {},
-  },
-  {
-    target: 'copilot',
-    pathFor: (id) => `vendors/copilot/plugins/panwrite/commands/panwrite-${id}.md`,
-    options: { frontmatterName: true },
-  },
-  {
-    target: 'opencode',
-    pathFor: (id) => `vendors/opencode/commands/panwrite/${id}.md`,
-    options: { frontmatterName: true },
-  },
-  {
-    // Antigravity 1.5 loads actions only as skills; a router skill with the
-    // same name serves that action and is linted as a skill.
-    target: 'antigravity',
-    pathFor: (id) => `vendors/antigravity/skills/panwrite-${id}/SKILL.md`,
-    skip: (id) => skillIds.includes(`panwrite-${id}`),
-    options: { skillName: true },
-  },
-];
-
-for (const commandTarget of markdownCommands) {
-  for (const actionId of actionIds) {
-    if (commandTarget.skip?.(actionId)) continue;
-    validateMarkdownCommand(path.join(ROOT, commandTarget.pathFor(actionId)), actionId, commandTarget.options);
-  }
-}
 for (const actionId of actionIds) {
-  validateGeminiCommand(path.join(ROOT, 'vendors', 'gemini', 'commands', 'panwrite', `${actionId}.toml`), actionId);
+  validateMarkdownCommand(path.join(ROOT, 'pancode', 'plugin', 'dev.pancode', 'prompts', 'panwrite', `${actionId}.md`), actionId);
 }
-
-const agentTargets = [
-  { pathFor: (id) => `pancode/plugin/dev.pancode/agents/panwrite-${id}.md` },
-  { pathFor: (id) => `vendors/claude/agents/panwrite-${id}.md` },
-  { pathFor: (id) => `vendors/copilot/plugins/panwrite/agents/panwrite-${id}.md` },
-  { pathFor: (id) => `vendors/opencode/agents/panwrite/${id}.md` },
-  { pathFor: (id) => `vendors/antigravity/agents/panwrite-${id}.md` },
-  { pathFor: (id) => `vendors/gemini/agents/panwrite-${id}.md` },
-];
-for (const agentTarget of agentTargets) {
-  for (const roleId of roleIds) validateAgent(path.join(ROOT, agentTarget.pathFor(roleId)), roleId);
+for (const roleId of roleIds) {
+  validateAgent(path.join(ROOT, 'pancode', 'plugin', 'dev.pancode', 'agents', `panwrite-${roleId}.md`));
 }
 
 if (failures.length > 0) {
@@ -227,4 +135,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-process.stdout.write(`Content linter passed: ${passed} native and compatibility resources inspected.\n`);
+process.stdout.write(`Content linter passed: ${passed} PanCode prompts and agents inspected.\n`);

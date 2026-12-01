@@ -130,6 +130,4 @@ paths, so section artifacts project to `.planning/sections/`. An explicit
 `fleet run` is a worker pipeline that asks no author. In PanCode the
 extension host `fleet run` starts runs the desk's tool hooks for its workers,
 which the desk judges as calls outside a PanWrite action, since a playbook arms
-none. The desk reports any manuscript text it finds without an approved plan. The
-Claude envelope keeps its older PanCode copy under `fleets`; PanCode no longer adopts
-it and points to `panwrite install pancode` instead.
+none. The desk reports any manuscript text it finds without an approved plan.

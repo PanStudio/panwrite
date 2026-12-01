@@ -26,7 +26,7 @@ function check(condition, msg) {
 }
 
 // Package structure
-check(fs.existsSync(path.join(root, 'vendors/claude/commands')), 'vendors/claude/commands exists');
+check(!fs.existsSync(path.join(root, 'vendors')), 'no per-host envelopes remain; PanCode is the one host');
 check(!fs.existsSync(path.join(root, 'core')), 'no v0.5 core tree is packaged');
 check(fs.existsSync(path.join(root, 'LICENSE')), 'LICENSE exists');
 check(!fs.existsSync(path.join(root, 'bin/install.js')), 'the npm installer is gone; PanCode installs PanWrite');
@@ -38,21 +38,17 @@ check(pkg.private === true && !pkg.bin && !pkg.files, 'the package is private de
 check(pkg.license === 'Apache-2.0', 'license is Apache-2.0');
 
 // Commands exist
-const commands = fs.readdirSync(path.join(root, 'vendors/claude/commands'));
-check(commands.includes('help.md'), 'help.md command exists');
-check(commands.includes('new-paper.md'), 'new-paper.md command exists');
+const commands = fs.readdirSync(path.join(root, 'pancode/plugin/dev.pancode/prompts/panwrite'));
+check(commands.includes('help.md'), 'help.md prompt exists');
+check(commands.includes('new-paper.md'), 'new-paper.md prompt exists');
 check(commands.length >= 10, `${commands.length} commands found`);
 
 // Canonical workflows exist
 const workflows = fs.readdirSync(path.join(root, 'protocol/workflows'));
 check(workflows.length >= 30, `${workflows.length} canonical workflows found`);
 
-// Multi-runtime support
-check(fs.existsSync(path.join(root, 'vendors/gemini')), 'vendors/gemini exists');
-check(fs.existsSync(path.join(root, 'vendors/opencode')), 'vendors/opencode exists');
-
 // Agents exist
-const agents = fs.readdirSync(path.join(root, 'vendors/claude/agents'));
+const agents = fs.readdirSync(path.join(root, 'pancode/plugin/dev.pancode/agents'));
 check(agents.length >= 10, `${agents.length} agents found`);
 
 console.log(`\n=== Sanity Results: ${passed} passed, ${failedCount} failed ===\n`);

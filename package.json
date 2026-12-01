@@ -2,7 +2,7 @@
   "name": "@panstudio/panwrite",
   "version": "1.0.0",
   "private": true,
-  "description": "Portable, evidence-grounded academic writing workflows (papers, proposals, posters, presentations) for PanCode, Claude Code, Codex, GitHub Copilot CLI, OpenCode, Antigravity CLI, and Gemini CLI.",
+  "description": "Evidence-grounded academic writing workflows (papers, proposals, posters, presentations) for PanCode, as an Agent Plugin and a desk extension.",
   "scripts": {
     "build:adapters": "node scripts/build-adapters.js",
     "check:adapters": "node scripts/build-adapters.js --check",
@@ -13,13 +13,6 @@
   },
   "keywords": [
     "pancode",
-    "claude",
-    "claude-code",
-    "codex",
-    "github-copilot",
-    "antigravity",
-    "gemini",
-    "opencode",
     "agent-skills",
     "agent-plugins",
     "ai",
