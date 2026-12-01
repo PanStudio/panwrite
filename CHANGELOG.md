@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `bib-impact` reads observed citation counts from PanCite's
+  `impact` operation in batches of 25 and needs a PanCite release that
+  includes it. It counts only `matched` results, lists ambiguous, missing and
+  unavailable entries under `unknown` with their status, and keeps PanCite's
+  provider issues under `errors`. Its default wall clock is 90 seconds
+
+### Removed
+
+- The private Semantic Scholar client `bib-impact` used until PanCite served
+  citation metrics
+
 ## [1.1.0] - 2026-12-01
 
 PanWrite runs on PanCode alone. PanCode installs its Agent Plugin and desk

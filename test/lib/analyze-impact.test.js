@@ -1,82 +1,101 @@
+'use strict';
+// bib-impact against PanCite's `impact` contract (pancite.panwrite/v1), with the
+// companion replaced by a fixture so no network or installed PanCite is needed.
 const assert = require('assert');
-const analyzer = require('../../bin/lib/analyze-impact');
-const s2 = require('../../bin/lib/semantic-scholar');
-const bibIndex = require('../../bin/lib/bib-index');
-const ranker = require('../../bin/lib/citation-ranker');
-
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const pancite = require('../../bin/lib/pancite-client');
+const analyzer = require('../../bin/lib/analyze-impact');
 
-console.log('Running analyze-impact tests...');
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'pancite-impact-response.json'), 'utf8'));
+const originalImpact = pancite.impact;
 
-// Mock dependencies
-const originalS2Search = s2.search;
-const originalIndex = bibIndex.index;
-const originalTimezone = process.env.TZ;
+function respond(entries) {
+  const results = fixture.results.filter((result) => entries.some((entry) => entry.key === result.key));
+  const keys = new Set(results.map((result) => result.key));
+  return {
+    schema_version: fixture.schema_version,
+    results,
+    metadata: { ...fixture.metadata, returned: results.length, errors: fixture.metadata.errors.filter((error) => keys.has(error.key)) }
+  };
+}
 
-async function runTests() {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'panwrite-analyze-impact-'));
-  const dummyBib = path.join(tempRoot, 'dummy.bib');
-  fs.writeFileSync(dummyBib, '@article{seminal2017, title={Seminal Paper}}');
+async function main() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'panwrite-analyze-impact-'));
+  const bib = path.join(root, 'refs.bib');
+  fs.writeFileSync(bib, [
+    '@article{lecun2015, title={Deep learning}, year={2015}, doi={https://doi.org/10.1038/nature14539}}',
+    '@article{rising2024, title={Rising Star}, year={2024}}',
+    '@article{old2005, title={Old Paper}, year={2005}}',
+    '@article{candidate2019, title={Candidate Paper}, year={2019}}',
+    '@misc{missing2001, title={Missing Paper}, year={2001}}',
+    '@misc{limited2020, title={Limited Paper}, year={2020}}',
+    '@misc{untitled, year={2020}}',
+    '@misc{old2005, title={Duplicate Key}, year={2006}}'
+  ].join('\n'));
   const referenceDate = new Date('2026-01-01T00:30:00Z');
-
+  const calls = [];
   try {
-    // Mock Bib Index
-    bibIndex.index = () => JSON.stringify([
-      { key: 'seminal2017', title: 'Seminal Paper', year: 2017 },
-      { key: 'rising2024', title: 'Rising Star', year: 2024 },
-      { key: 'old2010', title: 'Old Paper', year: 2010 }
-    ]);
+    pancite.impact = async (entries, options) => { calls.push({ entries, options }); return respond(entries); };
+    const result = await analyzer.analyze(bib, { referenceDate, timeoutSeconds: 60 });
 
-    // Mock S2 Search
-    s2.search = async (query) => {
-      if (query === 'Seminal Paper') {
-        return [{ title: 'Seminal Paper', year: 2017, citationCount: 5000, venue: 'NeurIPS' }];
-      }
-      if (query === 'Rising Star') {
-        return [{ title: 'Rising Star', year: 2024, citationCount: 300, venue: 'NeurIPS' }]; // High velocity
-      }
-      if (query === 'Old Paper') {
-        return [{ title: 'Old Paper', year: 2010, citationCount: 10, venue: 'Unknown' }];
-      }
-      return [];
+    assert.strictEqual(calls.length, 1, 'six lookups fit in one request');
+    const sent = calls[0].entries;
+    assert.deepStrictEqual(sent.map((entry) => entry.key), ['lecun2015', 'rising2024', 'old2005', 'candidate2019', 'missing2001', 'limited2020']);
+    assert.strictEqual(sent[0].doi, '10.1038/nature14539', 'a DOI URL is sent as a bare DOI, the identity PanCite matches on');
+    assert.strictEqual(sent[1].doi, undefined);
+    assert.strictEqual(sent[0].year, 2015);
+    assert.ok(calls[0].options.timeoutSeconds >= 1 && calls[0].options.timeoutSeconds <= 60, 'each request stays inside the command wall clock');
+
+    assert.deepStrictEqual(result.seminal.map((entry) => entry.key), ['lecun2015']);
+    assert.strictEqual(result.seminal[0].citations, 5000);
+    assert.strictEqual(result.seminal[0].provider, 'semantic_scholar');
+    assert.strictEqual(result.seminal[0].identifier, 'doi:10.1038/nature14539');
+    assert.deepStrictEqual(result.rising.map((entry) => entry.key), ['rising2024']);
+    assert.deepStrictEqual(result.outdated.map((entry) => entry.key), ['old2005']);
+    assert.match(result.outdated[0].concern, /^21 years old, low citations$/);
+
+    const unknown = Object.fromEntries(result.unknown.map((entry) => [entry.key + (entry.error ? `:${entry.error}` : ''), entry]));
+    // An ambiguous match is a candidate's count, never the cited work's.
+    assert.strictEqual(unknown.candidate2019.status, 'ambiguous');
+    assert.strictEqual(unknown.candidate2019.citations, undefined, 'an ambiguous count is not reported as the entry count');
+    assert.strictEqual(unknown.missing2001.status, 'not_found');
+    // A provider failure is unavailable, never zero citations.
+    assert.strictEqual(unknown.limited2020.status, 'unavailable');
+    assert.strictEqual(unknown.limited2020.citations, undefined);
+    assert.strictEqual(unknown['untitled:no title to look up'].status, 'skipped');
+    assert.strictEqual(unknown['old2005:duplicate citation key'].status, 'skipped');
+    assert.deepStrictEqual(result.errors.map((error) => [error.key, error.code, error.retry_after]), [['limited2020', 'rate_limited', 2]]);
+
+    // Batches of 25, the contract's maximum.
+    const many = path.join(root, 'many.bib');
+    fs.writeFileSync(many, Array.from({ length: 30 }, (_, i) => `@misc{k${i}, title={Paper ${i}}, year={2020}}`).join('\n'));
+    calls.length = 0;
+    const progress = [];
+    pancite.impact = async (entries, options) => {
+      calls.push({ entries, options });
+      return { schema_version: 'pancite.panwrite/v1', results: entries.map((entry) => ({ key: entry.key, status: 'not_found' })), metadata: { backend: 'pancite', operation: 'impact', returned: entries.length, errors: [] } };
     };
+    const batched = await analyzer.analyze(many, { referenceDate, onProgress: (done, total) => progress.push([done, total]) });
+    assert.deepStrictEqual(calls.map((call) => call.entries.length), [25, 5]);
+    assert.deepStrictEqual(progress, [[25, 30], [30, 30]]);
+    assert.strictEqual(calls[0].options.timeoutSeconds, undefined, 'without a wall clock PanCite keeps its own default');
+    assert.strictEqual(batched.unknown.length, 30);
 
-    // Run analysis
-    // We pass a dummy path because we mocked the indexer
-    process.env.TZ = 'America/Chicago';
-    const result = await analyzer.analyze(dummyBib, { referenceDate, batchDelayMs: 0 });
-    await assert.rejects(
-      () => analyzer.analyze(dummyBib, { referenceDate: null, batchDelayMs: 0 }),
-      /referenceDate must be a valid Date/,
-      'invalid explicit clocks must fail closed'
-    );
+    // A companion failure marks the batch unavailable instead of failing the analysis.
+    pancite.impact = async () => { throw new Error('PanCite companion unavailable; install pancite separately and run pancite-panwrite --check'); };
+    const failed = await analyzer.analyze(bib, { referenceDate });
+    assert.strictEqual(failed.seminal.length, 0);
+    assert.ok(failed.unknown.filter((entry) => entry.status === 'unavailable').every((entry) => /companion unavailable/.test(entry.error)));
+    assert.strictEqual(failed.unknown.filter((entry) => entry.status === 'unavailable').length, 6);
 
-    // Verify Seminal
-    assert.strictEqual(result.seminal.length, 1);
-    assert.strictEqual(result.seminal[0].key, 'seminal2017');
-    
-    // Verify Rising
-    // Velocity: 300 citations in 24 months at the fixed reference date. > 10/month.
-    assert.strictEqual(result.rising.length, 1);
-    assert.strictEqual(result.rising[0].key, 'rising2024');
-
-    // Verify Outdated
-    assert.strictEqual(result.outdated.length, 1);
-    assert.strictEqual(result.outdated[0].key, 'old2010');
-
-    console.log('✔ analyze-impact tests passed');
-  } catch (e) {
-    console.error('Test failed:', e);
-    process.exitCode = 1;
+    await assert.rejects(() => analyzer.analyze(bib, { referenceDate: null }), /referenceDate must be a valid Date/, 'invalid explicit clocks must fail closed');
+    console.log('✔ analyze-impact counts only PanCite matches, batches by 25, and reports every other status');
   } finally {
-    s2.search = originalS2Search;
-    bibIndex.index = originalIndex;
-    if (originalTimezone === undefined) delete process.env.TZ;
-    else process.env.TZ = originalTimezone;
-    fs.rmSync(tempRoot, { recursive: true, force: true });
+    pancite.impact = originalImpact;
+    fs.rmSync(root, { recursive: true, force: true });
   }
 }
 
-runTests();
+main().catch((error) => { console.error(error); process.exitCode = 1; });

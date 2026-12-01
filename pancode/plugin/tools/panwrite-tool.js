@@ -69,6 +69,7 @@ const MAX_QUERY = 512;
 const MAX_PATH = 4096;
 const MAX_LIMIT = 25;
 const DEFAULT_TIMEOUT_SECONDS = 20;
+const IMPACT_TIMEOUT_SECONDS = 90;
 const MAX_TIMEOUT_SECONDS = 600;
 const EXIT_TIMEOUT = 124;
 
@@ -132,8 +133,8 @@ function requirePath(candidate) {
   return candidate;
 }
 
-function timeoutOf(flags) {
-  if (!flags.has('timeout')) return DEFAULT_TIMEOUT_SECONDS;
+function timeoutOf(flags, fallback = DEFAULT_TIMEOUT_SECONDS) {
+  if (!flags.has('timeout')) return fallback;
   const seconds = /^\d+$/.test(flags.get('timeout')) ? Number(flags.get('timeout')) : NaN;
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_TIMEOUT_SECONDS) {
     fail(`--timeout must be an integer number of seconds between 1 and ${MAX_TIMEOUT_SECONDS}`);
@@ -233,9 +234,10 @@ async function main(rawArgv) {
   if (command === 'bib-impact') {
     const file = requirePath(positional[0]);
     readTextFile(file);
-    const seconds = timeoutOf(flags);
+    // PanCite paces Semantic Scholar at one call a second, so a batch of 25 needs longer than a search.
+    const seconds = timeoutOf(flags, IMPACT_TIMEOUT_SECONDS);
     const onProgress = (done, total) => progress(`bib-impact: ${done}/${total} entries queried`);
-    return emit(await withTimeout(load().analyze(file, { onProgress }), seconds, command));
+    return emit(await withTimeout(load().analyze(file, { onProgress, timeoutSeconds: seconds }), seconds, command));
   }
   if (command === 'citation-search') {
     if (positional.length > 0) fail(`${command} takes its query through --query: ${declared.usage}`);

@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "6729a61b1cccf884a09aa0a5af65c1fcc7396e65427d725560277c3118720416",
+  "sourceHash": "c79337c1d79a2b52a63acdc712f68c799b360c83fabcee9087cfc1f7213050fc",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -650,7 +650,7 @@
     },
     {
       "path": "tools/bibliography/analyze-impact.js",
-      "sha256": "0cdd188a20a7f8685709b66bdc9ba64de8cb4a070dfcaaeec1d1634da09454c6"
+      "sha256": "9b47cf5c54ca93913f92aebe86fa273c394cd9f0f65f497c1fb155c9f007154f"
     },
     {
       "path": "tools/bibliography/format.js",
@@ -674,19 +674,15 @@
     },
     {
       "path": "tools/panwrite-tool.js",
-      "sha256": "5b5826b18b16998bc4e4156d1eb7ac14f6118381f5b91bd331e09fd4934223f4"
+      "sha256": "e15365e50131a22934dc5c7963095decd1e086735608a4154046509206c894b9"
     },
     {
       "path": "tools/README.md",
-      "sha256": "b9d8d749509375f80980f48423b80ce2052c1794265cb1c109d26fa29b2fcd3b"
+      "sha256": "9ccd886f6e741a96ba748d022b891ba5c10f0523404f7e631895b48960fb0ed0"
     },
     {
       "path": "tools/support/pancite-client.js",
-      "sha256": "acff935e2031351123165143f704b5fcd7bca5e50c7138477892265b6cc78600"
-    },
-    {
-      "path": "tools/support/semantic-scholar.js",
-      "sha256": "52248d654fd946f5021511ab738a1c408bd50a6975a18f3736fd1bd6d4baa9dc"
+      "sha256": "0b677944290d6d1a86d1e03cdcc61b5d21e3a7fdca460e2f22bbf63729e26141"
     },
     {
       "path": "workflows/add-todo.md",

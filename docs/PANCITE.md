@@ -70,6 +70,25 @@ servers:
 
 Run `/reload mcp` or restart PanCode after changing the MCP declaration. Project MCP declarations cannot set `actionClass`; the operator's user declaration is the authorization boundary for this route.
 
+## Citation impact
+
+`bib-impact`, which `analyze-bib` runs, asks PanCite for the observed citation count of
+every bibliography entry through the companion's `impact` operation, in batches of 25. It
+sends each entry's key, title, and its DOI and year when the entry has them; PanCite treats
+the DOI as the identity and otherwise requires the title and year to agree. Only a
+`matched` result is counted. An `ambiguous` result belongs to a candidate rather than the
+cited work, `not_found` and `unavailable` are listed under `unknown` with their status, and
+every provider issue PanCite reports is kept under `errors`. PanWrite computes the citation
+velocity and the seminal, rising and outdated groups itself; PanCite ranks nothing, and
+counts from different providers are not comparable.
+
+`impact` queries Semantic Scholar and, when `OPENALEX_API_KEY` is set, OpenAlex. Semantic
+Scholar answers without a key at a low shared rate, so a busy period returns entries as
+`unavailable`; `SEMANTIC_SCHOLAR_API_KEY` raises that rate. PanCite paces its calls one
+a second, so `bib-impact` waits up to 90 seconds by default; pass a larger `--timeout`
+for a long bibliography. `impact` needs a PanCite release that includes it; PanCite 0.3.0
+refuses the operation, and `bib-impact` then reports every entry as `unavailable`.
+
 ## Provider choice and costs
 
 The backend defaults to `crossref,datacite,europe_pmc`, with no mandatory keys.

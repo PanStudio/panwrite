@@ -1,113 +1,113 @@
 const fs = require('fs');
-const s2 = require('./semantic-scholar');
+const pancite = require('./pancite-client');
 const ranker = require('./citation-ranker');
 const bibIndex = require('./bib-index');
 
 /**
  * Impact Analyzer
  *
- * Analyzes a BibTeX file or JSON index:
- * 1. Fetches metrics for each paper (via S2)
- * 2. Categorizes them (Seminal, Rising, Outdated)
- * 3. Returns summary
+ * Reads a BibTeX file, asks PanCite for each entry's observed citation count
+ * (`impact`, up to 25 entries per request), and buckets the matched entries
+ * as seminal, rising or outdated. Only a `matched` result is counted: an
+ * ambiguous match belongs to a candidate rather than the cited work, and a
+ * provider failure is reported, never read as zero citations. PanCite ranks
+ * nothing; velocity and the buckets are computed here.
  */
+
+const BATCH_SIZE = 25;
+
+function doiOf(entry) {
+  const raw = /\bdoi\s*=\s*[{"']\s*([^}"']+?)\s*[}"']/i.exec(entry.fullText || '')?.[1];
+  if (typeof raw !== 'string') return undefined;
+  const doi = raw.trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').replace(/^doi:/i, '');
+  return /^10\.\S+\/\S+$/.test(doi) ? doi : undefined;
+}
+
+function yearOf(entry) {
+  const year = Number.parseInt(entry.year, 10);
+  return Number.isInteger(year) && year >= 1000 && year <= 2200 ? year : undefined;
+}
 
 async function analyze(filePath, options = {}) {
   const referenceDate = options.referenceDate === undefined ? new Date() : options.referenceDate;
   if (!(referenceDate instanceof Date) || Number.isNaN(referenceDate.getTime())) {
     throw new TypeError('referenceDate must be a valid Date');
   }
-  const batchDelayMs = options.batchDelayMs === undefined ? 1000 : options.batchDelayMs;
-  if (!Number.isFinite(batchDelayMs) || batchDelayMs < 0) {
-    throw new TypeError('batchDelayMs must be a non-negative finite number');
-  }
   // Called after every batch with (completed, total) so a caller can report
   // progress; the analysis itself never writes to stdout or stderr.
   const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
-  // 1. Index/Parse
-  let entries = [];
-  try {
-    // We'll require bib-index locally if possible
-    const json = bibIndex.index(fs.readFileSync(filePath, 'utf8'));
-    entries = JSON.parse(json);
-  } catch (e) {
-    // Fallback: simple regex parsing if bib-index lib isn't easily require-able
-    console.error("Could not use bib-index, falling back to simple parse", e);
-    const content = fs.readFileSync(filePath, 'utf8');
-    const regex = /@\w+\s*{\s*([^,]+),[\s\S]*?title\s*=\s*[{"'](.+?)[}"'][\s\S]*?year\s*=\s*[{"'](\d{4})[}"']/gi;
-    let match;
-    while ((match = regex.exec(content)) !== null) {
-      entries.push({ key: match[1], title: match[2], year: parseInt(match[3]) });
-    }
-  }
+  const deadline = Number.isInteger(options.timeoutSeconds) ? Date.now() + options.timeoutSeconds * 1000 : null;
 
+  const entries = bibIndex.parseEntries(fs.readFileSync(filePath, 'utf8'))
+    .filter((entry) => entry && typeof entry.key === 'string' && entry.key.trim());
   const results = {
-    seminal: [], // > 1000 citations
-    rising: [],  // Velocity > 50/mo, < 1000 total
-    outdated: [], // > 10 years, < 50 citations
-    unknown: []
+    seminal: [],   // > 1000 citations
+    rising: [],    // > 10 citations a month, < 1000 total
+    outdated: [],  // > 15 years old, < 50 citations
+    unknown: [],   // matched but in no bucket, or not counted
+    errors: []     // PanCite provider issues, as reported
   };
 
-  // Process in batches to avoid rate limits
-  const BATCH_SIZE = 5;
-  for (let i = 0; i < entries.length; i += BATCH_SIZE) {
-    const batch = entries.slice(i, i + BATCH_SIZE);
-    await Promise.all(batch.map(async (entry) => {
-      try {
-        // Search by title to get metrics (most reliable if DOI missing)
-        // Ideally we'd use DOI if we parsed it.
-        const papers = await s2.search(entry.title, { limit: 1 });
-        if (papers && papers.length > 0) {
-          const p = papers[0];
-          const velocity = ranker.calculateVelocity(p.citationCount, p.year, referenceDate);
-          const currentYear = referenceDate.getUTCFullYear();
-          const age = currentYear - (p.year || currentYear);
-
-          const enriched = {
-            key: entry.key,
-            title: p.title,
-            year: p.year,
-            citations: p.citationCount,
-            velocity: velocity.toFixed(1)
-          };
-
-          if (p.citationCount > 1000) {
-            results.seminal.push(enriched);
-          } else if (velocity > 10 && p.citationCount < 1000) { // Threshold adjusted: 50/mo is very high. 10/mo is solid.
-            results.rising.push(enriched);
-          } else if (age > 15 && p.citationCount < 50) {
-             results.outdated.push({ ...enriched, concern: `${age} years old, low citations` });
-          } else {
-            results.unknown.push(enriched);
-          }
-        } else {
-            results.unknown.push({ key: entry.key, title: entry.title, error: "Not found" });
-        }
-      } catch (e) {
-        results.unknown.push({ key: entry.key, title: entry.title, error: e.message });
-      }
-    }));
-    onProgress(Math.min(i + BATCH_SIZE, entries.length), entries.length);
-    // Small delay between network batches, but never delay after the final batch.
-    if (i + BATCH_SIZE < entries.length && batchDelayMs > 0) {
-      await new Promise(r => setTimeout(r, batchDelayMs));
+  const seen = new Set();
+  const queued = [];
+  for (const entry of entries) {
+    const title = typeof entry.title === 'string' && entry.title !== 'Unknown Title' ? entry.title.trim() : '';
+    if (seen.has(entry.key)) {
+      results.unknown.push({ key: entry.key, title, status: 'skipped', error: 'duplicate citation key' });
+    } else if (!title) {
+      results.unknown.push({ key: entry.key, title, status: 'skipped', error: 'no title to look up' });
+    } else {
+      queued.push({ key: entry.key, title: title.slice(0, 512), doi: doiOf(entry), year: yearOf(entry) });
     }
+    seen.add(entry.key);
   }
 
-  // Sort
-  results.seminal.sort((a,b) => b.citations - a.citations);
-  results.rising.sort((a,b) => b.velocity - a.velocity);
+  const currentYear = referenceDate.getUTCFullYear();
+  for (let i = 0; i < queued.length; i += BATCH_SIZE) {
+    const batch = queued.slice(i, i + BATCH_SIZE);
+    const request = {};
+    if (deadline !== null) request.timeoutSeconds = Math.max(1, Math.min(600, Math.floor((deadline - Date.now()) / 1000)));
+    if (options.providers) request.providers = options.providers;
+    let response;
+    try {
+      response = await pancite.impact(batch, request);
+    } catch (error) {
+      for (const entry of batch) results.unknown.push({ key: entry.key, title: entry.title, status: 'unavailable', error: error.message });
+      onProgress(Math.min(i + BATCH_SIZE, queued.length), queued.length);
+      continue;
+    }
+    results.errors.push(...response.metadata.errors);
+    const byKey = new Map(response.results.map((result) => [result.key, result]));
+    for (const entry of batch) {
+      const result = byKey.get(entry.key);
+      if (!result || result.status !== 'matched') {
+        results.unknown.push({ key: entry.key, title: entry.title, status: result ? result.status : 'not_found' });
+        continue;
+      }
+      const year = Number.isInteger(result.year) ? result.year : entry.year;
+      const velocity = ranker.calculateVelocity(result.citation_count, year, referenceDate);
+      const age = currentYear - (year || currentYear);
+      const enriched = {
+        key: entry.key,
+        title: result.title || entry.title,
+        year,
+        citations: result.citation_count,
+        velocity: velocity.toFixed(1),
+        provider: result.provider,
+        identifier: result.identifier,
+        observed_at: result.observed_at
+      };
+      if (result.citation_count > 1000) results.seminal.push(enriched);
+      else if (velocity > 10) results.rising.push(enriched);
+      else if (age > 15 && result.citation_count < 50) results.outdated.push({ ...enriched, concern: `${age} years old, low citations` });
+      else results.unknown.push({ ...enriched, status: 'matched' });
+    }
+    onProgress(Math.min(i + BATCH_SIZE, queued.length), queued.length);
+  }
 
+  results.seminal.sort((a, b) => b.citations - a.citations);
+  results.rising.sort((a, b) => b.velocity - a.velocity);
   return results;
-}
-
-if (require.main === module) {
-  const file = process.argv[2];
-  if (!file) {
-    console.error("Usage: node analyze-impact.js <bibfile>");
-    process.exit(1);
-  }
-  analyze(file).then(r => console.log(JSON.stringify(r, null, 2)));
 }
 
 module.exports = { analyze };

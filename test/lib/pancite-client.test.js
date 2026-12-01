@@ -65,7 +65,51 @@ async function main() {
     controller.abort();
     await assert.rejects(pending, /cancelled/);
   }
-  console.log('✓ PanCite input, provenance, environment, offline, failure, size, timeout and cancellation contracts');
+  // The impact operation (pancite.panwrite/v1, operation "impact").
+  const impactFixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'pancite-impact-response.json'), 'utf8'));
+  const impactKeys = new Set(impactFixture.results.map((result) => result.key));
+  const entry = { key: 'lecun2015', title: 'Deep learning', doi: '10.1038/nature14539', year: 2015 };
+  assert.deepStrictEqual(client.impactRequestFor([entry], {}), { schema_version: 'pancite.panwrite/v1', operation: 'impact', entries: [entry], timeout_seconds: 90 });
+  assert.deepStrictEqual(client.impactRequestFor([{ key: 'k', title: 't' }], { providers: ['openalex'] }).providers, ['openalex']);
+  for (const [entries, options] of [
+    [[], {}], [Array.from({ length: 26 }, (_, i) => ({ key: `k${i}`, title: 't' })), {}],
+    [[{ key: 'k', title: 't' }, { key: 'k', title: 'u' }], {}], [[{ key: '', title: 't' }], {}], [[{ key: 'k', title: '' }], {}],
+    [[{ key: 'k', title: 't', doi: 'not-a-doi' }], {}], [[{ key: 'k', title: 't', year: 99999 }], {}],
+    [[{ key: 'k', title: 't' }], { providers: ['crossref'] }], [[{ key: 'k', title: 't' }], { providers: [] }], [[{ key: 'k', title: 't' }], { timeoutSeconds: 0 }],
+    [Array.from({ length: 25 }, (_, i) => ({ key: `k${i}`.padEnd(256, 'x'), title: 'x'.repeat(512) })), {}]
+  ]) {
+    assert.throws(() => client.impactRequestFor(entries, options));
+  }
+  assert.strictEqual(client.validateImpactResponse(JSON.stringify(impactFixture), impactKeys).metadata.matched, 3);
+  for (const broken of [
+    { ...impactFixture, schema_version: 'future/v2' },
+    { ...impactFixture, metadata: { ...impactFixture.metadata, operation: 'search' } },
+    { ...impactFixture, results: [...impactFixture.results, { ...impactFixture.results[0] }] },
+    { ...impactFixture, results: [{ ...impactFixture.results[0], key: 'never-sent' }] },
+    { ...impactFixture, results: [{ ...impactFixture.results[0], status: 'guessed' }] },
+    { ...impactFixture, results: [{ ...impactFixture.results[0], citation_count: null }] }
+  ]) {
+    const returned = { ...broken, metadata: { ...broken.metadata, returned: broken.results.length } };
+    assert.throws(() => client.validateImpactResponse(JSON.stringify(returned), impactKeys), /incompatible impact response/);
+  }
+  process.env.PANWRITE_TOOL_OFFLINE = '1';
+  await assert.rejects(client.impact([entry]), /offline/);
+  delete process.env.PANWRITE_TOOL_OFFLINE;
+  if (process.platform !== 'win32') {
+    process.env.SEMANTIC_SCHOLAR_API_KEY = 's2-key';
+    process.env.SERPAPI_API_KEY = 'paid-secret';
+    const one = { ...impactFixture, results: [impactFixture.results[0]], metadata: { ...impactFixture.metadata, returned: 1, errors: [] } };
+    companion('impact', `let input=''; process.stdin.on('data', b=>input+=b); process.stdin.on('end',()=>{
+      const request=JSON.parse(input);
+      if (request.operation !== 'impact' || request.entries.length !== 1 || request.entries[0].doi !== '10.1038/nature14539' || request.timeout_seconds !== 90) process.exit(3);
+      if (process.env.SERPAPI_API_KEY || process.env.UNRELATED_TOKEN || process.env.SEMANTIC_SCHOLAR_API_KEY !== 's2-key') process.exit(4);
+      process.stdout.write(JSON.stringify(${JSON.stringify(one)}));
+    });`);
+    const impacted = await client.impact([entry]);
+    assert.strictEqual(impacted.results[0].citation_count, 5000);
+    delete process.env.SEMANTIC_SCHOLAR_API_KEY;
+  }
+  console.log('✓ PanCite input, provenance, environment, offline, failure, size, timeout and cancellation contracts, and the impact operation');
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => {
   for (const key of Object.keys(process.env)) if (!Object.hasOwn(previous, key)) delete process.env[key];
