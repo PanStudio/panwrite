@@ -1406,6 +1406,10 @@ function pancodeFleet(fleetId) {
     if (step.operation === 'verify' && step.writes.length > 0) {
       throw new Error(`fleet ${fleetId} verifier step ${step.id} may not declare writes`);
     }
+    // A version 5 playbook with any write boundary requires one on every workspace step.
+    if (step.operation === 'mutate' && step.writes.length === 0) {
+      throw new Error(`fleet ${fleetId} mutating step ${step.id} must declare writes`);
+    }
     if (step.dependsOn.some(dependency => !stepIds.has(dependency))) {
       throw new Error(`fleet ${fleetId} step ${step.id} has an unresolved or forward dependency`);
     }
@@ -1448,7 +1452,7 @@ function pancodeFleet(fleetId) {
     : null;
   return [
     '---',
-    'version: 4',
+    'version: 5',
     `name: ${fleet.id}`,
     `description: ${fleet.description}`,
     'steps:',

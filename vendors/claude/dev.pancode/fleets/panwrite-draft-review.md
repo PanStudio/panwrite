@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 name: panwrite-draft-review
 description: Draft one approved section and independently review its argument and evidence.
 steps:

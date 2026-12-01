@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "claude",
-  "sourceHash": "81fb6c9fc6ccec5136f3bc7c3bd4664d51e400f767e88feb5d18443d145dd037",
+  "sourceHash": "8de92664e112298fb930260d31b3bb792a249cc917727f6b4f0e88f0c943f2bc",
   "files": [
     {
       "path": ".claude-plugin/marketplace.json",
@@ -410,11 +410,11 @@
     },
     {
       "path": "dev.pancode/fleets/panwrite-draft-review.md",
-      "sha256": "6b7403c579c461764c7c0e69f48c25720dfaf14e02eabcb03dd668df308a7aab"
+      "sha256": "d1e038c6f061ff23cde83cabfd7adf7fe488212cbb7ad3bbfb8d0604986b87ec"
     },
     {
       "path": "dev.pancode/fleets/panwrite-plan-section.md",
-      "sha256": "d4c2d7e2c39cbd759d341584618a7aaddc81e546183019730ab22731bd09b9dd"
+      "sha256": "d89e91ae949997e47b7ffdead233c988ab1bce2474dd80d91f366a4c2f5cd48d"
     },
     {
       "path": "dev.pancode/prompts/panwrite/add-todo.md",
