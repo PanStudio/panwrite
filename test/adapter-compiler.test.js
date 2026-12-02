@@ -880,6 +880,24 @@ record('the plugin and extension manifests resolve locally', () => {
     assert.ok(![...pluginPlan.files.keys()].some((file) => file === scanned || file.startsWith(scanned)),
       `the Agent Plugin must not carry a top-level ${scanned}`);
   }
+
+  // PanCode loads plugin MCP servers from a root mcp.json (never .mcp.json, which
+  // Claude Code would launch). The prompts call `mcp_pancite__*`, so the id is
+  // part of the contract, and a server id plugin:pancite also declares keeps
+  // one PanCite on PanCode: the first plugin by id wins, the other is shadowed.
+  const mcp = JSON.parse(planText(pluginPlan, 'mcp.json'));
+  assert.deepStrictEqual(Object.keys(mcp), ['mcpServers']);
+  assert.deepStrictEqual(Object.keys(mcp.mcpServers), ['pancite'], 'the plugin declares exactly the pancite server');
+  const pancite = mcp.mcpServers.pancite;
+  assert.deepStrictEqual(pancite.args, ['--from', 'pancite==0.4.0', 'pancite', '--no-env-file'], 'PanCite is pinned and ignores .env files');
+  for (const field of ['network', 'allow', 'env', 'envVars']) {
+    assert.ok(!(field in pancite), `the declaration grants no ${field}; only the operator does`);
+  }
+  for (const tool of ['search-papers', 'resolve-paper', 'verify-citation', 'get-citation']) {
+    assert.strictEqual(pancite.toolActionClasses[tool], 'read', `${tool}, which the prompts call, is read-class`);
+  }
+  assert.ok(Object.values(pancite.toolActionClasses).every((value) => value === 'read'), 'every declared PanCite tool is read-class');
+  assert.ok(!('mcpServers' in JSON.parse(planText(pluginPlan, 'plugin.json'))), 'plugin.json keeps no inline mcpServers');
 });
 
 record('every bundled native resource reference resolves inside the plugin', () => {

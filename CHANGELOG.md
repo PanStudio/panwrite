@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Agent Plugin declares PanCite as an MCP server in a root `mcp.json`,
+  generated from `protocol/mcp.json`: id `pancite`, stdio through
+  `uvx --from pancite==0.4.0 pancite --no-env-file`, a 120 s timeout and
+  read-class `toolActionClasses` for its twelve tools. Installing
+  `plugin:panwrite` in PanCode brings the declaration; nothing launches until
+  the operator runs `pancode mcp trust pancite`, the declaration grants no
+  network (only the operator does, with `--network` or `--allow`), and
+  `pancode mcp untrust pancite` revokes it. The id matches PanCite's own
+  hub plugin and the `mcp_pancite__*` calls in the prompts, so with both
+  plugins installed PanCode keeps one `pancite` server (the first plugin by
+  id, `pancite`, wins; PanWrite's is reported as shadowed), and an operator's
+  user or project `pancite` declaration still wins over both. `plugin.json`
+  gains no `mcpServers` and the plugin carries no `.mcp.json`.
+
 ### Changed
 
 - The PanCode desk records an answer PanCode marks as scripted, one a

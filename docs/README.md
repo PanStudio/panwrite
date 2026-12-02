@@ -28,6 +28,6 @@ overview, then use the guide that matches your role.
 | [Research direction and competitive evidence](RESEARCH_DIRECTION.md) | Maintainer priorities: PanCode as the reference implementation, separate human gates, and a real manuscript demonstration; source-backed comparisons and proposed evaluation criteria |
 | [Building and releasing](BUILD_AND_RELEASE.md) | Source and generated boundaries, development commands, version preparation, tagging, and the PanCode hub row |
 | [Contributing](../CONTRIBUTING.md) | Repository layout, how to change an action, project state, skills, roles, and the compiler |
-| [ADR 0001: tool execution](adr/0001-hybrid-tool-execution.md) | Why bibliography transforms stay local, why no MCP server ships, and the gates for any future network service, with its 2026-09-09 dispatcher and 2026-09-16 PanCite amendments |
+| [ADR 0001: tool execution](adr/0001-hybrid-tool-execution.md) | Why bibliography transforms stay local, why no MCP server code ships, the gates for any future network service, with its 2026-09-09 dispatcher, 2026-09-16 PanCite and 2026-12-01 PanCite declaration amendments |
 | [Campaign](../evaluation/campaign/README.md) | The synthetic project, scripted author and roster for `pancode campaign run` |
 | [Changelog](../CHANGELOG.md) | Release notes per version |

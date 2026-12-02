@@ -55,9 +55,21 @@ For the bundled dispatcher, ask for `--backend=pancite` with an explicit `--prov
 
 For `research-gap` on PanCode at `yolo` autonomy, the bundled dispatcher can search the free, no-key public indexes `crossref`, `datacite`, `europe_pmc`, and `arxiv` without a second approval for each query. The operator already started the session at `yolo` for this research action. Whether the contained sandbox lets the dispatcher reach these indexes has not been observed on PanCode; a refused request falls back to the declared author network gate. Only relevant indexes are selected, queries and result limits are bounded, and the workflow records provider IDs, queries, date, limits, and provenance. `PANWRITE_TOOL_OFFLINE=1`, a host refusal, or an unavailable PanCite companion stops the route; the workflow never sends unpublished manuscript text or private notes as search terms. Other provider choices and non-full-auto runs still require an author gate naming the providers and bounded query set.
 
-On PanCode, an operator can also register PanCite as a trusted, read-class **user** MCP server. The generated PanCode workflow calls its `search-papers`, `resolve-paper`, `verify-citation` and `get-citation` tools through `gateway` and prefers that already authorized connection. This path does not require the bundled dispatcher. If the gateway refuses a call, the agent must not retry the same denied request through the dispatcher.
+On PanCode, the PanWrite Agent Plugin declares PanCite as the MCP server `pancite` in its root `mcp.json`, with the same declaration PanCite's own hub plugin ships:
 
-After installing PanCite, add this server to PanCode's **user** `mcp.yaml` (`<config>/mcp.yaml`), using the absolute path reported by `command -v pancite`:
+```json
+{"mcpServers": {"pancite": {"type": "stdio", "command": "uvx",
+  "args": ["--from", "pancite==0.4.0", "pancite", "--no-env-file"],
+  "timeoutMs": 120000, "toolActionClasses": {"search-papers": "read", "...": "read"}}}}
+```
+
+Every one of its twelve tools is classed `read`. Installing `plugin:panwrite` brings the declaration, which `pancode mcp list` shows with the plugin that ships it, but nothing launches until the operator trusts it with `pancode mcp trust pancite` and runs `/reload mcp` or restarts. The declaration grants no network: PanCite needs `uv` on `PATH` and network egress for `uvx` and its providers, which only the operator grants (`pancode mcp trust pancite --network` or `--allow <host:port>`). PanCode's trust record covers the plugin's content digest, so after an update or reinstall the trust can go stale and must be given again.
+
+The generated PanCode workflow calls `search-papers`, `resolve-paper`, `verify-citation` and `get-citation` through `gateway` as `mcp_pancite__<tool>` and prefers that authorized connection; it does not require the bundled dispatcher. If the gateway refuses a call, the agent must not retry the same denied request through the dispatcher.
+
+The id `pancite` is deliberate. PanCode keeps one server per id: a user declaration wins, then a project one, then the first plugin by plugin id, and each loser is dropped with a `shadowed` diagnostic. With `plugin:pancite` and `plugin:panwrite` both installed, PanCite's own copy (`pancite` sorts first) is the declaration PanCode keeps, and so the one the operator trusts, while PanWrite's is reported as shadowed; the prompts work with either because both use the id `pancite`. A different id would launch PanCite twice and leave the prompts' `mcp_pancite__*` calls pointing at only one of them.
+
+An operator who prefers their own installation can declare `pancite` in PanCode's **user** `mcp.yaml` (`<config>/mcp.yaml`), which shadows both plugin copies, using the absolute path reported by `command -v pancite`:
 
 ```yaml
 version: 1
@@ -68,7 +80,9 @@ servers:
     actionClass: read
 ```
 
-Run `/reload mcp` or restart PanCode after changing the MCP declaration. Project MCP declarations cannot set `actionClass`; the operator's user declaration is the authorization boundary for this route.
+Run `/reload mcp` or restart PanCode after changing the MCP declaration. Project MCP declarations cannot set `actionClass`.
+
+Claude Code, Codex and Copilot CLI install the same plugin for its skills. The declaration is the Agent Plugins root `mcp.json`, not Claude Code's `.mcp.json`, and `plugin.json` names no `mcpServers`.
 
 ## Citation impact
 
@@ -159,6 +173,7 @@ and macOS are not qualified.
 
 Without the companion, `citation-search` fails with a PanCite-unavailable error and
 no search runs. To stop using it, remove
-`PANWRITE_PANCITE_COMMAND` from the launching environment. There is no background
-service or MCP registration to remove. The independently installed companion may
+`PANWRITE_PANCITE_COMMAND` from the launching environment. The plugin's `pancite`
+declaration goes away when `plugin:panwrite` is disabled or removed; revoke its trust with
+`pancode mcp untrust pancite`. The independently installed companion may
 be removed with its Python environment.

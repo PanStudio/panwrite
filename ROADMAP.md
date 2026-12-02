@@ -131,7 +131,7 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 
 
 - [x] Evaluate MCP versus deterministic local tools and accept the local-first hybrid ADR
-- [ ] Declare PanCite in the Agent Plugin's `mcp.json` now that PanCode has a plugin MCP lifecycle, instead of asking the operator to add it by hand
+- [x] Declare PanCite in the Agent Plugin's `mcp.json` now that PanCode has a plugin MCP lifecycle, instead of asking the operator to add it by hand
 - [ ] Add visual figure and chart review workflows
 - [ ] Add citation-network visualization and graph export
 - [ ] Accumulate comparable observed behavioral baselines across client/model releases
