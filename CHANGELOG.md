@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- PanCode: a change the author confirms through the desk's "Apply this change?" interview during `/panwrite:new-paper`, before the manifest exists, is now written. The confirm-write handler took the write lock without the create permission, so in PanCode's empty pre-created `.planning/` it answered "No PanWrite project here" and wrote nothing. It now creates the project only when the armed action declares `project://manifest` create, the same rule the `record` tool uses. With no manifest yet, the sealed confirmation takes its `project_id` from the confirmed record.
 - The desk's write guard no longer refuses a bash command just because the
   text carries a desk path: a heredoc writing a repository file, a commit
   message or test source that mentions `.planning/interactions` now runs.

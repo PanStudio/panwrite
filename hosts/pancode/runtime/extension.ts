@@ -4452,6 +4452,9 @@ export default function extension(api: ExtensionApiV2): void {
 		if (picked !== "approve" && picked !== "decline") return { done: true, text: "That answer is not one of the options offered; nothing was written." };
 		const key = await storedKey(ctx, true);
 		if (key === null) return { done: true, text: "The desk could not establish its seal key; nothing was written." };
+		// Only an action that starts a project may create it, by the record tool's own rule.
+		const armed = await armedFor(ctx);
+		const starts = armed !== null && declares(armed, "project://manifest", "create");
 		try {
 			const outcome = withLock(workspace, () => {
 				recover(workspace);
@@ -4463,7 +4466,8 @@ export default function extension(api: ExtensionApiV2): void {
 					{
 						schema: "panwrite.project.interaction/v1",
 						id: interactionId(),
-						project_id: pending.project ?? readRecord(workspace, ".planning/project.json")?.id,
+						// Before new-paper writes the manifest, the confirmed record itself names the project.
+						project_id: pending.project ?? readRecord(workspace, ".planning/project.json")?.id ?? (pending.write.record as Json).project_id,
 						kind: "record-change",
 						subject_uri: pending.write.uri,
 						channel: "attested-interview",
@@ -4480,7 +4484,7 @@ export default function extension(api: ExtensionApiV2): void {
 				if (prepared) writes.push(prepared.write);
 				commit(workspace, writes);
 				return stale ? "stale" : picked;
-			});
+			}, starts);
 			return {
 				done: true,
 				text:
