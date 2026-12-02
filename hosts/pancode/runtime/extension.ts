@@ -3491,8 +3491,23 @@ function heldBy(desk: Desk, held: string[], root: string): string | undefined {
 /** Whether the session is in a PanWrite project or inside a PanWrite action, where a call the desk cannot judge is refused. */
 async function projectOrArmed(ctx: ExtensionContextV2): Promise<boolean> {
 	if (await armedFor(ctx)) return true;
-	// The folder alone decides, so moving or corrupting project.json from bash cannot idle the guard, and no call pays for a desk load.
-	return existsSync(path.join(ctx.snapshot.workspace, ".planning"));
+	return projectFolder(ctx.snapshot.workspace);
+}
+
+/**
+ * A folder is a PanWrite project while `.planning/` holds at least one entry:
+ * PanCode creates an empty `.planning/` (the desk's declared write root) for
+ * every session that loads the desk, so an empty one is no project. One
+ * directory read, never a desk load; moving or corrupting `project.json` while
+ * other records remain cannot idle the guard.
+ */
+function projectFolder(workspace: string): boolean {
+	try {
+		return readdirSync(path.join(workspace, ".planning")).length > 0;
+	} catch (error) {
+		// Missing is no project; anything else at that path (a file, an unreadable directory) stays guarded.
+		return (error as NodeJS.ErrnoException).code !== "ENOENT";
+	}
 }
 
 /** Why a host that sends no landing or dispatch plan cannot be guarded. */

@@ -89,9 +89,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   named by a listed reader's option (`git grep -O`), reached after a `cd` into
   `.planning`, in a command or process substitution (also inside an unquoted
   heredoc), or behind an unclosed quote or heredoc. A folder counts as a
-  PanWrite project while `.planning/` exists, so moving or corrupting
-  `project.json` cannot idle the guard, and no bash call loads the desk; with
-  no `.planning/` and no armed action a bash command is left alone and nothing
+  PanWrite project while `.planning/` holds at least one entry (PanCode
+  creates an empty `.planning/` for every session that loads the desk, so an
+  empty one is no project), so moving or corrupting `project.json` while other
+  records remain cannot idle the guard, and no bash call loads the desk; with
+  no `.planning/` or an empty one, and no armed action, a bash command is left
+  alone and nothing
   is protected, while `run_script` and `job` are still refused there when they
   name a desk path. The guard is a best-effort check of one call's text, not
   a closed gate; the host and the desk's own tools are PanWrite's protection.
