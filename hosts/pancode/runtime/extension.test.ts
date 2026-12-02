@@ -1781,6 +1781,36 @@ test("the guard judges the file PanCode's tools open, however the path is spelle
 		for (const tool of ["write", "edit", "artifact", "dispatch", "bash", "run_script", "job"]) assert.ok(hooked.includes(tool), `${tool} is hooked`);
 	}));
 
+test("the bash guard judges what a command writes, not the .planning text it carries, and is idle where there is no PanWrite project", async () => {
+	const bash = (host: Host, command: string) => host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command } } as never);
+	const DESK = ".planning/interactions/x.json";
+	await withDesk(async (host) => {
+		// Data that only mentions a desk path: a heredoc into a repo file, a quoted message, a read.
+		assert.equal(blocked(await bash(host, `cat > test/notes.ts <<'EOF'\nput(workspace, "${DESK}", {});\nEOF\necho done`)), null, "a heredoc body is data");
+		assert.equal(blocked(await bash(host, `git commit -qm "refuse ${DESK}"`)), null);
+		assert.equal(blocked(await bash(host, `grep -n interactions ${DESK} > out.txt`)), null, "reading a record writes nothing of the desk's");
+		// What a command writes is refused, however it writes it.
+		for (const command of [`echo x > ${DESK}`, `echo x >>${DESK}`, `printf x 2> ${DESK}`, `echo x | tee ${DESK}`, `cp /tmp/a ${DESK}`, `mv ${DESK} /tmp/a`, `rm -f ${DESK}`, `touch ${DESK}`, `sudo rm ${DESK}`, `git checkout -- ${DESK}`, `dd if=/dev/zero of=${DESK}`])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// An interpreter handed a desk path, in its arguments or as a heredoc script, may write it.
+		for (const command of [`python3 -B - <<'EOF'\nopen("${DESK}", "w")\nEOF`, `node -e 'require("fs").writeFileSync("${DESK}", "")'`, `bash <<< "rm ${DESK}"`, `sh -c "rm ${DESK}"`])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// What the reader cannot follow fails closed when it names a desk path.
+		for (const command of [`echo $(cat ${DESK})`, `echo 'unclosed ${DESK}`, `cat > notes <<EOF\n${DESK}`])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+	});
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
+	try {
+		const idle = await bash(host, `echo x > ${DESK}`);
+		assert.equal(blocked(idle), null, "a folder with no PanWrite project is not the desk's to guard");
+		assert.ok(!idle.effects?.length, "and nothing is protected there");
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
 test("where PanCode resolves a call's landing and dispatch plan, the desk judges what PanCode resolved", () =>
 	withDesk(async (host, workspace) => {
 		const real = realpathSync(workspace);

@@ -40,6 +40,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   range does not move. A desk test pins which tools are read-only, and
   `?section=` now has tests for evidence, sources and interactions too
 
+### Fixed
+
+- The desk's write guard no longer refuses a bash command just because the
+  text carries a desk path: a heredoc writing a repository file, a commit
+  message or test source that mentions `.planning/interactions` now runs. A
+  command is judged by what it writes: redirect targets, `tee`, `rm`, `mv`,
+  `touch` and the like, the target of `cp`, `ln` and `install`, `dd of=`, and
+  git subcommands that change files. It still fails closed where it cannot
+  tell: an interpreter (`python3`, `node`, `sh -c`, a heredoc or here-string
+  fed to one) handed a desk path, command substitution, or an unclosed quote
+  or heredoc is refused. In a folder with no PanWrite project and no armed
+  action the guard leaves commands alone and protects nothing
+
 ## [1.3.0] - 2026-12-01
 
 ### Added
