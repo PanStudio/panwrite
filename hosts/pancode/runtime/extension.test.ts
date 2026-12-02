@@ -1065,6 +1065,38 @@ test("?section= keeps one section's records, by subject, scope or manuscript, an
 		assert.match(await refusal("project://validations?status=failed"), /unknown query; a family read takes section=<section id> and after=<record id>/);
 	}));
 
+test("only the desk's reading tools are declared readOnly; every writing tool stays unannotated", () => {
+	const manifest = readFileSync(path.join(ROOT, "pancode-extension.yaml"), "utf8");
+	const tools = manifest.slice(manifest.indexOf("\n  tools:\n")).split(/\n    - name: /u).slice(1);
+	const readOnly = tools.filter((block) => /\n      readOnly: true\n/u.test(block)).map((block) => block.split("\n")[0]);
+	assert.deepEqual(readOnly, ["status", "read_record", "readiness"]);
+	assert.ok(tools.length >= 8, "every runtime tool was read");
+	assert.ok(!/readOnly: false|idempotent:/u.test(manifest), "no tool claims anything else");
+	assert.ok(!/ignorable/u.test(manifest), "readOnly is known to every PanCode in the >=0.9.0 range, so nothing is listed as ignorable");
+});
+
+test("?section= keeps evidence by the section's claims, sources by that evidence, and interactions by subject or the section's gates", () =>
+	withDesk(async (host, workspace) => {
+		largeFamilies(workspace);
+		const methods = read(workspace, ".planning/sections/methods/section.json");
+		put(workspace, ".planning/sections/methods/section.json", { ...methods, claims: [{ id: "methods-claim", statement: "The method holds.", status: "planned", evidence_required: true, evidence_uris: ["project://evidence/ev-listed"] }] });
+		const evidence = (id: string, claim: string, source: string) => ({ schema: "panwrite.project.evidence/v1", id, project_id: PROJECT, source_uri: source, claim_id: claim, relation: "supports", statement: "Stated.", confidence: "medium", verified_at: AT });
+		put(workspace, ".planning/evidence/ev-claim.json", evidence("ev-claim", "methods-claim", "project://sources/src-a"));
+		put(workspace, ".planning/evidence/ev-listed.json", evidence("ev-listed", "other-claim", "project://sources/src-b"));
+		put(workspace, ".planning/evidence/ev-other.json", evidence("ev-other", "results-claim", "project://sources/src-c"));
+		for (const id of ["src-a", "src-b", "src-c"]) put(workspace, `.planning/sources/${id}.json`, { schema: "panwrite.project.source/v1", id, project_id: PROJECT, kind: "journal-article", title: id, creators: ["A. Author"], year: 2025, identifiers: {}, citation_key: id.replace("-", ""), status: "verified" });
+		const interaction = (id: string, subject: string) => ({ schema: "panwrite.project.interaction/v1", id, project_id: PROJECT, kind: "decision", subject_uri: subject, channel: "desk", outcome: "answered", answered_at: AT });
+		put(workspace, ".planning/interactions/int-gate.json", interaction("int-gate", "project://checkpoints/methods-gate-0"));
+		put(workspace, ".planning/interactions/int-plan.json", interaction("int-plan", "project://sections/methods/plans/initial"));
+		put(workspace, ".planning/interactions/int-other.json", interaction("int-other", "project://checkpoints/results-gate-0"));
+		const rows = async (uri: string) => ((await host.tool("read_record", { uri })).data as Json).records as Json[];
+		const tail = (list: Json[]) => list.map((row) => String(row.uri).split("/").pop());
+		assert.deepEqual(tail(await rows("project://evidence?section=methods")), ["ev-claim", "ev-listed"], "by claim id, or listed in a claim's evidence_uris");
+		assert.deepEqual(tail(await rows("project://sources?section=methods")), ["src-a", "src-b"], "the sources that evidence cites");
+		assert.deepEqual(tail(await rows("project://interactions?section=methods")), ["int-gate", "int-plan"], "about one of its gates, or about the section itself");
+		assert.deepEqual(tail(await rows("project://evidence?section=introduction")), [], "a section with no claims has no evidence");
+	}));
+
 test("a record listed by digest still reads in full, with the version to write it back", () =>
 	withDesk(async (host, workspace) => {
 		largeFamilies(workspace);

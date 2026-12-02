@@ -47,14 +47,17 @@ runtime:
     - name: status
       description: "The whole project in one read: phase, every section's status, words, plan state, unsupported claims and blockers, open gates, evidence counts, record issues, and the next step by the progress ladder. Call it first instead of reading records to orient; then read only the records you will change or quote."
       actionClass: execute
+      readOnly: true
       inputSchema: { type: object, properties: {}, additionalProperties: false }
     - name: read_record
       description: "Read one .planning record at its logical URI with the revision and sha256 to pass back to record, and, for a checkpoint, whether the author's answer is attested by the desk. A family URI (project://sections, project://sources, project://evidence, project://checkpoints, project://validations, project://interactions) lists that family: in full while it is small, otherwise one digest row per record (what it is and its outcome), and names a ?after=<record id> page for any rows it holds back. Add ?section=<section id> to keep one section's records, such as project://validations?section=introduction. Read a single record at its URI for every field and its version."
       actionClass: execute
+      readOnly: true
       inputSchema: { type: object, properties: { uri: { type: string } }, required: [uri], additionalProperties: false }
     - name: readiness
       description: "Whether a section's manuscript may be drafted now: its blocking gates, whether the author approved exactly its current plan, and structural evidence coverage of its required claims."
       actionClass: execute
+      readOnly: true
       inputSchema: { type: object, properties: { section: { type: string } }, required: [section], additionalProperties: false }
     - name: measure_section
       description: "Count a section's manuscript body words by the desk's one method and record the count in the section and state records, committed together."

@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project `project://validations?section=methods` returns 5,329 bytes and
   `project://checkpoints?section=methods` 2,679. An unknown section or query
   is refused with the forms the read accepts
+- The desk's `status`, `read_record` and `readiness` tools declare
+  `readOnly: true`, so PanCode's loop guard counts their repeats as reads and
+  may evict a result a later identical read replaced. The writing tools stay
+  unannotated. Every PanCode in the `>=0.9.0` range parses the field (it
+  landed in the 0.9.0 release), so nothing is listed under `ignorable` and the
+  range does not move. A desk test pins which tools are read-only, and
+  `?section=` now has tests for evidence, sources and interactions too
 
 ## [1.3.0] - 2026-12-01
 
