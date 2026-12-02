@@ -81,7 +81,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a closed gate; the host and the desk's own tools are PanWrite's protection.
   Any spelling the shell assembles from parts (variables, `printf`, globs,
   `find` or `xargs` placeholders, interpreter code) is beyond it, as is what
-  a file written by an earlier call later does.
+  a file written by an earlier call later does, and a file this call writes
+  that another program then runs or reads as its configuration: git hooks,
+  diff drivers, fsmonitor, a ripgrep config or `RIPGREP_CONFIG_PATH`.
 
 ## [1.3.0] - 2026-12-01
 
