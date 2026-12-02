@@ -1883,6 +1883,9 @@ test("the bash guard judges what a command writes, not the .planning text it car
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");
+		// A reader's operands start no program, and find's `.` is a path.
+		for (const command of ['git commit -qm "refuse bash writes into .planning/interactions"', 'git commit -qm "guard .planning from /bin/sh"', `grep -rn source ${DESK}`, "find . -name '*.json' -newer .planning/state.json"])
+			assert.equal(blocked(await bash(host, command)), null, command);
 		// A cwd at or under .planning is a cd into it.
 		const inCwd = (command: string, cwd: string) => host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command, cwd } } as never);
 		for (const [command, cwd] of [["> interactions/x.json", ".planning"], ["rm interactions/x.json", ".planning"], ["rm x.json", ".planning/interactions"], ["echo x > x.json", ".planning/interactions"], ["rm interactions/x.json", "paper/../.planning"], ["rm .panwrite-journal.json", ".planning/"]])

@@ -3962,8 +3962,23 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 	// An interpreter's code can spell any path, so one in a call that mentions .planning at all is refused; reads go through the desk's readOnly tools.
 	if (/planning/u.test(command) || /planning/u.test(joined)) {
 		// Any token of any word may start one (find -exec, flock, env -S, uv run, npx), so every token is tested.
-		for (const simple of commands)
-			if (simple.words.some((value) => value.split(/\s+/u).some((token) => INTERPRETER.test(path.posix.basename(token))))) return true;
+		for (const simple of commands) {
+			const words = simple.words.filter((value) => !/^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(value));
+			while (words.length > 0 && SHELL_KEYWORDS.has(words[0] as string)) words.shift();
+			const name = words[0] ?? "";
+			const operands = words.slice(1);
+			// A reader's operands never start a program; rg --pre and git grep -O are judged below as they always were.
+			const runs = name === "rg" && operands.some((value) => /^--(?:pre|pre-glob|search-zip)(?:=|$)/u.test(value) || /^-[A-Za-z]*z/u.test(value));
+			if ((SHELL_READS.has(name) && !runs) || (name === "git" && GIT_READS.has(operands[0] ?? ""))) continue;
+			// find's `.` is a path, not the source builtin; what follows -exec, -execdir, -ok or -okdir is a program.
+			let execs = false;
+			const starts = words.some((value, index) => {
+				if (name === "find" && /^-(?:exec|execdir|ok|okdir)$/u.test(value)) execs = true;
+				if (name === "find" && index > 0 && !execs && value === ".") return false;
+				return value.split(/\s+/u).some((token) => INTERPRETER.test(path.posix.basename(token)));
+			});
+			if (starts) return true;
+		}
 	}
 	// Each word is judged as the path it names once `..` folds away, and by whether a glob, brace or expansion could make it a desk path.
 	const reaches = (value: string) => {
