@@ -57,10 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or here-string data is refused: writers such as `sort -o`, `curl -o`, `cp`,
   `rsync` and `tee`, and wrappers such as `env`, `sudo` and `timeout`, whose
   options the desk does not parse. An interpreter (`python3`, `node`, `perl`,
-  `ruby`, `sh`, `bash`, `awk`, `eval` and the like), named anywhere in a
-  non-reader's words (`find -exec`, `flock`, `env -S`), in a call that mentions
-  `.planning` at all is refused, including a script written by a heredoc and
-  run in the same call; read records through the desk's readOnly tools. In a
+  `ruby`, `sh`, `bash`, `awk`, `eval` and the like) is refused in a call that
+  mentions `.planning` at all when it is a word of a non-reader command, or a
+  token of one split on whitespace, `=` or `!` (`find -exec python3`,
+  `env -S "python3 …"`, `git -c alias.x='!python3 …'`); a reader's operands
+  and `find`'s `.` path are not tested. This includes a script written by a
+  heredoc and run in the same call; read records through the desk's readOnly
+  tools. In a
   call that names a desk path, a pipe into any non-reader, `xargs`, and an
   `alias`, function, `shopt`, `hash`, `unset` or `PATH` definition are
   refused. A bash
