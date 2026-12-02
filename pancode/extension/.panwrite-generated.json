@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-extension",
-  "sourceHash": "934f2dd3f60c497f3840cdbe125bafcbe681125b7603580454c71cdd7587b0e9",
+  "sourceHash": "a72d29049daa70f3911370617bf1caa4a072c95d9b0180e236015b67b5b26459",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -262,11 +262,11 @@
     },
     {
       "path": "runtime/extension.test.ts",
-      "sha256": "749d1166bf0413723066029114bf33c5118a489483047d87e187f83f1f364c51"
+      "sha256": "a36742275936e8428401d8981063dec6628d402df6e34e06f6b586e76b22efc6"
     },
     {
       "path": "runtime/extension.ts",
-      "sha256": "cb2a9c19b78d9e5e4c8d94cfac58f665f3f7e0e5b2736df8120550affd6e8434"
+      "sha256": "bdc904dcadde43e53bf6df6fb5d41282dda81e1a62ef890feaba2b13afb6cb3b"
     },
     {
       "path": "runtime/help.json",

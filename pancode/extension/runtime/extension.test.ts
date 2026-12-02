@@ -1969,6 +1969,31 @@ test("an empty .planning/ is no PanWrite project, so the bash guard stays idle t
 	}
 });
 
+test("new-paper's confirmed config change is written in an empty .planning/ before any manifest exists", async () => {
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-confirm-create-"));
+	// PanCode creates the desk's declared write root, empty, for every session that loads the desk.
+	mkdirSync(path.join(folder, ".planning"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: { id: "panwrite", prompts: ["panwrite:new-paper"] } });
+	try {
+		await host.hook({ point: "prompt_submit", text: "/panwrite:new-paper durable workflows" });
+		const config = {
+			schema: "panwrite.project.config/v1", project_id: "durable-workflows", interaction_mode: "standard", depth: "standard", output_format: "markdown", language: "en-US",
+			gates: { confirm_outline: true, confirm_plan: true, confirm_write: true, confirm_review: true, confirm_delivery: true },
+			workflow: { research: false, plan_validation: true, argument_validation: true, coherence_validation: true },
+			safety: { destructive_requires_authorization: true, external_publish_requires_authorization: true, backup_before_major_edits: true },
+			parallelism: { enabled: true, max_workers: 3 },
+		};
+		const asked = await host.tool("record", { uri: "project://config", record: config });
+		assert.equal(asked.interview?.id, "confirm-write", asked.text);
+		const approved = await host.interview({ id: "confirm-write", step: asked.interview?.step.key as string, nav: "next", answers: { choice: "approve" } });
+		assert.match("done" in approved ? approved.text : "", /approved the change/);
+		assert.equal((read(folder, ".planning/config.json").workflow as Json).research, false, "the approved config was written");
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
 test("no desk path creates .planning in a folder with no PanWrite project, so the bash guard stays idle there", async () => {
 	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
 	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });

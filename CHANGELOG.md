@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - PanCode: the desk no longer creates an empty `.planning/` in a folder with no PanWrite project. `measure_section` and a rejected `record` call took the write lock, which created `.planning/`, before learning there was no project, and since 1.4.0 the bash guard counts any existing `.planning/` as a project, so the desk turned its own guard on there. The lock now creates `.planning/` only for the armed action that creates the project manifest (new-paper). Every other path reports that there is no project here. An existing `.planning/` still counts as a project.
+- PanCode: a change the author confirms through the desk's "Apply this change?" interview during `/panwrite:new-paper`, before the manifest exists, is now written. The confirm-write handler took the write lock without the create permission, so in PanCode's empty pre-created `.planning/` it answered "No PanWrite project here" and wrote nothing. It now creates the project only when the armed action declares `project://manifest` create, the same rule the `record` tool uses. With no manifest yet, the sealed confirmation takes its `project_id` from the confirmed record.
 
 ## [1.4.0] - 2026-12-01
 
