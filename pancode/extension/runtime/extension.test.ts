@@ -1956,6 +1956,25 @@ test("no desk path creates .planning in a folder with no PanWrite project, so th
 		}
 		const bash = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "cat .planning/state.json" } } as never);
 		assert.equal(blocked(bash), null, "a bash command naming .planning stays allowed there");
+		const loop = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "for s in a b; do echo $s; done" } } as never);
+		assert.equal(blocked(loop), null, "a bash command naming $s stays allowed there");
+		// new-paper may create .planning, but a refused manifest leaves none behind.
+		const paper = await createExtensionTestHost(ROOT, { workspace: folder, plugin: { id: "panwrite", prompts: ["panwrite:new-paper"] } });
+		try {
+			await paper.hook({ point: "prompt_submit", text: "/panwrite:new-paper durable workflows" });
+			let refusal = "";
+			try {
+				const result = await paper.tool("record", { uri: "project://manifest", record: { schema: "panwrite.project.manifest/v1", title: 7 } });
+				assert.equal(result.isError, true, result.text);
+				refusal = result.text;
+			} catch (error) {
+				refusal = String(error);
+			}
+			assert.doesNotMatch(refusal, /No PanWrite project here/, "new-paper got past the lock");
+			assert.ok(!existsSync(planning), "a refused new-paper manifest left .planning behind");
+		} finally {
+			await paper.dispose();
+		}
 	} finally {
 		await host.dispose();
 		rmSync(folder, { recursive: true, force: true });
