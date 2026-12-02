@@ -84,10 +84,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   creates an empty `.planning/` for every session that loads the desk, so an
   empty one is no project), so moving or corrupting `project.json` while other
   records remain cannot idle the guard, and no bash call loads the desk; with
-  no `.planning/` or an empty one, and no armed action, a bash command is left
-  alone and nothing
-  is protected, while `run_script` and `job` are still refused there when they
-  name a desk path. The guard is a best-effort check of one call's text, not
+  no `.planning/` or an empty one, and no armed action, the desk does not
+  judge a bash command at all, while `run_script` and `job` are still refused
+  there when they name a desk path, and the desk's first call on another
+  guarded tool (such as `edit`) still asks PanCode to protect
+  `.planning/interactions` (`protect_path`). The guard is a best-effort check of one call's text, not
   a closed gate; the host and the desk's own tools are PanWrite's protection.
   Any spelling the shell assembles from parts (variables, `printf`, globs,
   `find` or `xargs` placeholders, interpreter code) is beyond it, as is what
