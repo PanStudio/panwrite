@@ -76,9 +76,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `project.json` cannot idle the guard, and no bash call loads the desk; with
   no `.planning/` and no armed action a bash command is left alone and nothing
   is protected, while `run_script` and `job` are still refused there when they
-  name a desk path. The guard judges one call's text: what a file written by
-  an earlier call later does is beyond it, and so is interpreter code that
-  assembles the folder's name without ever spelling `planning`.
+  name a desk path. The guard is a best-effort check of one call's text, not
+  a closed gate; the host and the desk's own tools are PanWrite's protection.
+  Any spelling the shell assembles from parts (variables, `printf`, globs,
+  `find` or `xargs` placeholders, interpreter code) is beyond it, as is what
+  a file written by an earlier call later does.
 
 ## [1.3.0] - 2026-12-01
 
