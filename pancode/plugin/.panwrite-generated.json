@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "0bb3f96e1e9d3408861c0d8a1bd53f2ed219b64a8140902ff66e827f6ed3cf7f",
+  "sourceHash": "6d446dc6153fd9de171cf02a9443731d2a2a6f94e0a030803a99dad12c6297a8",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -222,7 +222,7 @@
     },
     {
       "path": "dev.pancode/prompts/panwrite/advance.md",
-      "sha256": "edfaf5c5f6bbe85465d282e6a475ff0094cc5bb27a95c310d0224199f3c8e1f5"
+      "sha256": "7397adc2ebe5992f6100607038962a631389b37c32fcdf0a347295e09a2a8913"
     },
     {
       "path": "dev.pancode/prompts/panwrite/analyze-bib.md",
@@ -282,7 +282,7 @@
     },
     {
       "path": "dev.pancode/prompts/panwrite/list-assumptions.md",
-      "sha256": "fb97524f4430f27c5af4c222f54db89ca8a9dbcfa530271a2e55979207e35ece"
+      "sha256": "705b9c7e30524ced704a272af904b54ba2ecc4a6b52572ea4cb19ee2b356e89c"
     },
     {
       "path": "dev.pancode/prompts/panwrite/map-project.md",

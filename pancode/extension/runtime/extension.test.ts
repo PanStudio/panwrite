@@ -1088,10 +1088,12 @@ test("the manifest promotes exactly next_step and gate within PanCode's promotio
 	for (const name of names) {
 		const block = blocks.find((entry) => entry.split("\n")[0].trim() === name);
 		assert.ok(block, `${name} is a declared runtime tool`);
-		const description = /\n {6}description: "((?:[^"\\]|\\.)*)"/u.exec(block)?.[1] ?? "";
-		const schema = /\n {6}inputSchema: (.*)/u.exec(block)?.[1] ?? "";
-		assert.ok(description.length > 0 && schema.length > 0, `${name} has a description and an input schema`);
-		assert.ok(Buffer.byteLength(description) + Buffer.byteLength(schema) <= 2048, `${name} description plus input schema fits 2048 bytes`);
+		const rawDescription = /\n {6}description: ("(?:[^"\\]|\\.)*")/u.exec(block)?.[1] ?? "";
+		const rawSchema = /\n {6}inputSchema: (.*)/u.exec(block)?.[1] ?? "";
+		assert.ok(rawDescription.length > 0 && rawSchema.length > 0, `${name} has a description and an input schema`);
+		const description = JSON.parse(rawDescription) as string;
+		const inputSchema = JSON.parse(rawSchema) as unknown;
+		assert.ok(Buffer.byteLength(description, "utf8") + Buffer.byteLength(JSON.stringify(inputSchema), "utf8") <= 2048, `${name} description plus input schema fits 2048 bytes`);
 	}
 });
 
