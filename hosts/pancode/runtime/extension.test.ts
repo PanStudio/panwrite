@@ -1857,6 +1857,16 @@ test("the bash guard judges what a command writes, not the .planning text it car
 			"rm $'\\056planning/interactions/x.json'",
 			"echo x > $'\\x2eplanning'/interactions/x.json",
 			"cd .planni?g && rm interactions/x.json",
+			// An interpreter in a call that mentions .planning at all, however its code spells the path.
+			"cat > s.py <<'PY'\nopen('.planning/state.json')\nPY\npython3 s.py",
+			"cat > s.py <<PY && python3 s.py\nprint(open('.planning/state.json').read())\nPY",
+			"python3 -c \"import os; open(os.path.join('.planning','interactions','x.json'),'w')\"",
+			"python3 -B - <<'EOF'\nimport json; print(json.load(open('.planning/state.json')))\nEOF",
+			"node -e \"require('fs').readFileSync(['.planning','state.json'].join('/'))\"",
+			"env python3 s.py .planning",
+			"/usr/bin/perl -e 'unlink q(.planning/interactions/x.json)'",
+			"awk 'BEGIN{print 1 > \".planning/interactions/x.json\"}'",
+			"eval 'echo x > .planning/interactions/x.json'",
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");

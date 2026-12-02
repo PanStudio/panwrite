@@ -3927,6 +3927,10 @@ function shellCommands(line: string): (ShellCommand[] & { expands: boolean; pipe
 
 /** Programs that only read: they are judged by their redirects alone, so the desk paths they read or print are not writes. */
 const SHELL_READS = new Set(["cat", "grep", "egrep", "fgrep", "rg", "head", "tail", "ls", "wc", "diff", "cmp", "stat", "file", "echo", "printf", "test", "["]);
+/** Programs that run code they are handed: a script, a -c or -e string, a heredoc or here-string. */
+const INTERPRETER = /^(?:python[\d.]*|pypy[\d.]*|node|nodejs|deno|bun|tsx|ts-node|perl[\d.]*|ruby|irb|php|lua[\d.]*|luajit|tclsh|wish|Rscript|R|julia|osascript|sh|bash|zsh|dash|ksh|mksh|yash|fish|csh|tcsh|busybox|awk|gawk|mawk|nawk|eval|source|\.|exec)$/u;
+/** Programs that run another program named among their operands. */
+const SHELL_WRAPPERS = new Set(["env", "sudo", "doas", "timeout", "nice", "nohup", "command", "builtin", "exec", "time", "stdbuf", "ionice", "chroot", "setsid", "xargs", "parallel", "watch", "script", "unbuffer"]);
 /** Programs that rename a program or run names they are fed: alias, function and option definitions, xargs and its kin. */
 const SHELL_DEFINES = new Set(["alias", "unalias", "shopt", "function", "hash", "enable", "xargs", "parallel"]);
 /** A function definition, `name () {`, once quoted text is set aside. */
@@ -3958,6 +3962,15 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 	if (!startsInside && !NEAR_DESK_TEXT.test(command) && !BASH_DESK_REACH.test(command) && !BASH_DESK_REACH.test(joined) && !(assembles && command.includes("$"))) return false;
 	const commands = shellCommands(command);
 	if (commands === null || (commands.expands && assembles)) return true;
+	// An interpreter's code can spell any path, so one in a call that mentions .planning at all is refused; reads go through the desk's readOnly tools.
+	if (/planning/u.test(command) || /planning/u.test(joined)) {
+		for (const simple of commands) {
+			const words = simple.words.filter((value) => !/^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(value));
+			const first = path.posix.basename(words[0] ?? "");
+			const programs = SHELL_WRAPPERS.has(first) ? words.map((value) => path.posix.basename(value)) : [first];
+			if (programs.some((value) => INTERPRETER.test(value))) return true;
+		}
+	}
 	// Each word is judged as the path it names once `..` folds away, and by whether a glob, brace or expansion could make it a desk path.
 	const reaches = (value: string) => {
 		const plain = normal(value);
