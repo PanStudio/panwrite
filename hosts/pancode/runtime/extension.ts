@@ -19,6 +19,7 @@ import {
 	fsyncSync,
 	lstatSync,
 	mkdirSync,
+	rmdirSync,
 	openSync,
 	readdirSync,
 	readFileSync,
@@ -986,15 +987,18 @@ function reconcile(workspace: string, desk: Desk): Finding[] {
 const SLEEP = new Int32Array(new SharedArrayBuffer(4));
 
 /**
- * Runs `work` while this process holds the project's write lock. Only new-paper's
- * record write may create `.planning` (`create`): any
- * existing `.planning/` counts as a project to the guard, so a read or measure
- * that made one would switch the desk's guard on in a folder with no project.
+ * Runs `work` while this process holds the project's write lock. Only
+ * new-paper's record write may create `.planning` (`create`), because any
+ * existing `.planning/` counts as a project to the guard: a read or measure that
+ * made one would switch the desk's guard on in a folder with no project. A
+ * `.planning` this call created is removed again, if still empty, when `work`
+ * throws.
  */
 function withLock<T>(workspace: string, work: () => T, create = false): T {
 	const planning = contained(workspace, ".planning");
 	if (planning === null) throw new Error(".planning is a symbolic link or escapes the project; the desk writes only real project directories");
-	if (!existsSync(planning)) {
+	const created = !existsSync(planning);
+	if (created) {
 		if (!create) throw new Error("No PanWrite project here (no .planning/); start one with /panwrite:new-paper");
 		mkdirSync(planning, { recursive: true });
 	}
@@ -1020,13 +1024,23 @@ function withLock<T>(workspace: string, work: () => T, create = false): T {
 			Atomics.wait(SLEEP, 0, 0, 20);
 		}
 	}
+	let failed = true;
 	try {
-		return work();
+		const result = work();
+		failed = false;
+		return result;
 	} finally {
 		try {
 			unlinkSync(lock);
 		} catch {
 			// Already gone: a stale-lock sweep by another process is the only way, and it changes nothing here.
+		}
+		if (failed && created) {
+			try {
+				rmdirSync(planning);
+			} catch {
+				// Not empty: something else wrote there, so it stays.
+			}
 		}
 	}
 }
@@ -2654,8 +2668,7 @@ async function recordTool(ctx: ExtensionContextV2, input: Json): Promise<{ text:
 	const writes = normalizeWrites(input);
 	const uris = writes.map((write) => write.uri);
 	if (new Set(uris).size !== uris.length) throw new Error("each record may appear once in writes");
-	// Only an armed action that creates the project manifest (new-paper) may start .planning here.
-	const starts = armed?.produces.some((output) => output.uri === "project://manifest" && output.mode === "create") === true;
+	const starts = armed !== null && declares(armed, "project://manifest", "create");
 	const outcome = withLock(workspace, (): { recovered: string | null; done: PendingWrite[]; confirm: Prepared | null } => {
 		const recovered = recover(workspace);
 		const prepared = writes.map((write) => prepare(workspace, write, "agent", armed));
