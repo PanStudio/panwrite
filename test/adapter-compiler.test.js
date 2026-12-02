@@ -902,6 +902,23 @@ record('the plugin and extension manifests resolve locally', () => {
   assert.ok(!('mcpServers' in JSON.parse(planText(pluginPlan, 'plugin.json'))), 'plugin.json keeps no inline mcpServers');
 });
 
+record('PanCode desk prompts promote next_step and gate directly and keep the gateway fallback', () => {
+  const portable = plansById.get('pancode-plugin');
+  const bodyOf = (id) => planText(portable, `dev.pancode/prompts/panwrite/${id}.md`);
+  const advance = bodyOf('advance');
+  assert.match(advance, /Call `extension_panwrite__gate` and `extension_panwrite__next_step` directly as tools/);
+  assert.match(advance, /gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)/);
+  assert.match(advance, /Call the other desk tools only with that gateway form/);
+  const neither = actionIds
+    .map((id) => [id, bodyOf(id)])
+    .filter(([, body]) => /extension_panwrite__/.test(body) && !/extension_panwrite__(next_step|gate)\b/.test(body));
+  assert.ok(neither.length > 0, 'some desk prompt uses neither promoted tool');
+  for (const [id, body] of neither) {
+    assert.match(body, /gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)/, `${id}: keeps the gateway form`);
+    assert.doesNotMatch(body, /directly as tools?/, `${id}: promotes nothing`);
+  }
+});
+
 record('every bundled native resource reference resolves inside the plugin', () => {
   const plan = plansById.get('pancode');
   assertSelfContained(plan, [...commandPaths(actionIds), ...expectedAgentPaths()], true);
