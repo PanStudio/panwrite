@@ -2704,13 +2704,88 @@ function notARecord(uri: string): string {
 const FAMILY_LIMIT = 48 * 1024;
 
 /**
- * Every record of one family, such as `project://sources`, in one call: each
- * as a single read returns it, until the family outgrows FAMILY_LIMIT; the
- * rest are named so they can be read one at a time.
+ * How much record JSON a family read returns in full. Past it the read lists
+ * one digest row per record, so a grown family (every validation of a
+ * delivered paper) does not fill the turn that every later call resends.
  */
-function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, after: string | null = null): { text: string; data: unknown } {
+const FAMILY_FULL_LIMIT = 16 * 1024;
+
+const FAMILIES = ["sections", "sources", "evidence", "checkpoints", "validations", "interactions"] as const;
+const FAMILY_URI = new RegExp(`^project://(${FAMILIES.join("|")})/?\\*?(?:\\?(.*))?$`, "u");
+
+type FamilyQuery = { section: string | null; after: string | null };
+
+/** A family read's query: `section` keeps one section's records, `after` pages past a record id. */
+function familyQuery(uri: string, query: string | undefined): FamilyQuery {
+	const parsed: FamilyQuery = { section: null, after: null };
+	const identifier = new RegExp(`^${IDENTIFIER}$`, "u");
+	for (const pair of (query ?? "").split("&").filter(Boolean)) {
+		const [key, value = "", ...rest] = pair.split("=");
+		if ((key !== "section" && key !== "after") || rest.length > 0 || !identifier.test(value))
+			throw new Error(`${uri} has an unknown query; a family read takes section=<section id> and after=<record id>, such as project://validations?section=introduction`);
+		parsed[key] = value;
+	}
+	return parsed;
+}
+
+type SectionReach = { prefix: string; owned: string[]; claims: Set<string>; evidence: Set<string> };
+
+/** The URIs a section owns (its records and its manuscript) and its claims, so a family read can keep only the records about it. */
+function sectionReach(workspace: string, desk: Desk, section: string): SectionReach {
+	const row = desk.sections.find((entry) => entry.id === section);
+	const record = readRecord(workspace, `.planning/sections/${section}/section.json`);
+	if (!row && !record) throw new Error(`there is no section ${section}; read project://sections for the section ids`);
+	const claims = Array.isArray(record?.claims) ? (record.claims as Json[]) : [];
+	return {
+		prefix: `project://sections/${section}`,
+		owned: [...scopes(section, row?.manuscript ?? null), ...(row?.manuscript ? [] : [text((record?.artifacts as Json | undefined)?.manuscript)].filter((uri) => uri.startsWith("project://")))],
+		claims: new Set(claims.map((claim) => text(claim.id)).filter(Boolean)),
+		evidence: new Set(claims.flatMap((claim) => (Array.isArray(claim.evidence_uris) ? claim.evidence_uris.map(String) : []))),
+	};
+}
+
+/** Whether a URI is about the section, by the rule sectionGates uses for a gate's scope. */
+function within(uri: unknown, reach: SectionReach): boolean {
+	const value = text(uri);
+	return reach.owned.some((scope) => value === scope || value.startsWith(`${scope}/`) || value.startsWith(`${scope}.`));
+}
+
+/** One line of a family listed by digest: what the record is and its outcome. Writing one back needs its full read, which carries the version. */
+function digestRow(collection: string, read: Json): Json {
+	const record = (read.record ?? {}) as Json;
+	const row: Json = { uri: read.uri };
+	const pick = (...keys: string[]) => {
+		for (const key of keys) {
+			const value = record[key];
+			if (value !== undefined && value !== null) row[key] = typeof value === "string" && value.length > 160 ? `${value.slice(0, 159)}…` : value;
+		}
+	};
+	if (collection === "validations") {
+		pick("action_id", "validator_role", "subject_uri", "status", "executed_at");
+		// A record is only parsed here, not validated, so a malformed check is skipped rather than failing the page.
+		const checks = Array.isArray(record.checks) ? (record.checks as unknown[]).filter((check): check is Json => check !== null && typeof check === "object") : [];
+		row.failed_checks = checks.filter((check) => check.status === "failed").map((check) => check.id);
+		row.issues = Array.isArray(record.issues) ? record.issues.length : 0;
+	} else if (collection === "checkpoints") {
+		pick("kind", "scope_uri", "status", "blocking", "created_at");
+		if (read.trust !== undefined) row.trust = read.trust;
+	} else if (collection === "sections") pick("title", "status", "word_count", "word_target", "wave");
+	else if (collection === "sources") pick("citation_key", "title", "year", "kind", "status");
+	else if (collection === "evidence") pick("claim_id", "source_uri", "relation", "confidence", "verified_at");
+	else pick("kind", "subject_uri", "outcome", "answered_by", "selected_option", "answered_at");
+	return row;
+}
+
+/**
+ * The records of one family, such as `project://sources`, in one call: in
+ * full while they fit FAMILY_FULL_LIMIT, otherwise one digest row each.
+ * `?section=` keeps only one section's records; `?after=` pages past
+ * FAMILY_LIMIT. A single record's URI still reads it in full.
+ */
+function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, query: FamilyQuery = { section: null, after: null }): { text: string; data: unknown } {
 	const workspace = ctx.snapshot.workspace;
 	const identifier = new RegExp(`^${IDENTIFIER}$`, "u");
+	const reach = query.section === null ? null : sectionReach(workspace, desk, query.section);
 	let ids: string[];
 	if (collection === "sections") {
 		const directory = contained(workspace, ".planning/sections");
@@ -2721,50 +2796,96 @@ function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, aft
 						.filter((entry) => entry.isDirectory() && identifier.test(entry.name) && readBytes(workspace, `.planning/sections/${entry.name}/section.json`) !== null)
 						.map((entry) => entry.name)
 						.sort();
-	} else ids = listJson(workspace, `.planning/${collection}`).map((file) => path.posix.basename(file, ".json")).filter((id) => identifier.test(id));
-	const records: unknown[] = [];
-	const omitted: string[] = [];
+	} else ids = listJson(workspace, `.planning/${collection}`).map((file) => path.posix.basename(file, ".json")).filter((id) => identifier.test(id)).sort();
+	// Ids, not file names, set the order, so the `after` cursor (an id) never skips or repeats one.
+	const reads: Json[] = [];
 	const failed: string[] = [];
-	let size = 0;
-	const total = ids.length;
-	if (after !== null) ids = ids.filter((id) => id > after);
 	for (const id of ids) {
-		if (omitted.length > 0) {
-			omitted.push(id);
-			continue;
-		}
-		let one: { data: unknown };
 		try {
-			one = readTool(ctx, desk, `project://${collection}/${id}`);
+			reads.push(readTool(ctx, desk, `project://${collection}/${id}`).data as Json);
 		} catch (error) {
 			failed.push(`${id} (${error instanceof Error ? error.message : String(error)})`);
+		}
+	}
+	// Interactions answer checkpoints, so a section's interactions include those about its checkpoints.
+	const sectionCheckpoints =
+		reach && collection === "interactions"
+			? new Set(
+					listJson(workspace, ".planning/checkpoints").flatMap((file) => {
+						const checkpoint = readRecord(workspace, file);
+						return checkpoint && within(checkpoint.scope_uri, reach) ? [`project://checkpoints/${path.posix.basename(file, ".json")}`] : [];
+					}),
+				)
+			: null;
+	// A section's sources are those its evidence cites.
+	const sectionSources =
+		reach && collection === "sources"
+			? new Set(
+					listJson(workspace, ".planning/evidence").flatMap((file) => {
+						const evidence = readRecord(workspace, file);
+						const uri = `project://evidence/${path.posix.basename(file, ".json")}`;
+						return evidence && (reach.claims.has(text(evidence.claim_id)) || reach.evidence.has(uri)) ? [text(evidence.source_uri)] : [];
+					}),
+				)
+			: null;
+	const about = (read: Json): boolean => {
+		if (!reach) return true;
+		const record = (read.record ?? {}) as Json;
+		if (collection === "sections") return read.uri === reach.prefix;
+		if (collection === "validations") return within(record.subject_uri, reach);
+		if (collection === "checkpoints") return within(record.scope_uri, reach);
+		if (collection === "evidence") return reach.claims.has(text(record.claim_id)) || reach.evidence.has(text(read.uri));
+		if (collection === "sources") return sectionSources?.has(text(read.uri)) ?? false;
+		return within(record.subject_uri, reach) || (sectionCheckpoints?.has(text(record.subject_uri)) ?? false);
+	};
+	const selected = reads.filter(about);
+	const total = selected.length;
+	const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value), "utf8");
+	const fullSize = selected.reduce((sum, read) => sum + bytes(read), 0);
+	const digest = fullSize > FAMILY_FULL_LIMIT;
+	const idOf = (entry: Json | undefined) => String(entry?.uri ?? "").split("/").pop() ?? "";
+	const pending = query.after === null ? selected : selected.filter((read) => idOf(read) > (query.after as string));
+	const records: Json[] = [];
+	const omitted: string[] = [];
+	let size = 0;
+	for (const read of pending) {
+		const entry = digest ? digestRow(collection, read) : read;
+		const length = bytes(entry);
+		if (omitted.length > 0 || (records.length > 0 && size + length > FAMILY_LIMIT)) {
+			omitted.push(idOf(read));
 			continue;
 		}
-		const length = JSON.stringify(one.data).length;
-		if (records.length > 0 && size + length > FAMILY_LIMIT) {
-			omitted.push(id);
-			continue;
-		}
-		records.push(one.data);
+		records.push(entry);
 		size += length;
 	}
+	// An unreadable record is named once, on the first page, not on every page after it.
+	const reported = query.after === null ? failed : [];
 	const uri = `project://${collection}`;
+	const scope = query.section === null ? uri : `${uri}?section=${query.section}`;
+	const next = [query.section === null ? "" : `section=${query.section}`, `after=${idOf(records[records.length - 1])}`].filter(Boolean).join("&");
+	const held = query.section === null ? "" : ` about section ${query.section}`;
+	const count = `${total} ${total === 1 ? "record" : "records"}${held}`;
+	const page = `${records.length}${query.after !== null ? ` after ${query.after}` : ""}`;
 	return {
 		text: [
-			total === 0 ? `${uri} holds no records yet.` : `${uri} holds ${total} ${total === 1 ? "record" : "records"}; ${records.length}${after !== null ? ` after ${after}` : ""} returned in full, each with the revision and sha256 to pass back to record.`,
-			omitted.length > 0 ? `${omitted.length} more not returned, to keep this read small; read the next page with ${uri}?after=${String((records[records.length - 1] as Json | undefined)?.uri ?? "").split("/").pop()}.` : "",
-			failed.length > 0 ? `Not readable: ${failed.join("; ")}.` : "",
+			total === 0
+				? `${uri} holds no records${held} yet.`
+				: digest
+					? `${uri} holds ${count}, ${Math.round(fullSize / 1024)} KB in full, so this read lists ${page} as one digest row each: what it is and its outcome. Read a record at its uri for every field and the revision and sha256 to pass back to record${query.section === null ? ", or keep one section's records with ?section=<section id>" : ""}.`
+					: `${uri} holds ${count}; ${page} returned in full, each with the revision and sha256 to pass back to record.`,
+			omitted.length > 0 ? `${omitted.length} more not returned, to keep this read small; read the next page with ${uri}?${next}.` : "",
+			reported.length > 0 ? `Not readable: ${reported.join("; ")}.` : "",
 		]
 			.filter(Boolean)
 			.join(" "),
-		data: { uri, records, omitted, ...(failed.length > 0 ? { failed } : {}) },
+		data: { uri: scope, form: digest ? "digest" : "full", records, omitted, ...(reported.length > 0 ? { failed: reported } : {}) },
 	};
 }
 
 function readTool(ctx: ExtensionContextV2, desk: Desk, uri: string): { text: string; data: unknown } {
 	const workspace = ctx.snapshot.workspace;
-	const family = new RegExp(`^project://(sections|sources|evidence|checkpoints|validations|interactions)/?\\*?(?:\\?after=(${IDENTIFIER}))?$`, "u").exec(uri);
-	if (family) return readFamily(ctx, desk, family[1] as string, family[2] ?? null);
+	const family = FAMILY_URI.exec(uri);
+	if (family) return readFamily(ctx, desk, family[1] as string, familyQuery(uri, family[2]));
 	const route = RECORD_URIS.find((entry) => entry.pattern.test(uri));
 	if (!route) throw new Error(notARecord(uri));
 	const file = route.file(route.pattern.exec(uri)?.[1] ?? "");

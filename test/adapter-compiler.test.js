@@ -712,7 +712,7 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
   const portableReview = planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/review-section.md');
   assert.ok(portableReview.includes('It serves JSON records only; read authored artifacts directly'), 'desk prompts map artifact URIs to files');
   // Live, listing sources and evidence took a shell find and nine serial reads.
-  assert.ok(portableReview.includes('`read_record` on a family URI, such as `project://sources` or `project://evidence`, returns that family\'s records in one call, and names a `?after=` page'), 'desk prompts name the family read');
+  assert.ok(portableReview.includes('`read_record` on a family URI, such as `project://validations`, lists that family: in full while it is small, otherwise one digest row per record. Add `?section=<id>` to keep only one section\'s records, and read a single record at its URI for every field'), 'desk prompts name the family read, its digest and its section filter');
   assert.ok(portableReview.includes('Give every dispatched task an `agent` and an `intent` with workspace-relative `read_roots`'), 'dispatch bindings declare scope explicitly');
   // Live, the model twice put record fields beside `record`, which PanCode's gateway rejects before the desk sees them.
   assert.ok(portableReview.includes('with no record field outside `record`'), 'the record shape keeps fields inside record');

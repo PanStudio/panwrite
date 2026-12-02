@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A desk family read (`read_record` on `project://validations`,
+  `project://checkpoints` or another family URI) returns its records in full
+  only while their JSON fits 16 KB; past that it lists one digest row per record:
+  a validation's action, role, subject, status, failed checks and issue count;
+  a checkpoint's kind, scope, status, blocking and trust; a section's title,
+  status, words and wave; a source's citation key, title, year, kind and
+  status; an evidence record's claim, source, relation and confidence; an
+  interaction's kind, subject, outcome, who answered and the option chosen.
+  A record's own URI still reads it in full with its revision and sha256.
+  Measured on a synthetic project of three sections with 60 validations and
+  38 checkpoints, the validations read falls from 161,692 bytes over four
+  `?after=` pages to 15,546 bytes in one call, and the checkpoints read from
+  55,758 bytes over two pages to 7,934 bytes
+
+### Added
+
+- `?section=<id>` on a family read keeps one section's records: validations by
+  subject, checkpoints by scope (the section, its plans and its manuscript),
+  evidence by the section's claims, sources by that evidence, and
+  interactions by subject or by the section's checkpoints. On the same
+  project `project://validations?section=methods` returns 5,329 bytes and
+  `project://checkpoints?section=methods` 2,679. An unknown section or query
+  is refused with the forms the read accepts
+
 ## [1.3.0] - 2026-12-01
 
 ### Added

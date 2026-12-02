@@ -196,6 +196,35 @@ const resealed = (body: Json, key: Buffer): Json => ({
 	seal: { method: "hmac-sha256", key_id: createHash("sha256").update(key).digest("hex").slice(0, 16), mac: createHmac("sha256", key).update(canonical(body)).digest("hex") },
 });
 
+/**
+ * A grown project: sections introduction, methods and results, each with 20
+ * validations and 12 checkpoints (60 and 36 in all, plus the base project's
+ * two gates), shaped like a delivered paper's records.
+ */
+const LARGE_SECTIONS = ["introduction", "methods", "results"];
+function largeFamilies(workspace: string): void {
+	const prose = (what: string, index: number) => `${what} ${index}: the reviewer found the paragraph states the flush bottleneck but does not yet tie the measured latency to the durability guarantee the outline promises, so the claim reads stronger than its evidence.`;
+	for (const section of LARGE_SECTIONS) {
+		if (section !== "introduction")
+			put(workspace, `.planning/sections/${section}/section.json`, { ...read(workspace, ".planning/sections/introduction/section.json"), id: section, title: section, artifacts: { plans: [], reviews: [], manuscript: `project://paper/${section}` }, checkpoint_uris: [] });
+		for (let index = 0; index < 20; index++)
+			put(workspace, `.planning/validations/${section}-review-${index}.json`, {
+				schema: "panwrite.project.validation/v1", id: `${section}-review-${index}`, project_id: PROJECT,
+				subject_uri: index % 2 ? `project://paper/${section}` : `project://sections/${section}/plans/initial`,
+				validator_role: index % 2 ? "section-reviewer" : "plan-checker", action_id: index % 2 ? "review-section" : "plan-section",
+				status: index % 3 ? "passed" : "issues-found",
+				checks: ["plan-criteria", "claims", "citations", "voice"].map((id, at) => ({ id, status: index % 3 === 0 && at === 1 ? "failed" : "passed", summary: prose(id, index), evidence: [prose("evidence", at)] })),
+				issues: index % 3 ? [] : [prose("issue", 1), prose("issue", 2)], next_actions: index % 3 ? [] : ["revise-section"], effects_applied: [], executed_at: AT,
+			});
+		for (let index = 0; index < 12; index++)
+			put(workspace, `.planning/checkpoints/${section}-gate-${index}.json`, {
+				schema: "panwrite.project.checkpoint/v1", id: `${section}-gate-${index}`, project_id: PROJECT, kind: "decision",
+				status: "pending", blocking: index % 2 === 0, scope_uri: `project://sections/${section}`, request: prose("Decide", index),
+				options: ["keep", "revise", "drop"].map((id) => ({ id, label: id, implication: prose(id, index) })), resume_action: "write-section", created_at: AT,
+			});
+	}
+}
+
 const SERVED = { id: "panwrite", prompts: ["panwrite:check-todos", "panwrite:plan-section", "panwrite:progress", "panwrite:write-section", "panwrite:research-gap"] };
 
 async function withDesk(run: (host: Host, workspace: string) => Promise<void>, plugin: typeof SERVED | null = null): Promise<void> {
@@ -972,6 +1001,86 @@ test("the author's approval links the plan it approves, in the same commit", () 
 		assert.equal(((await host.tool("readiness", { section: "introduction" })).data as Json).ready, true);
 	}, SERVED));
 
+test("a family past its full budget lists one digest row per record: a validation's outcome, a checkpoint's state and trust", () =>
+	withDesk(async (host, workspace) => {
+		const small = await host.tool("read_record", { uri: "project://checkpoints" });
+		assert.equal((small.data as Json).form, "full", "two gates still come back in full");
+		largeFamilies(workspace);
+		const validations = await host.tool("read_record", { uri: "project://validations" });
+		assert.equal((validations.data as Json).form, "digest");
+		assert.match(validations.text, /holds 60 records, \d+ KB in full, so this read lists 60 as one digest row each.*Read a record at its uri for every field.*\?section=<section id>/);
+		assert.deepEqual((validations.data as Json).omitted, [], "60 digest rows fit one page");
+		const row = ((validations.data as Json).records as Json[]).find((entry) => entry.uri === "project://validations/methods-review-3") as Json;
+		assert.deepEqual(row, { uri: "project://validations/methods-review-3", action_id: "review-section", validator_role: "section-reviewer", subject_uri: "project://paper/methods", status: "issues-found", executed_at: AT, failed_checks: ["claims"], issues: 2 });
+		// A malformed record still lists, without failing the other rows.
+		put(workspace, ".planning/validations/results-broken.json", { ...read(workspace, ".planning/validations/results-review-0.json"), id: "results-broken", checks: [null, 7] });
+		const tolerant = await host.tool("read_record", { uri: "project://validations" });
+		assert.deepEqual((((tolerant.data as Json).records as Json[]).find((entry) => entry.uri === "project://validations/results-broken") as Json).failed_checks, []);
+		const checkpoints = await host.tool("read_record", { uri: "project://checkpoints" });
+		assert.equal((checkpoints.data as Json).form, "digest");
+		const gate = ((checkpoints.data as Json).records as Json[]).find((entry) => entry.uri === "project://checkpoints/results-gate-0") as Json;
+		assert.deepEqual(gate, { uri: "project://checkpoints/results-gate-0", kind: "decision", scope_uri: "project://sections/results", status: "pending", blocking: true, created_at: AT, trust: "pending" });
+		assert.ok(((checkpoints.data as Json).records as Json[]).every((entry) => entry.record === undefined && entry.sha256 === undefined && entry.request === undefined), "a digest row carries no body or version");
+	}));
+
+test("?section= keeps one section's records, by subject, scope or manuscript, and refuses an unknown section or query", () =>
+	withDesk(async (host, workspace) => {
+		largeFamilies(workspace);
+		const methods = await host.tool("read_record", { uri: "project://validations?section=methods" });
+		const uris = ((methods.data as Json).records as Json[]).map((entry) => String(entry.uri));
+		assert.equal(uris.length, 20);
+		assert.ok(uris.every((uri) => uri.startsWith("project://validations/methods-")), "plan and manuscript subjects both count, no other section's");
+		assert.equal((methods.data as Json).uri, "project://validations?section=methods");
+		assert.match(methods.text, /holds 20 records about section methods/);
+		const gates = await host.tool("read_record", { uri: "project://checkpoints?section=introduction" });
+		assert.deepEqual(((gates.data as Json).records as Json[]).map((entry) => String(entry.uri).split("/").pop()).filter((id) => !id?.startsWith("introduction-")), [PLAN_GATE, GATE], "the plan gate's scope is inside the section");
+		assert.equal(((gates.data as Json).records as Json[]).length, 14);
+		// Paging keeps the section: a narrowed family pages past its own records only, in id order.
+		for (let index = 0; index < 400; index++) put(workspace, `.planning/validations/methods-extra-${String(index).padStart(3, "0")}.json`, { ...read(workspace, ".planning/validations/methods-review-1.json"), id: `methods-extra-${String(index).padStart(3, "0")}` });
+		const seen: string[] = [];
+		let pages = 0;
+		let pageUri: string | null = "project://validations?section=methods";
+		while (pageUri) {
+			const page = await host.tool("read_record", { uri: pageUri });
+			pages++;
+			seen.push(...((page.data as Json).records as Json[]).map((entry) => String(entry.uri).split("/").pop() as string));
+			const link = /read the next page with (\S+?)\.(?:\s|$)/u.exec(page.text);
+			if (link) assert.match(link[1] as string, /^project:\/\/validations\?section=methods&after=/u);
+			pageUri = link ? (link[1] as string) : null;
+		}
+		assert.ok(pages > 1, "420 digest rows span more than one page");
+		assert.ok(seen.length === 420 && new Set(seen).size === 420, `every methods validation once, got ${seen.length}`);
+		assert.deepEqual(seen, [...seen].sort());
+		assert.ok(seen.every((id) => id.startsWith("methods-")));
+		const one = await host.tool("read_record", { uri: "project://sections?section=results" });
+		assert.deepEqual(((one.data as Json).records as Json[]).map((entry) => entry.uri), ["project://sections/results"]);
+		const refusal = async (uri: string) => {
+			try {
+				return JSON.stringify(await host.tool("read_record", { uri }));
+			} catch (error) {
+				return error instanceof Error ? error.message : String(error);
+			}
+		};
+		assert.match(await refusal("project://validations?section=nowhere"), /there is no section nowhere/);
+		assert.match(await refusal("project://validations?status=failed"), /unknown query; a family read takes section=<section id> and after=<record id>/);
+	}));
+
+test("a record listed by digest still reads in full, with the version to write it back", () =>
+	withDesk(async (host, workspace) => {
+		largeFamilies(workspace);
+		const listed = await host.tool("read_record", { uri: "project://validations" });
+		assert.equal((listed.data as Json).form, "digest");
+		const full = await host.tool("read_record", { uri: "project://validations/methods-review-3" });
+		assert.deepEqual((full.data as Json).record, read(workspace, ".planning/validations/methods-review-3.json"));
+		assert.equal((full.data as Json).sha256, sha(workspace, ".planning/validations/methods-review-3.json"));
+		assert.equal((full.data as Json).revision ?? null, null, "a validation is versioned by sha256, not revision");
+		const outline = await host.tool("read_record", { uri: "project://structure/outline" });
+		assert.equal((outline.data as Json).revision, 1);
+		const gate = await host.tool("read_record", { uri: "project://checkpoints/results-gate-0" });
+		assert.equal(((gate.data as Json).record as Json).request, read(workspace, ".planning/checkpoints/results-gate-0.json").request);
+		assert.equal((gate.data as Json).trust, "pending");
+	}));
+
 test("a family URI reads every record of that family in one call, and names what it leaves out", () =>
 	withDesk(async (host, workspace) => {
 		const source = (id: string, title: string) => ({
@@ -988,13 +1097,20 @@ test("a family URI reads every record of that family in one call, and names what
 		const records = (both.data as Json).records as Json[];
 		assert.deepEqual(records.map((entry) => (entry.record as Json).id), ["source-a", "source-b"]);
 		assert.equal(records[0]?.sha256, (await host.tool("read_record", { uri: "project://sources/source-a" }) as { data: Json }).data.sha256);
-		// A family past the read's budget returns what fits and names the rest.
-		put(workspace, ".planning/sources/source-c.json", source("source-c", "C".repeat(60 * 1024)));
+		// A family too large to return in full lists one digest row per record, with no body or version.
+		put(workspace, ".planning/sources/source-c.json", source("source-c", "C".repeat(20 * 1024)));
+		const listed = await host.tool("read_record", { uri: "project://sources" });
+		assert.equal((listed.data as Json).form, "digest");
+		assert.deepEqual(((listed.data as Json).records as Json[]).map((row) => row.citation_key), ["sourcea", "sourceb", "sourcec"]);
+		// Past the page budget, even digest rows name the rest for the next page.
+		for (let index = 0; index < 600; index++) put(workspace, `.planning/sources/source-z${index}.json`, source(`source-z${index}`, "Z"));
 		const capped = await host.tool("read_record", { uri: "project://sources" });
-		assert.deepEqual((capped.data as Json).omitted, ["source-c"]);
-		assert.match(capped.text, /1 more not returned, to keep this read small; read the next page with project:\/\/sources\?after=source-b/);
-		const next = await host.tool("read_record", { uri: "project://sources?after=source-b" });
-		assert.deepEqual(((next.data as Json).records as Json[]).map((entry) => (entry.record as Json).id), ["source-c"]);
+		const omitted = (capped.data as Json).omitted as string[];
+		assert.ok(omitted.length > 0, capped.text);
+		const last = String((((capped.data as Json).records as Json[]).at(-1) as Json).uri).split("/").pop();
+		assert.match(capped.text, new RegExp(`${omitted.length} more not returned, to keep this read small; read the next page with project://sources\\?after=${last}\\.`, "u"));
+		const next = await host.tool("read_record", { uri: `project://sources?after=${last}` });
+		assert.equal(String((((next.data as Json).records as Json[])[0] as Json).uri), `project://sources/${omitted[0]}`);
 		// Sections are a family too, read from each section's own directory.
 		const sections = await host.tool("read_record", { uri: "project://sections" });
 		assert.deepEqual(((sections.data as Json).records as Json[]).map((entry) => entry.uri), ["project://sections/introduction"]);
