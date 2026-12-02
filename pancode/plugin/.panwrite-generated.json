@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "6d446dc6153fd9de171cf02a9443731d2a2a6f94e0a030803a99dad12c6297a8",
+  "sourceHash": "b6cb155795c83c145904060470f8ca72038af89e298ecfce91e0774a19a18bb6",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -250,7 +250,7 @@
     },
     {
       "path": "dev.pancode/prompts/panwrite/create-outline.md",
-      "sha256": "319b9ae9ded5d88a86332ef5d4c8ab1234c19b39ff3b311d0bfd93cc4796338d"
+      "sha256": "fcac1a18d2008c0fa9c6661c01bb9cd6dd4e5c38a5ce50a2059eef96186cd85d"
     },
     {
       "path": "dev.pancode/prompts/panwrite/create-poster.md",
@@ -290,7 +290,7 @@
     },
     {
       "path": "dev.pancode/prompts/panwrite/new-paper.md",
-      "sha256": "ec32e8a04382d9ad3ef6d1334597e0f9e8905d40b560cd92306e590aca7478b9"
+      "sha256": "674422377955d1fa045469ed4d9ca9b998157f289e1733835b331896b190ddc3"
     },
     {
       "path": "dev.pancode/prompts/panwrite/pause-writing.md",

@@ -702,6 +702,12 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
     assert.strictEqual(source.includes('This action creates no checkpoint, so ask its gate question with `ask_user`'), !creates, `${id}: ask_user branch`);
     assert.strictEqual(source.includes('When none exists yet, create it pending through `extension_panwrite__record`'), creates, `${id}: checkpoint branch`);
   }
+  // Live headless runs worded these two ask_user headers anew each run, so no answers file matched them.
+  for (const [id, header] of [['new-paper', 'Create the project records'], ['create-outline', 'Approve the outline']]) {
+    const source = planText(plansById.get('pancode-plugin'), `dev.pancode/prompts/panwrite/${id}.md`);
+    assert.ok(source.includes(`with \`header\` exactly "${header}" every time`), `${id}: fixed gate header`);
+  }
+  assert.ok(!planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/plan-section.md').includes('with `header` exactly'), 'checkpoint gates get no fixed header');
   // Live, a discuss step read a 172 KB snapshot doc whole and PanCode ended the turn on its observation budget.
   assert.ok(planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/discuss-section.md').includes('Read a large source or manuscript by section with `grep` and a bounded `read` range, never whole'), 'desk prompts bound large reads');
   assert.ok(fs.readFileSync(path.join(ROOT, 'protocol/project/README.md'), 'utf8').includes('Read a large source or manuscript by section'), 'the protocol bounds large reads');

@@ -9,7 +9,7 @@ its README in PanCode's `hub/packs/extensions/campaign/`.
 | Path | What it is |
 | --- | --- |
 | `fixture/` | The project each entry gets a fresh copy of: an author brief, closed-world synthetic benchmark observations, and locked, deferred and discretionary author decisions. The data is invented and makes no empirical claim. |
-| `answers.yaml` | The scripted author. It approves `/panwrite:new-paper` creating exactly the records it previewed, declines the desk's "Apply this change?" question by its fixed id `panwrite.confirm-write`, so no run lowers the author's controls, and answers every desk gate with "Keep it pending", so no gate is decided for the author and `/panwrite:advance` stops at the first one. |
+| `answers.yaml` | The scripted author. It approves `/panwrite:new-paper` creating exactly the records it previewed and approves the proposed outline, both by their fixed headers ("Create the project records", "Approve the outline"), declines the desk's "Apply this change?" question by its fixed id `panwrite.confirm-write`, so no run lowers the author's controls, and answers every desk gate with "Keep it pending", so no gate is decided for the author and `/panwrite:advance` stops at the first one. |
 | `roster.example.yaml` | A roster to copy and point at your own connections and models. |
 
 Install PanCode's bundled campaign pack (`pancode hub install
