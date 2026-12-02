@@ -120,13 +120,15 @@ const SKIN = JSON.parse(readFileSync(new URL("../skins/panwrite.json", import.me
 const RECORD_LIMIT = 1024 * 1024;
 const PHASES = ["initialized", "mapped", "outlining", "planning", "writing", "reviewing", "ready", "delivered"] as const;
 const WORDMARK = [
-	"██╗    ██╗████████╗███████╗      ██████╗ ",
-	"██║    ██║╚══██╔══╝██╔════╝      ██╔══██╗",
-	"██║ █╗ ██║   ██║   █████╗  █████╗██████╔╝",
-	"██║███╗██║   ██║   ██╔══╝  ╚════╝██╔═══╝ ",
-	"╚███╔███╔╝   ██║   ██║           ██║     ",
-	" ╚══╝╚══╝    ╚═╝   ╚═╝           ╚═╝     ",
+	"██████╗  █████╗ ███╗   ██╗██╗    ██╗██████╗ ██╗████████╗███████╗",
+	"██╔══██╗██╔══██╗████╗  ██║██║    ██║██╔══██╗██║╚══██╔══╝██╔════╝",
+	"██████╔╝███████║██╔██╗ ██║██║ █╗ ██║██████╔╝██║   ██║   █████╗  ",
+	"██╔═══╝ ██╔══██║██║╚██╗██║██║███╗██║██╔══██╗██║   ██║   ██╔══╝  ",
+	"██║     ██║  ██║██║ ╚████║╚███╔███╔╝██║  ██║██║   ██║   ███████╗",
+	"╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝ ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝",
 ];
+/** The wordmark's column width; the desk header sizes its art box to it. */
+const WORDMARK_WIDTH = Math.max(...WORDMARK.map((line) => line.length));
 const WORD_METHOD =
 	"Body words: front matter, headings, code, math, comments, citation keys and markup are left out; a word is a run of letters or digits, joined across an apostrophe or hyphen.";
 /** Files only the desk writes. A model tool call that would change one is refused. */
@@ -1884,7 +1886,7 @@ function header(desk: Desk): View {
 				dir: "row",
 				gap: 2,
 				children: [
-					{ t: "box", dir: "col", width: 42, children: [{ t: "art", lines: WORDMARK, tone: "brand" }] },
+					{ t: "box", dir: "col", width: WORDMARK_WIDTH, children: [{ t: "art", lines: WORDMARK, tone: "brand" }] },
 					{
 						t: "box",
 						dir: "col",
