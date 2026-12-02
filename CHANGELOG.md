@@ -58,11 +58,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rsync` and `tee`, and wrappers such as `env`, `sudo` and `timeout`, whose
   options the desk does not parse. An interpreter (`python3`, `node`, `perl`,
   `ruby`, `sh`, `bash`, `awk`, `eval` and the like) is refused in a call that
-  mentions `.planning` at all when it is a word of a non-reader command, or a
+  mentions the word `planning` anywhere (not only `.planning`) when it is a
+  word of a non-reader command, or a
   token of one split on whitespace, `=` or `!` (`find -exec python3`,
   `env -S "python3 …"`, `git -c alias.x='!python3 …'`); a reader's operands
   and `find`'s `.` path are not tested. This includes a script written by a
-  heredoc and run in the same call; read records through the desk's readOnly
+  heredoc and run in the same call. Inside a PanWrite project an interpreter
+  call whose script or flag name contains `planning`, such as
+  `node scripts/planning.js` or `python3 tools/report.py --planning-summary`,
+  is therefore refused too; read records through the desk's readOnly
   tools. In a
   call that names a desk path, a pipe into any non-reader, `xargs`, and an
   `alias`, function, `shopt`, `hash`, `unset` or `PATH` definition are
