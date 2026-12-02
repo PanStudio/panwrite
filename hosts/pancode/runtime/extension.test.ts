@@ -1874,6 +1874,11 @@ test("the bash guard judges what a command writes, not the .planning text it car
 			"rm {.,}planning/interactions/x.json",
 			"echo x > $'\\x2eplanning/interactions/x.json\\0z'",
 			`ls ${DESK} | cd /tmp`,
+			// An interpreter started by a program that is no listed wrapper.
+			"find . -maxdepth 0 -exec python3 -c \"open('.planning/inter'+'actions/x.json','w')\" \\;",
+			"find . -maxdepth 0 -exec sh -c 'echo x > .planning/inter\"\"actions/x.json' \\;",
+			"flock /tmp/l python3 -c \"open('.planning/inter'+'actions/x.json','w')\"",
+			"env -S \"python3 -c open('.planning/inter'+'actions/x.json','w')\"",
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");
