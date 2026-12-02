@@ -21,8 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `pancode mcp untrust pancite` revokes it. The id matches PanCite's own
   hub plugin and the `mcp_pancite__*` calls in the prompts, so with both
   plugins installed PanCode keeps one `pancite` server (the first plugin by
-  id, `pancite`, wins; PanWrite's is reported as shadowed), and an operator's
-  user or project `pancite` declaration still wins over both. `plugin.json`
+  id, `pancite`, wins), and an operator's user or project `pancite`
+  declaration still wins over both. On PanCode 0.9.0 to 0.9.6 the diagnostic
+  for the dropped copy carries no severity, so with PanWrite beside
+  `plugin:pancite` or beside a user-scope `pancite` (the 1.2.0 setup)
+  `pancode mcp list` prints it as an error and exits 1, although the kept
+  server works; PanCode is fixing this on its side. A host that auto-starts a
+  plugin's MCP servers will launch `uvx --from pancite==0.4.0` when it
+  installs the plugin. `plugin.json`
   gains no `mcpServers` and the plugin carries no `.mcp.json`.
 - Every desk gate question carries its checkpoint id as the interview
   question's `checkpoint`, so a `pancode run --answers` entry `id: <checkpoint>`
