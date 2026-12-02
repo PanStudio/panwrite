@@ -11,3 +11,7 @@ panstudio-panwrite-*.tgz
 
 # Local coding-team sprint plan
 /SPRINT-*.md
+
+# PanCode project-scope installs (machine-local copies of pancode/*)
+/.pancode/plugins/
+/.pancode/extensions/
