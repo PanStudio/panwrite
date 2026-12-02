@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PanCode: `/panwrite:new-paper` asks its approval to create the project records with the header "Create the project records", and `/panwrite:create-outline` asks its approval of the proposed outline with the header "Approve the outline", both through `ask_user` until they become desk checkpoints. Live headless runs worded both headers anew each run, so no `--answers` file could match them. The campaign's scripted author now matches both by header, approving the outline, and drops its `project://manifest` question-text regex.
 - PanCode: the desk promotes `next_step` and `gate` (`runtime.promote`, accepted since PanCode 0.9.0), so `/panwrite:advance` and the prompts that put gates to the author call them directly as tools instead of through `gateway`. A host that holds either one behind the gateway still reaches it through `gateway(op="call", ...)`, and advance stops for a missing desk only when `next_step` is neither attached nor known to the gateway. Every other desk tool stays on the gateway.
 
+### Fixed
+
+- PanCode: the desk no longer creates an empty `.planning/` in a folder with no PanWrite project. `measure_section` and a rejected `record` call took the write lock, which created `.planning/`, before learning there was no project, and since 1.4.0 the bash guard counts any existing `.planning/` as a project, so the desk turned its own guard on there. The lock now creates `.planning/` only for the armed action that creates the project manifest (new-paper). Every other path reports that there is no project here. An existing `.planning/` still counts as a project.
+
 ## [1.4.0] - 2026-12-01
 
 ### Changed
