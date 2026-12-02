@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "9dc8f4ef0376d885688b660e8587d498c16988c59ba4a2e6b473e4b05faa8135",
+  "sourceHash": "ed18b90a35899ccbcda0b871808ac84b209a1ffc3c19d1dbf8380ce34e77d0ea",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -334,7 +334,7 @@
     },
     {
       "path": "dev.pancode/prompts/panwrite/research-gap.md",
-      "sha256": "7be62a47d855d187aeaf8ae7667f1a61d2b09c59915e10f06dfe5f9d09ca311f"
+      "sha256": "3447c19b8b6320922b6c170526ee2a6b2d9b971e8961f5cba0e7de83b02a8a1d"
     },
     {
       "path": "dev.pancode/prompts/panwrite/resume-writing.md",

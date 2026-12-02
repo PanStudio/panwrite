@@ -656,11 +656,13 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
       'call them directly without a gateway `find` or `describe`',
       'gateway(op="call", capability="mcp_pancite__search-papers", args={query, providers, limit})',
       '  - mcp_pancite__search-papers\n  - mcp_pancite__resolve-paper\n  - mcp_pancite__verify-citation\n  - mcp_pancite__get-citation\n',
-      'Only if the gateway reports no MCP server named `pancite`',
+      'If the gateway reports no MCP server named `pancite`, or reports `pancite` declared but not usable',
+      'trusting it (`pancode mcp trust pancite`) gives better results',
+      'A trusted, running `pancite` that refuses a call has refused it',
       'MCP connections are session-owned and unavailable in delegated workers',
       'do not call `ask_user` again for each query',
-      'may yolo instead run the bundled `citation-search --backend=pancite`',
-      'An operator-set offline flag, unavailable companion, or host refusal stops this route',
+      'yolo instead runs the bundled `citation-search --backend=pancite`',
+      'An operator-set offline flag, unavailable companion, or host refusal of the dispatcher stops this route',
       'Never bypass a gateway refusal by rerunning the same denied request through `bash`'
     ],
     'prompts/panwrite/write-section.md': [

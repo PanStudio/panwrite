@@ -51,6 +51,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `/panwrite:research-gap` falls back to the bundled `citation-search`
+  dispatcher, as in 1.2.0, when `pancite` is declared but not usable
+  (untrusted or not running), not only when no `pancite` server exists, and
+  tells the author in one line that `pancode mcp trust pancite` gives better
+  results. A trusted, running `pancite` that refuses a call still stops the
+  route and is never bypassed
 - The PanCode desk records an answer PanCode marks as scripted, one a
   `pancode run --answers` file gave, as the script's and never as the
   author's. The sealed interaction carries `answered_by: scripted` and the
