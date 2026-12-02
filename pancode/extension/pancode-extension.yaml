@@ -2,10 +2,10 @@
 id: panwrite
 plugin: panwrite
 name: PanWrite
-version: 1.2.0
+version: 1.3.0
 description: "The PanWrite writing desk for PanCode; paper state, gates and the write guard run in code."
 license: Apache-2.0
-compatibility: { pancode: ">=0.9.0" }
+compatibility: { pancode: ">=0.9.6" }
 runtime:
   api: 2
   entrypoint: runtime/extension.ts

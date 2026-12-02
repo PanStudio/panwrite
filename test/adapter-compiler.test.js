@@ -855,7 +855,7 @@ record('the plugin and extension manifests resolve locally', () => {
   const pluginPlan = plansById.get('pancode-plugin');
   const pancodeExtension = JSON.parse(planText(pluginPlan, 'plugin.json')).extensions['dev.pancode'];
   assert.strictEqual(pancodeExtension.manifestVersion, 1);
-  assert.strictEqual(pancodeExtension.compatibility.pancode, '>=0.9.0');
+  assert.strictEqual(pancodeExtension.compatibility.pancode, '>=0.9.6');
   assert.deepStrictEqual(pancodeExtension.resources, {
     skills: 'skills',
     prompts: 'dev.pancode/prompts',
@@ -871,7 +871,7 @@ record('the plugin and extension manifests resolve locally', () => {
   assert.ok(!pancodeExtension.components.some((item) => item.kind === 'fleet'));
   const extensionPlan = plansById.get('pancode-extension');
   assert.strictEqual(extensionPlan.root, path.join(ROOT, 'pancode', 'extension'));
-  assert.match(planText(extensionPlan, 'pancode-extension.yaml'), /^compatibility: \{ pancode: ">=0\.9\.0" \}$/m);
+  assert.match(planText(extensionPlan, 'pancode-extension.yaml'), /^compatibility: \{ pancode: ">=0\.9\.6" \}$/m);
 
   // Claude Code, Codex and Copilot CLI install this plugin from the repository
   // marketplaces for its skills. A top-level directory they auto-scan would

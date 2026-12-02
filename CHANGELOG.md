@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
 ### Added
 
 - The Agent Plugin declares PanCite as an MCP server in a root `mcp.json`,
@@ -31,6 +33,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   id `panwrite.confirm-write`, which no kebab checkpoint id can equal, and
   `evaluation/campaign/answers.yaml` now declines it by that id instead of
   leaving it to the catch-all, which offered no valid choice for it.
+- `answered_by` and `script` on interaction records, and `scripted` as a
+  checkpoint's `resolution.resolved_by`; an interaction without `answered_by`
+  reads as the author's
+- The campaign in `evaluation/campaign/` starts `/panwrite:new-paper` from the
+  fixture's `project-brief.md` and `author-decisions.json`, and its answers
+  file approves new-paper creating exactly the records it previewed (a note,
+  since the agent words that question anew each run), keeps every desk gate
+  pending and declines `panwrite.confirm-write`. The README says the campaign
+  pack and both PanWrite packages must be installed at user scope, since each
+  entry runs in a fresh fixture copy. The first live run (PanCode 0.9.6,
+  `copilot`/`claude-sonnet-5.5`) completed `done` in 46.2 s with 5 records
+  valid against their schemas and no desk gate reached
+- Package tests that `pancode extensions test pancode/extension` runs pass
+  69/69 under PanCode 0.9.6, including an answers entry by checkpoint id
+  deciding a gate
 
 ### Changed
 
@@ -54,22 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answers-file entry, writes nothing
 - A sealed author answer stands only behind a resolution recorded with
   `resolved_by: author`; a resolution with no `resolved_by` is unattested
-
-### Added
-
-- `answered_by` and `script` on interaction records, and `scripted` as a
-  checkpoint's `resolution.resolved_by`; an interaction without `answered_by`
-  reads as the author's
+- Both packages require PanCode `>=0.9.6`, the release question `checkpoint`
+  and the plugin `mcp.json` were verified on; PanCode's changelog does not
+  record either arriving earlier
 
 ### Fixed
 
-- The desk's wordmark spells PANWRITE, replacing the old WTF-P name, in a
-  two-row half-block style 32 columns wide. PanCode cuts an `art` line to its
-  box with an ellipsis and keeps a fixed-width box whole beside the title, so
-  the 64-column block-letter version left the title about 14 columns on an
-  80-column terminal; the compact one leaves it 46 there, and the header still
-  reads beside the title down to about 42 columns.
-
+- The desk wordmark spells PANWRITE instead of the old WTF-P name, compact
+  enough to leave the title room in an 80-column header
 
 ## [1.2.0] - 2026-12-01
 
@@ -1272,7 +1281,8 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/PanStudio/panwrite/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/PanStudio/panwrite/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/PanStudio/panwrite/compare/v0.9.1...v1.0.0

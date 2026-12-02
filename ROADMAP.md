@@ -135,6 +135,11 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 - [ ] Add visual figure and chart review workflows
 - [ ] Add citation-network visualization and graph export
 - [ ] Accumulate comparable observed behavioral baselines across client/model releases
+- [ ] Large desk family reads: past a size limit, list one digest row per record (a validation's action, role, subject, status, failed checks, issue count; a checkpoint's kind, scope, status, blocking, trust) and accept a `?section=<id>` filter
+- [ ] Declare `readOnly` on the desk's `status`, `read_record` and `readiness` tools, listed under `ignorable`
+- [ ] Promote the desk's `next_step` and `gate` tools so prompts call them directly
+- [ ] Pin the armed write guard and advance-run progress in context, refreshed after each step and gate
+- [ ] One desk step per turn on small or uncached routes (`turnPolicy` step on the advance prompt, once `next_step` is promoted)
 
 ---
 

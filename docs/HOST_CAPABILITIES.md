@@ -4,9 +4,9 @@ PanCode is PanWrite's native host. PanWrite compiles its canonical `protocol/` s
 
 The repository marketplaces (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `.github/plugin/marketplace.json`) point directly at `./pancode/plugin` so Claude Code, Codex, and Copilot CLI can load the seven portable Agent Skills without a separate vendor envelope.
 
-## PanCode 0.9.0
+## PanCode 0.9.6
 
-PanWrite installs into PanCode 0.9.0 or newer as two packages that PanCode installs itself: the Agent Plugin `pancode/plugin` through `pancode hub`, and the writing desk `pancode/extension` through `pancode extensions`. Both declare `pancode: ">=0.9.0"`, in `extensions["dev.pancode"].compatibility` of `plugin.json` and in `compatibility` of `pancode-extension.yaml`. Native discovery is not yet recorded in this document; in a disposable PanCode profile the commands are:
+PanWrite installs into PanCode 0.9.6 or newer as two packages that PanCode installs itself: the Agent Plugin `pancode/plugin` through `pancode hub`, and the writing desk `pancode/extension` through `pancode extensions`. Both declare `pancode: ">=0.9.6"`, in `extensions["dev.pancode"].compatibility` of `plugin.json` and in `compatibility` of `pancode-extension.yaml`. Native discovery is not yet recorded in this document; in a disposable PanCode profile the commands are:
 
 ```bash
 pancode hub validate ./pancode/plugin

@@ -927,7 +927,7 @@ function pancodePluginManifest(model) {
     manifestVersion: 1,
     // The plugin installs with the desk, which judges only what PanCode sends
     // a hook.
-    compatibility: { pancode: '>=0.9.0' },
+    compatibility: { pancode: '>=0.9.6' },
     resources: {
       skills: 'skills', prompts: 'dev.pancode/prompts', agents: 'dev.pancode/agents',
       playbooks: playbookRoot
