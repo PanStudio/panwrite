@@ -8,7 +8,8 @@ answers:
     choice: Keep my current settings
 
   # /panwrite:new-paper's approval to create the project records it previewed.
-  # Given the brief, run 3 (PanCode 0.9.6) asked no intake and only this. The
+  # Given the brief, the final live run (PanCode 0.9.6) asked no intake and
+  # only this. The
   # agent words it and labels its options anew each run, so this is a note.
   - match: "[Cc]reat(e|ing) .*records"
     note: Approved. Create exactly the records you previewed under .planning/, and nothing else.
