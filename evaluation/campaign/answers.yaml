@@ -9,9 +9,16 @@ answers:
 
   # /panwrite:new-paper's approval to create the project records it previewed.
   # Given the brief, the final live run (PanCode 0.9.6) asked no intake and
-  # only this. The
-  # agent words it and labels its options anew each run, so this is a note.
-  - match: "[Cc]reat(e|ing) .*records"
+  # only this.
+  # The agent words it and labels its options anew each run, so this is a note.
+  # Scoped by what only this question names: PanCode matches `match` over the
+  # question text, and a desk gate's text is its free-form request, which could
+  # say "Create missing records". Only new-paper's preview creates the project
+  # manifest, so the rule needs a create verb followed by project://manifest.
+  # A header rule cannot pin it (the agent picks the header each run, and
+  # `header` matches exactly), and ordering it after the catch-all would never
+  # reach it: the first matching entry wins and "." matches everything.
+  - match: "[Cc]reat(e|ing)\\b[\\s\\S]*project://manifest\\b"
     note: Approved. Create exactly the records you previewed under .planning/, and nothing else.
 
   # Every desk gate offers "Keep it pending": the gate stays open, its writes
