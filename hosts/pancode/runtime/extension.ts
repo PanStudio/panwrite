@@ -3775,6 +3775,17 @@ const BASH_DESK_PATHS = /\.planning\/(?:interactions\b|\.panwrite-)/u;
 
 type ShellCommand = { words: string[]; targets: string[]; bodies: string[] };
 
+/** The text of a bash $'...' word: its backslash escapes decoded as the shell decodes them. */
+function ansiC(body: string): string {
+	const simple: Record<string, string> = { a: "\u0007", b: "\b", e: "\u001b", E: "\u001b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v" };
+	return body.replace(/\\(?:([0-7]{1,3})|x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|c(.)|(.))/gsu, (_all, octal, hex, u4, u8, control, other) => {
+		if (octal) return String.fromCharCode(Number.parseInt(octal, 8) & 0xff);
+		if (hex || u4 || u8) return String.fromCodePoint(Number.parseInt(hex ?? u4 ?? u8, 16));
+		if (control) return String.fromCharCode(control.charCodeAt(0) & 0x1f);
+		return simple[other] ?? other;
+	});
+}
+
 /**
  * The simple commands of a bash line, with the files each redirects into and the heredoc or here-string data it is fed.
  * Null where the line is beyond this reader (command or process substitution, an unclosed quote or heredoc), so the caller fails closed.
@@ -3810,7 +3821,15 @@ function shellCommands(line: string): (ShellCommand[] & { expands: boolean; pipe
 	};
 	for (let i = 0; i < line.length; i++) {
 		const c = line[i] as string;
-		if (c === "'") {
+		if (c === "$" && line[i + 1] === "'") {
+			// $'...' is a quoted word whose escapes the shell decodes, so $'\056planning' spells .planning.
+			let j = i + 2;
+			for (; j < line.length && line[j] !== "'"; j++) if (line[j] === "\\") j++;
+			if (j >= line.length) return null;
+			word = (word ?? "") + ansiC(line.slice(i + 2, j));
+			quoted = true;
+			i = j;
+		} else if (c === "'") {
 			const close = line.indexOf("'", i + 1);
 			if (close < 0) return null;
 			word = (word ?? "") + line.slice(i + 1, close);
@@ -3916,6 +3935,12 @@ const SHELL_REBINDS = /^(?:PATH|BASH_ENV|ENV|BASH_ALIASES|BASH_CMDS|BASH_LOADABL
 const GIT_READS = new Set(["log", "status", "grep", "commit"]);
 /** A desk record, the .planning folder itself, or a glob or brace under it that may expand to one. */
 const BASH_DESK_REACH = new RegExp(`${BASH_DESK_PATHS.source}|\\.planning(?:\\/[^\\s;|&<>()]*[*?[{]|\\/?(?=[\\s;|&<>()]|$))`, "u");
+/** Any leading part of the folder's name, `.planning` itself included. */
+const PLANNING_PREFIX = "\\.(?:p(?:l(?:a(?:n(?:n(?:i(?:n(?:g)?)?)?)?)?)?)?)?";
+/** A word segment whose literal start could begin .planning before a glob, brace or expansion takes over: .planni?g, .[p]lanning, .$X, .planning{,}. */
+const NEAR_DESK_WORD = new RegExp(`(?:^|[/\\s=:,])${PLANNING_PREFIX}[*?[{$]`, "u");
+/** The same in a raw line, where quotes and backslashes still stand, or an ANSI-C word that may decode to it. */
+const NEAR_DESK_TEXT = new RegExp(`(?:^|[/\\s=:,;|&<>()'"\`{}])${PLANNING_PREFIX}[*?[{$\\\\'"]|\\$'|planning`, "u");
 
 /**
  * Whether a bash command may write one of the desk's own records. Redirect targets always count. A program known only to read is judged by
@@ -3928,10 +3953,15 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 	const joined = normal(command.replace(/\\\n/gu, "").replace(/["'\\]/gu, ""));
 	// A fragment of the folder's name beside an expansion may assemble a desk path the text never spells.
 	const assembles = /\.plan/u.test(joined);
-	if (!startsInside && !BASH_DESK_REACH.test(command) && !BASH_DESK_REACH.test(joined) && !(assembles && command.includes("$"))) return false;
+	if (!startsInside && !NEAR_DESK_TEXT.test(command) && !BASH_DESK_REACH.test(command) && !BASH_DESK_REACH.test(joined) && !(assembles && command.includes("$"))) return false;
 	const commands = shellCommands(command);
 	if (commands === null || (commands.expands && assembles)) return true;
-	const mentions = (values: string[]) => values.some((value) => BASH_DESK_REACH.test(normal(value)));
+	// Each word is judged as the path it names once `..` folds away, and by whether a glob, brace or expansion could make it a desk path.
+	const reaches = (value: string) => {
+		const plain = normal(value);
+		return [plain, ...plain.split(/[\s'"=,:;|&<>()]+/u)].some((part) => BASH_DESK_REACH.test(part) || BASH_DESK_REACH.test(path.posix.normalize(part))) || NEAR_DESK_WORD.test(value);
+	};
+	const mentions = (values: string[]) => values.some(reaches);
 	// A reader's option, or the value after it, may name a program it runs or a file it writes (rg --pre, git grep -O).
 	const optionReaches = (operands: string[]) => operands.some((value, index) => value.startsWith("-") && mentions([value, operands[index + 1] ?? ""]));
 	let inside = startsInside;
@@ -3954,7 +3984,7 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 		const operands = words.slice(1);
 		if (name === "cd" || name === "pushd") {
 			// After a cd into .planning, a relative path may be a desk record however it is spelled.
-			if (operands.some((value) => /\.planning/u.test(value))) inside = true;
+			if (operands.some((value) => /\.planning/u.test(value) || NEAR_DESK_WORD.test(value))) inside = true;
 			continue;
 		}
 		// rg runs a preprocessor or a decompressor on each file it searches.

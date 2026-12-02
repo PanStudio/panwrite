@@ -1845,6 +1845,18 @@ test("the bash guard judges what a command writes, not the .planning text it car
 			`function cat { tee "$@"; }; cat ${DESK}`,
 			`hash -p /usr/bin/tee cat; cat ${DESK}`,
 			`PATH=./tools cat ${DESK}`,
+			// Near-miss spellings: a path through `..`, a brace, a glob or expansion that may begin .planning, an ANSI-C escape.
+			"echo x > .planning/sections/../interactions/x.json",
+			"echo x > .planning/sections/../.panwrite-journal.json",
+			"tee .planning{,}/interactions/x",
+			"rm .planni?g/interactions/x.json",
+			"rm .[p]lanning/interactions/x.json",
+			"rm .pl*/interactions/x.json",
+			"X=planning; rm .$X/interactions/x.json",
+			"X=planning; echo x > .${X}/interactions/x.json",
+			"rm $'\\056planning/interactions/x.json'",
+			"echo x > $'\\x2eplanning'/interactions/x.json",
+			"cd .planni?g && rm interactions/x.json",
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");
