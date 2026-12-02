@@ -1092,7 +1092,9 @@ test("the manifest promotes exactly next_step and gate within PanCode's promotio
 		const rawSchema = /\n {6}inputSchema: (.*)/u.exec(block)?.[1] ?? "";
 		assert.ok(rawDescription.length > 0 && rawSchema.length > 0, `${name} has a description and an input schema`);
 		const description = JSON.parse(rawDescription) as string;
-		const inputSchema = JSON.parse(rawSchema) as unknown;
+		// inputSchema is a YAML flow map ({ type: object, ... }): quote its bare words to read it as JSON.
+		// Booleans come back as strings, so the byte count is an upper bound by a few bytes.
+		const inputSchema = JSON.parse(rawSchema.replace(/("(?:[^"\\]|\\.)*")|([A-Za-z_][\w-]*)/gu, (match, quoted: string | undefined) => quoted ?? JSON.stringify(match))) as unknown;
 		assert.ok(Buffer.byteLength(description, "utf8") + Buffer.byteLength(JSON.stringify(inputSchema), "utf8") <= 2048, `${name} description plus input schema fits 2048 bytes`);
 	}
 });

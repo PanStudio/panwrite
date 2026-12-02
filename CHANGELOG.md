@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- PanCode: the desk promotes `next_step` and `gate` (`runtime.promote`, accepted since PanCode 0.9.0), so `/panwrite:advance` and the prompts that put gates to the author call them directly as tools instead of through `gateway`. A host that holds either one behind the gateway still reaches it through `gateway(op="call", ...)`, and advance stops for a missing desk only when `next_step` is neither attached nor known to the gateway. Every other desk tool stays on the gateway.
+
 ## [1.4.0] - 2026-12-01
 
 ### Changed
