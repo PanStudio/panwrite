@@ -120,13 +120,15 @@ const HELP = JSON.parse(readFileSync(new URL("./help.json", import.meta.url), "u
 const SKIN = JSON.parse(readFileSync(new URL("../skins/panwrite.json", import.meta.url), "utf8")) as ExtensionSkin;
 const RECORD_LIMIT = 1024 * 1024;
 const PHASES = ["initialized", "mapped", "outlining", "planning", "writing", "reviewing", "ready", "delivered"] as const;
+/**
+ * The desk's wordmark: PANWRITE in two rows of half blocks, 32 columns. PanCode
+ * cuts an art line to its box with an ellipsis and keeps a fixed-width box whole
+ * beside the title, and an extension is not told the terminal width, so the
+ * wordmark stays narrow enough to leave the title most of an 80-column row.
+ */
 const WORDMARK = [
-	"██████╗  █████╗ ███╗   ██╗██╗    ██╗██████╗ ██╗████████╗███████╗",
-	"██╔══██╗██╔══██╗████╗  ██║██║    ██║██╔══██╗██║╚══██╔══╝██╔════╝",
-	"██████╔╝███████║██╔██╗ ██║██║ █╗ ██║██████╔╝██║   ██║   █████╗  ",
-	"██╔═══╝ ██╔══██║██║╚██╗██║██║███╗██║██╔══██╗██║   ██║   ██╔══╝  ",
-	"██║     ██║  ██║██║ ╚████║╚███╔███╔╝██║  ██║██║   ██║   ███████╗",
-	"╚═╝     ╚═╝  ╚═╝╚═╝  ╚═══╝ ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝",
+	"█▀█ ▄▀█ █▄ █ █ █ █ █▀█ █ ▀█▀ █▀▀",
+	"█▀▀ █▀█ █ ▀█ ▀▄▀▄▀ █▀▄ █  █  ██▄",
 ];
 /** The wordmark's column width; the desk header sizes its art box to it. */
 const WORDMARK_WIDTH = Math.max(...WORDMARK.map((line) => line.length));

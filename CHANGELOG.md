@@ -61,6 +61,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   checkpoint's `resolution.resolved_by`; an interaction without `answered_by`
   reads as the author's
 
+### Fixed
+
+- The desk's wordmark spells PANWRITE, replacing the old WTF-P name, in a
+  two-row half-block style 32 columns wide. PanCode cuts an `art` line to its
+  box with an ellipsis and keeps a fixed-width box whole beside the title, so
+  the 64-column block-letter version left the title about 14 columns on an
+  80-column terminal; the compact one leaves it 46 there, and the header still
+  reads beside the title down to about 42 columns.
+
+
 ## [1.2.0] - 2026-12-01
 
 ### Changed
