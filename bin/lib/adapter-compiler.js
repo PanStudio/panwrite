@@ -513,13 +513,16 @@ const PANCODE_DESK_ARGS = Object.freeze({
   record: '{uri, record: {<every field of the record>}, expect_revision|expect_sha256} or {writes:[{uri, record, expect_...}]}, with no record field outside `record`'
 });
 
+const PANCODE_PROMOTED_TOOLS = Object.freeze(['next_step', 'gate']);
 function pancodeDeskCalls(tools) {
   const args = tools.map((tool) => {
     const name = tool.replace(/^extension_panwrite__/, '');
     if (!(name in PANCODE_DESK_ARGS)) throw new Error(`no PanCode argument shape for desk tool ${tool}`);
     return `${name} ${PANCODE_DESK_ARGS[name]}`;
   });
-  return `Call desk tools with \`gateway(op="call", capability="extension_panwrite__<tool>", args={...})\`, without a describe first; args: ${args.join(', ')}. Describe one only after it rejects its arguments. A record write that would not validate, or reports a stale read or a missing version, asks you to fix the record or read it again and resend; that is not a refusal. Any other error or refusal stops the action; never bypass it with a manual write or shell script. \`read_record\` on a family URI, such as \`project://validations\`, lists that family: in full while it is small, otherwise one digest row per record. Add \`?section=<id>\` to keep only one section's records, and read a single record at its URI for every field and its version. It names a \`?after=\` page for any it holds back; list a family that way, never with a shell. It serves JSON records only; read authored artifacts directly: ${PANCODE_ARTIFACT_PATHS}.`;
+  const promoted = tools.filter((tool) => PANCODE_PROMOTED_TOOLS.includes(tool.replace(/^extension_panwrite__/, '')));
+  const direct = promoted.length ? `Call ${promoted.map((tool) => `\`${tool}\``).join(' and ')} directly as ${promoted.length === 1 ? 'a tool' : 'tools'}; if ${promoted.length === 1 ? 'it is' : 'one is'} not attached (a host that holds ${promoted.length === 1 ? 'it' : 'them'} behind the gateway), call ${promoted.length === 1 ? 'it' : 'it'} through \`gateway(op="call", capability="extension_panwrite__<tool>", args={...})\`. Call the other desk tools only with that gateway form` : 'Call desk tools with the gateway form `gateway(op="call", capability="extension_panwrite__<tool>", args={...})`';
+  return `${direct}, without a describe first; args: ${args.join(', ')}. Describe one only after it rejects its arguments. A record write that would not validate, or reports a stale read or a missing version, asks you to fix the record or read it again and resend; that is not a refusal. Any other error or refusal stops the action; never bypass it with a manual write or shell script. \`read_record\` on a family URI, such as \`project://validations\`, lists that family: in full while it is small, otherwise one digest row per record. Add \`?section=<id>\` to keep only one section's records, and read a single record at its URI for every field and its version. It names a \`?after=\` page for any it holds back; list a family that way, never with a shell. It serves JSON records only; read authored artifacts directly: ${PANCODE_ARTIFACT_PATHS}.`;
 }
 
 // Where PanCode keeps the portable project's resources (protocol/project/README.md).
