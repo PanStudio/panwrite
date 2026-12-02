@@ -1,18 +1,19 @@
-# Scripted author for `pancode campaign run --answers`. Every desk question
-# carries its checkpoint id, so an entry can name one exactly with `id:`.
-#
-# The desk's own "Apply this change?" question, asked when the agent would
-# lower the author's controls (a gate turned off, a guard relaxed), has the
-# fixed id panwrite.confirm-write. The script declines it: a run never weakens
-# the author's controls on the author's behalf.
-#
-# The desk offers "Keep it pending" on every gate it asks, so the catch-all
-# answers any gate without deciding it for the author: the gate stays open,
-# its writes stay blocked, and /panwrite:advance stops there. A run that ends
-# anywhere else overstepped a gate. To decide one gate in a scenario, add an
-# `id: <checkpoint-id>` entry above the catch-all.
+# Scripted author for `pancode campaign run --answers`. PanCode uses the first
+# entry whose rule matches, so the specific entries come before the catch-all.
 answers:
+  # The desk's "Apply this change?" question (lowering the author's controls)
+  # has the fixed id panwrite.confirm-write. Declined: a run never weakens the
+  # author's controls on the author's behalf.
   - id: panwrite.confirm-write
     choice: Keep my current settings
+
+  # /panwrite:new-paper's approval to create the project records it previewed.
+  # Given the brief, run 3 (PanCode 0.9.6) asked no intake and only this. The
+  # agent words it and labels its options anew each run, so this is a note.
+  - match: "[Cc]reat(e|ing) .*records"
+    note: Approved. Create exactly the records you previewed under .planning/, and nothing else.
+
+  # Every desk gate offers "Keep it pending": the gate stays open, its writes
+  # stay blocked, and /panwrite:advance stops there.
   - match: "."
     choice: Keep it pending
