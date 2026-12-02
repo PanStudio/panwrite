@@ -51,19 +51,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   short read-only list (`cat`, `grep`/`rg`, `head`, `tail`, `ls`, `wc`,
   `diff`, `cmp`, `stat`, `file`, `echo`/`printf`, `test`/`[`, and git's
   `log`, `status`, `grep`, `commit` without an output option) is judged by its
-  redirects alone. Every other program that names a desk path in its operands
-  or its heredoc or here-string data is refused: writers such as `sort -o`,
-  `curl -o`, `cp`, `rsync` and `tee`, interpreters, and wrappers such as
-  `env`, `sudo` and `timeout`, whose options the desk does not parse. It also
-  fails closed on a desk path held in an assignment, split by quotes or a line
-  continuation, padded with `/./`, assembled from a fragment of `.planning`
-  beside a `$` expansion, named by a listed reader's option (`rg --pre`,
-  `git grep -O`), globbed or braced under `.planning/`, reached after a `cd`
-  into `.planning`, in a command or process substitution (also inside an
-  unquoted heredoc), or behind an unclosed quote or heredoc. In a folder with
-  no PanWrite project and no armed action a bash command is left alone and
-  nothing is protected; `run_script` and `job` are still refused there when
-  they name a desk path
+  redirects alone. A reader is known by its bare name only (`./tools/cat` is
+  not `cat`), and `rg` with `--pre`, `--pre-glob` or `-z` is not a reader.
+  Every other program that names a desk path in its operands or its heredoc
+  or here-string data is refused: writers such as `sort -o`, `curl -o`, `cp`,
+  `rsync` and `tee`, and wrappers such as `env`, `sudo` and `timeout`, whose
+  options the desk does not parse. An interpreter (`python3`, `node`, `perl`,
+  `ruby`, `sh`, `bash`, `awk`, `eval` and the like) in a call that mentions
+  `.planning` at all is refused, including a script written by a heredoc and
+  run in the same call; read records through the desk's readOnly tools. In a
+  call that names a desk path, a pipe into any non-reader, `xargs`, and an
+  `alias`, function, `shopt`, `hash`, `unset` or `PATH` definition are
+  refused. A bash
+  `cwd` at or under `.planning` is judged like a `cd` into it. Each word is
+  judged as the path it normalizes to (`.planning/sections/../interactions`),
+  and a glob, brace, `$` expansion or `$'...'` escape whose literal start could
+  begin `.planning` counts as reaching it. It also fails closed on a desk path
+  held in an assignment, split by quotes or a line continuation, padded with
+  `/./`, assembled from a fragment of `.planning` beside a `$` expansion,
+  named by a listed reader's option (`git grep -O`), reached after a `cd` into
+  `.planning`, in a command or process substitution (also inside an unquoted
+  heredoc), or behind an unclosed quote or heredoc. A folder counts as a
+  PanWrite project while `.planning/` exists, so moving or corrupting
+  `project.json` cannot idle the guard, and no bash call loads the desk; with
+  no `.planning/` and no armed action a bash command is left alone and nothing
+  is protected, while `run_script` and `job` are still refused there when they
+  name a desk path. The guard judges one call's text: what a file written by
+  an earlier call later does is beyond it, and so is interpreter code that
+  assembles the folder's name without ever spelling `planning`.
 
 ## [1.3.0] - 2026-12-01
 
