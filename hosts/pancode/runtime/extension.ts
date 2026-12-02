@@ -1246,6 +1246,8 @@ function commit(workspace: string, writes: PendingWrite[]): void {
 // --- portable record writes --------------------------------------------------
 
 const IDENTIFIER = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
+/** A whole value that is one identifier, built once for every reader that checks one. */
+const IDENTIFIER_ONLY = new RegExp(`^${IDENTIFIER}$`, "u");
 /** The adapter mapping of project/README.md: logical URI to record type and project-relative file. */
 const RECORD_URIS: ReadonlyArray<{ pattern: RegExp; type: string; file: (id: string) => string; filePattern: RegExp }> = [
 	{ pattern: /^project:\/\/manifest$/u, type: "manifest", file: () => ".planning/project.json", filePattern: /^\.planning\/project\.json$/u },
@@ -2694,7 +2696,7 @@ function notARecord(uri: string): string {
 		if (match) return `${uri} is an authored artifact, not a JSON record; read or write ${artifact.file(match)} with the file tools`;
 	}
 	const family = /^project:\/\/(sections|sources|evidence|checkpoints|validations)\/([^/]+)$/u.exec(uri);
-	if (family && !new RegExp(`^${IDENTIFIER}$`, "u").test(family[2] ?? ""))
+	if (family && !IDENTIFIER_ONLY.test(family[2] ?? ""))
 		return `${uri} has an invalid id; record ids are lowercase letters and digits joined by single hyphens, such as ${(family[2] ?? "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "") || "outline-gate"}`;
 	return `${uri} is not a logical record URI this adapter maps`;
 }
@@ -2717,7 +2719,7 @@ type FamilyQuery = { section: string | null; after: string | null };
 /** A family read's query: `section` keeps one section's records, `after` pages past a record id. */
 function familyQuery(uri: string, query: string | undefined): FamilyQuery {
 	const parsed: FamilyQuery = { section: null, after: null };
-	const identifier = new RegExp(`^${IDENTIFIER}$`, "u");
+	const identifier = IDENTIFIER_ONLY;
 	for (const pair of (query ?? "").split("&").filter(Boolean)) {
 		const [key, value = "", ...rest] = pair.split("=");
 		if ((key !== "section" && key !== "after") || rest.length > 0 || !identifier.test(value))
@@ -2783,7 +2785,7 @@ function digestRow(collection: string, read: Json): Json {
  */
 function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, query: FamilyQuery = { section: null, after: null }): { text: string; data: unknown } {
 	const workspace = ctx.snapshot.workspace;
-	const identifier = new RegExp(`^${IDENTIFIER}$`, "u");
+	const identifier = IDENTIFIER_ONLY;
 	const reach = query.section === null ? null : sectionReach(workspace, desk, query.section);
 	let ids: string[];
 	if (collection === "sections") {
@@ -2806,15 +2808,10 @@ function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, que
 			failed.push(`${id} (${error instanceof Error ? error.message : String(error)})`);
 		}
 	}
-	// Interactions answer checkpoints, so a section's interactions include those about its checkpoints.
+	// Interactions answer checkpoints, so a section's interactions include those about its checkpoints; the desk already holds each one's scope.
 	const sectionCheckpoints =
 		reach && collection === "interactions"
-			? new Set(
-					listJson(workspace, ".planning/checkpoints").flatMap((file) => {
-						const checkpoint = readRecord(workspace, file);
-						return checkpoint && within(checkpoint.scope_uri, reach) ? [`project://checkpoints/${path.posix.basename(file, ".json")}`] : [];
-					}),
-				)
+			? new Set(desk.checkpoints.filter((checkpoint) => within(checkpoint.scope_uri, reach)).map((checkpoint) => `project://checkpoints/${path.posix.basename(checkpoint.file, ".json")}`))
 			: null;
 	// A section's sources are those its evidence cites.
 	const sectionSources =
@@ -2925,7 +2922,7 @@ function readTool(ctx: ExtensionContextV2, desk: Desk, uri: string): { text: str
  * followed, and an existing archive is never touched.
  */
 function archiveProject(workspace: string, archive: string, armed: Armed | null, projectId: string | null): { uri: string; files: number; manifest: string; sha256: string } {
-	if (!new RegExp(`^${IDENTIFIER}$`, "u").test(archive)) throw new Error(`${archive} is not a valid archive id; use lowercase letters and digits joined by single hyphens`);
+	if (!IDENTIFIER_ONLY.test(archive)) throw new Error(`${archive} is not a valid archive id; use lowercase letters and digits joined by single hyphens`);
 	const uri = `project://archives/${archive}`;
 	if (!armed || !declares(armed, `${uri}/manifest.json`, "archive"))
 		throw new Error(`${armed ? armed.action : "nothing armed"} does not declare archiving ${uri}; only the action that owns a milestone archive may make one`);
