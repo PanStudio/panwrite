@@ -13,7 +13,7 @@
     "dev.pancode": {
       "manifestVersion": 1,
       "compatibility": {
-        "pancode": ">=0.9.6"
+        "pancode": ">=0.9.0"
       },
       "resources": {
         "skills": "skills",

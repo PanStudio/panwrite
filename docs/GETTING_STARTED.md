@@ -8,7 +8,7 @@ The same action set covers the four document types PanWrite scaffolds from `prot
 
 ## Requirements
 
-- PanCode 0.9.6 or newer (which requires Node.js 22.19 or newer). PanCode installs PanWrite itself as two packages: the workflow plugin and the writing desk extension.
+- PanCode 0.9.0 or newer (which requires Node.js 22.19 or newer). PanCode installs PanWrite itself as two packages: the workflow plugin and the writing desk extension.
 - A real paper or proposal directory. Start PanCode from that directory so the project root and allowed resources are unambiguous.
 - Source material you are authorized to use. Put solicitations, papers, notes, data descriptions, and existing drafts inside the project before asking PanWrite to map them.
 

@@ -2,7 +2,7 @@
 
 The generated `pancode/plugin/` directory is PanWrite's Agent Plugins 1.0.0 bundle. Its root `plugin.json` uses the official schema at https://agent-plugins.org/schemas/1.0.0/plugin.schema.json, standard metadata, the stable package name `panwrite`, and conventional `skills/`.
 
-PanCode resource roots and the component graph live under `extensions["dev.pancode"]`, with `compatibility.pancode` set to `>=0.9.6`. Native prompts, agents, and playbooks are under `dev.pancode/`, with the playbooks in `dev.pancode/playbooks/` under the `playbooks` resource key; shared protocol records, schemas, templates, tools, and skills keep their contained paths. Prompts live at `dev.pancode/prompts/panwrite/<action>.md`, so every action is invoked as `/panwrite:<action>` and nothing else, and prompt and agent bodies resolve packaged files through `${pluginRoot}`. The bundle registers no harness tools and ships no MCP server code; its root `mcp.json` declares the separately published PanCite server `pancite`, which PanCode lists but never launches until the operator trusts it (see [PANCITE.md](PANCITE.md)).
+PanCode resource roots and the component graph live under `extensions["dev.pancode"]`, with `compatibility.pancode` set to `>=0.9.0`. Native prompts, agents, and playbooks are under `dev.pancode/`, with the playbooks in `dev.pancode/playbooks/` under the `playbooks` resource key; shared protocol records, schemas, templates, tools, and skills keep their contained paths. Prompts live at `dev.pancode/prompts/panwrite/<action>.md`, so every action is invoked as `/panwrite:<action>` and nothing else, and prompt and agent bodies resolve packaged files through `${pluginRoot}`. The bundle registers no harness tools and ships no MCP server code; its root `mcp.json` declares the separately published PanCite server `pancite`, which PanCode lists but never launches until the operator trusts it (see [PANCITE.md](PANCITE.md)).
 
 On PanCode, `/panwrite:help` is a display-only prompt. Its first fenced block is a static operator reference (start-here sequence, every action with its argument hint and description in workflow order, unavailable actions marked with the blocking capability, and the playbooks), and PanCode prints it without a model call.
 
@@ -14,7 +14,7 @@ The repository marketplaces (`.claude-plugin/marketplace.json`, `.agents/plugins
 
 ## PanCode installation and compatibility
 
-PanWrite ships to PanCode as two packages, this plugin and the writing desk extension in `pancode/extension/`, and both require PanCode `>=0.9.6`. PanWrite ships no npm installer; PanCode installs both packages itself. Install the plugin first:
+PanWrite ships to PanCode as two packages, this plugin and the writing desk extension in `pancode/extension/`, and both require PanCode `>=0.9.0`. PanWrite ships no npm installer; PanCode installs both packages itself. Install the plugin first:
 
 ```bash
 pancode hub install plugin:panwrite

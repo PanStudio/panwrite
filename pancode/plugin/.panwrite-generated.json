@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "212529a9f2b1798ff466b419128d40c43ea20a084a39095ae8bd94c1d4fd2a3d",
+  "sourceHash": "9dc8f4ef0376d885688b660e8587d498c16988c59ba4a2e6b473e4b05faa8135",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -374,7 +374,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "df2ed61a0f0726ccfad52cf63613de88c7cf4023f52d227c13fe45602e0463e4"
+      "sha256": "2dac8d03c067ffe9a8c7c795e0b94fc2e8222842f684987be54c16a5d846f697"
     },
     {
       "path": "project/README.md",

@@ -56,7 +56,7 @@ pancode hub install ./pancode/plugin --user
 pancode extensions install ./pancode/extension --user
 ```
 
-Both packages declare `pancode: ">=0.9.6"`, and PanCode itself requires
+Both packages declare `pancode: ">=0.9.0"`, and PanCode itself requires
 Node.js 22.19 or newer. Remove them with `pancode hub remove plugin:panwrite`
 and `pancode hub remove extension:panwrite`. An install made by the 1.0.0 npm
 installer is removed the same way; then delete the `.panwrite-version` receipt

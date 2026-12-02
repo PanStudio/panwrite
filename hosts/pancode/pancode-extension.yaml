@@ -6,7 +6,7 @@ name: PanWrite
 version: 0.0.0
 description: "The PanWrite writing desk for PanCode; paper state, gates and the write guard run in code."
 license: Apache-2.0
-compatibility: { pancode: ">=0.9.6" }
+compatibility: { pancode: ">=0.9.0" }
 runtime:
   api: 2
   entrypoint: runtime/extension.ts

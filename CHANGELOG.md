@@ -71,9 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answers-file entry, writes nothing
 - A sealed author answer stands only behind a resolution recorded with
   `resolved_by: author`; a resolution with no `resolved_by` is unattested
-- Both packages require PanCode `>=0.9.6`, the release question `checkpoint`
-  and the plugin `mcp.json` were verified on; PanCode's changelog does not
-  record either arriving earlier
 
 ### Fixed
 
