@@ -521,7 +521,7 @@ function pancodeDeskCalls(tools) {
     return `${name} ${PANCODE_DESK_ARGS[name]}`;
   });
   const promoted = tools.filter((tool) => PANCODE_PROMOTED_TOOLS.includes(tool.replace(/^extension_panwrite__/, '')));
-  const direct = promoted.length ? `Call ${promoted.map((tool) => `\`${tool}\``).join(' and ')} directly as ${promoted.length === 1 ? 'a tool' : 'tools'}; if ${promoted.length === 1 ? 'it is' : 'one is'} not attached (a host that holds ${promoted.length === 1 ? 'it' : 'them'} behind the gateway), call ${promoted.length === 1 ? 'it' : 'it'} through \`gateway(op="call", capability="extension_panwrite__<tool>", args={...})\`. Call the other desk tools only with that gateway form` : 'Call desk tools with the gateway form `gateway(op="call", capability="extension_panwrite__<tool>", args={...})`';
+  const direct = promoted.length ? `Call ${promoted.map((tool) => `\`${tool}\``).join(' and ')} directly as ${promoted.length === 1 ? 'a tool' : 'tools'}; if ${promoted.length === 1 ? 'it is' : 'one is'} not attached (a host that holds ${promoted.length === 1 ? 'it' : 'them'} behind the gateway), call it through \`gateway(op="call", capability="extension_panwrite__<tool>", args={...})\`. Call the other desk tools only with that gateway form` : 'Call desk tools with `gateway(op="call", capability="extension_panwrite__<tool>", args={...})`';
   return `${direct}, without a describe first; args: ${args.join(', ')}. Describe one only after it rejects its arguments. A record write that would not validate, or reports a stale read or a missing version, asks you to fix the record or read it again and resend; that is not a refusal. Any other error or refusal stops the action; never bypass it with a manual write or shell script. \`read_record\` on a family URI, such as \`project://validations\`, lists that family: in full while it is small, otherwise one digest row per record. Add \`?section=<id>\` to keep only one section's records, and read a single record at its URI for every field and its version. It names a \`?after=\` page for any it holds back; list a family that way, never with a shell. It serves JSON records only; read authored artifacts directly: ${PANCODE_ARTIFACT_PATHS}.`;
 }
 
@@ -550,7 +550,7 @@ function pancodeDriverBinding() {
   return [
     '## PanCode driver binding',
     '',
-    `${pancodeDeskCalls([...PANCODE_DESK_TOOLS, PANCODE_DRIVER_TOOL])} If \`extension_panwrite__next_step\` is absent, the PanWrite desk extension is not running: report that \`advance\` needs it and stop without running any action.`,
+    `${pancodeDeskCalls([...PANCODE_DESK_TOOLS, PANCODE_DRIVER_TOOL])} If \`extension_panwrite__next_step\` is neither attached nor reachable through \`gateway(op="call", capability="extension_panwrite__next_step", ...)\` (the gateway reports it unknown), the PanWrite desk extension is not running: report that \`advance\` needs it and stop without running any action.`,
     '',
     'Call `extension_panwrite__next_step` with `after` set to `"start"`, and on every later call to the step you just finished, such as `"write-section introduction"` or `"gate confirm-plan-introduction"`; PanCode\'s loop guard reads repeated identical calls as a loop. Its result names exactly one of:',
     '',

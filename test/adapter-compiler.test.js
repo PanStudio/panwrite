@@ -909,12 +909,15 @@ record('PanCode desk prompts promote next_step and gate directly and keep the ga
   assert.match(advance, /Call `extension_panwrite__gate` and `extension_panwrite__next_step` directly as tools/);
   assert.match(advance, /gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)/);
   assert.match(advance, /Call the other desk tools only with that gateway form/);
+  assert.match(advance, /if one is not attached[^]*?call it through `gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)`/);
+  assert.match(advance, /neither attached nor reachable through `gateway\(op="call", capability="extension_panwrite__next_step"/);
+  assert.doesNotMatch(advance, /next_step` is absent[^.]*stop/);
   const neither = actionIds
     .map((id) => [id, bodyOf(id)])
-    .filter(([, body]) => /extension_panwrite__/.test(body) && !/extension_panwrite__(next_step|gate)\b/.test(body));
+    .filter(([, body]) => /extension_panwrite__/.test(body) && !/^  - extension_panwrite__(next_step|gate)$/m.test(body.slice(0, body.indexOf('\n---', 4))));
   assert.ok(neither.length > 0, 'some desk prompt uses neither promoted tool');
   for (const [id, body] of neither) {
-    assert.match(body, /gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)/, `${id}: keeps the gateway form`);
+    assert.ok(body.includes('Call desk tools with `gateway(op="call", capability="extension_panwrite__<tool>", args={...})`'), `${id}: keeps the exact gateway sentence`);
     assert.doesNotMatch(body, /directly as tools?/, `${id}: promotes nothing`);
   }
 });
