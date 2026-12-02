@@ -1879,6 +1879,10 @@ test("the bash guard judges what a command writes, not the .planning text it car
 			"find . -maxdepth 0 -exec sh -c 'echo x > .planning/inter\"\"actions/x.json' \\;",
 			"flock /tmp/l python3 -c \"open('.planning/inter'+'actions/x.json','w')\"",
 			"env -S \"python3 -c open('.planning/inter'+'actions/x.json','w')\"",
+			// An interpreter glued to an option by = or !.
+			`git -c alias.x='!python3 -c "open(\\".planning/inter\\"+\\"actions/x.json\\",\\"w\\")"' x`,
+			"git -c diff.x.textconv='python3 -c \"open(\\\".planning/inter\\\"+\\\"actions/x.json\\\",\\\"w\\\")\"' diff",
+			"git difftool -y --extcmd='python3 -c \"open(\\\".planning/inter\\\"+\\\"actions/x.json\\\",\\\"w\\\")\"'",
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");

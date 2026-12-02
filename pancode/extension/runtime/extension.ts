@@ -3976,7 +3976,7 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 			const starts = words.some((value, index) => {
 				if (name === "find" && /^-(?:exec|execdir|ok|okdir)$/u.test(value)) execs = true;
 				if (name === "find" && index > 0 && !execs && value === ".") return false;
-				return value.split(/\s+/u).some((token) => INTERPRETER.test(path.posix.basename(token)));
+				return value.split(/[\s=!]+/u).some((token) => INTERPRETER.test(path.posix.basename(token)));
 			});
 			if (starts) return true;
 		}
