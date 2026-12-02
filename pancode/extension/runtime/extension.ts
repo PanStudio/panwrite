@@ -2312,14 +2312,19 @@ async function ask(ctx: ExtensionContextV2, desk: Desk, checkpoint: Checkpoint, 
 				id: "choice",
 				label: checkpoint.request.length > 120 ? `${checkpoint.request.slice(0, 117)}...` : checkpoint.request,
 				kind: "single",
-				...questionCheckpoint(checkpoint.id),
+				...(QUESTION_CHECKPOINT.test(checkpoint.id) ? { checkpoint: checkpoint.id } : {}),
 				options: offered,
 			},
 		],
 	};
 }
 
-/** PanCode's rule for a question's `checkpoint`, the id an answers-file entry `id:` matches. */
+/** PanCode's rule for a question's `checkpoint`, the id an answers-file entry `id:` matches.
+ * A gate question names its checkpoint so an answers file can answer it by id.
+ * An id PanCode would refuse (over 64 characters) is left off rather than
+ * shortened: a cut id could name another gate, and the question still matches
+ * by header or regex.
+ */
 const QUESTION_CHECKPOINT = /^[a-z][a-z0-9_.-]{0,63}$/u;
 /**
  * The fixed id of the desk's own "confirm a change to your controls" question.
@@ -2327,16 +2332,6 @@ const QUESTION_CHECKPOINT = /^[a-z][a-z0-9_.-]{0,63}$/u;
  * identifiers and never contain one.
  */
 const CONFIRM_CHECKPOINT = "panwrite.confirm-write";
-
-/**
- * A gate question names its checkpoint so an answers file can answer it by id.
- * An id PanCode would refuse (over 64 characters) is left off rather than
- * shortened: a cut id could name another gate, and the question still matches
- * by header or regex.
- */
-function questionCheckpoint(id: string): { checkpoint?: string } {
-	return QUESTION_CHECKPOINT.test(id) ? { checkpoint: id } : {};
-}
 
 function interactionId(): string {
 	return `interaction-${timestamp().replace(/[^0-9]/gu, "")}-${randomBytes(4).toString("hex")}`;
