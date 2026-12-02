@@ -1920,6 +1920,20 @@ test("the bash guard judges what a command writes, not the .planning text it car
 	}
 });
 
+test("an empty .planning/ is no PanWrite project, so the bash guard stays idle there", async () => {
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-empty-planning-"));
+	// PanCode creates the desk's declared write root, empty, for every session that loads the desk.
+	mkdirSync(path.join(folder, ".planning"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
+	try {
+		const bash = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "echo x > .planning/interactions/x.json" } } as never);
+		assert.equal(blocked(bash), null, "a bash command naming .planning/interactions is not refused in an empty .planning/");
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
 test("no desk path creates .planning in a folder with no PanWrite project, so the bash guard stays idle there", async () => {
 	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
 	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
