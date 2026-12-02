@@ -3922,20 +3922,20 @@ const BASH_DESK_REACH = new RegExp(`${BASH_DESK_PATHS.source}|\\.planning(?:\\/[
  * those alone; any other program, writers and interpreters included, by every desk path in its operands or the data it is fed. A wrapper,
  * an assignment, a cd into .planning, or a line beyond the reader that reaches a desk path counts as a write: what the desk cannot tell is one.
  */
-function bashTouchesDesk(command: string): boolean {
+function bashTouchesDesk(command: string, startsInside = false): boolean {
 	// Quotes, line continuations and `/./` may split or pad a path the shell joins again.
 	const normal = (value: string) => value.replace(/\/\.(?=\/)/gu, "").replace(/\/{2,}/gu, "/");
 	const joined = normal(command.replace(/\\\n/gu, "").replace(/["'\\]/gu, ""));
 	// A fragment of the folder's name beside an expansion may assemble a desk path the text never spells.
 	const assembles = /\.plan/u.test(joined);
-	if (!BASH_DESK_REACH.test(command) && !BASH_DESK_REACH.test(joined) && !(assembles && command.includes("$"))) return false;
+	if (!startsInside && !BASH_DESK_REACH.test(command) && !BASH_DESK_REACH.test(joined) && !(assembles && command.includes("$"))) return false;
 	const commands = shellCommands(command);
 	if (commands === null || (commands.expands && assembles)) return true;
 	const mentions = (values: string[]) => values.some((value) => BASH_DESK_REACH.test(normal(value)));
 	// A reader's option, or the value after it, may name a program it runs or a file it writes (rg --pre, git grep -O).
 	const optionReaches = (operands: string[]) => operands.some((value, index) => value.startsWith("-") && mentions([value, operands[index + 1] ?? ""]));
-	let inside = false;
-	const named = commands.some((simple) => mentions(simple.words) || mentions(simple.targets) || mentions(simple.bodies));
+	let inside = startsInside;
+	const named = inside || commands.some((simple) => mentions(simple.words) || mentions(simple.targets) || mentions(simple.bodies));
 	// In a call that names a desk path, a command may be renamed (alias, function, hash, PATH) or fed names to run on (xargs): none is a reader.
 	if (
 		named &&
@@ -4020,9 +4020,12 @@ async function guard(ctx: ExtensionContextV2, tool: string, args: unknown, event
 		else if (tool === "ask_user") result = await guardQuestions(ctx, input);
 		else if (COMMAND_TOOLS.has(tool)) {
 			// A bash line is judged by what it writes; any other argument, or another command tool, by any mention.
+			// A bash cwd at or under .planning is judged exactly like a cd into it.
+			const cwd = typeof input.cwd === "string" ? path.relative(ctx.snapshot.workspace, path.resolve(ctx.snapshot.workspace, input.cwd)).split(path.sep).join("/") : "";
+			const startsInside = cwd === ".planning" || cwd.startsWith(".planning/");
 			const touches =
 				tool === "bash" && typeof input.command === "string" && Object.keys(input).every((key) => key === "command" || !BASH_DESK_PATHS.test(JSON.stringify(input[key])))
-					? bashTouchesDesk(input.command)
+					? bashTouchesDesk(input.command, startsInside)
 					: BASH_DESK_PATHS.test(JSON.stringify(input));
 			if (touches) result = block("PanWrite write guard: commands may not touch the desk's own records under .planning.");
 		} else {

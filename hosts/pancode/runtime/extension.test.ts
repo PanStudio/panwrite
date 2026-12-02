@@ -1848,6 +1848,12 @@ test("the bash guard judges what a command writes, not the .planning text it car
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");
+		// A cwd at or under .planning is a cd into it.
+		const inCwd = (command: string, cwd: string) => host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command, cwd } } as never);
+		for (const [command, cwd] of [["rm interactions/x.json", ".planning"], ["rm x.json", ".planning/interactions"], ["echo x > x.json", ".planning/interactions"], ["rm interactions/x.json", "paper/../.planning"], ["rm .panwrite-journal.json", ".planning/"]])
+			assert.match(blocked(await inCwd(command, cwd)) ?? "", /desk's own records/, `${command} in ${cwd}`);
+		assert.equal(blocked(await inCwd("cat interactions/x.json", ".planning")), null, "a reader there writes nothing");
+		assert.equal(blocked(await inCwd("rm x.md", "paper")), null);
 		assert.equal(blocked(await bash(host, "ls .planning && cat .planning/state.json")), null, "reading the folder is no write");
 	});
 	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
