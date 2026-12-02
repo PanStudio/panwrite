@@ -161,8 +161,11 @@ function snapshotInventories(plans) {
 
 function isolatedEnvironment(root) {
   const home = path.join(root, 'home');
+  // Node warns on stderr when FORCE_COLOR is set at all (even empty) beside
+  // NO_COLOR, and this check requires an empty stderr, so FORCE_COLOR is removed.
+  const { FORCE_COLOR: _forceColor, ...inherited } = process.env;
   return {
-    ...process.env,
+    ...inherited,
     HOME: home,
     USERPROFILE: home,
     XDG_CONFIG_HOME: path.join(root, 'xdg', 'config'),
@@ -170,7 +173,6 @@ function isolatedEnvironment(root) {
     XDG_STATE_HOME: path.join(root, 'xdg', 'state'),
     XDG_CACHE_HOME: path.join(root, 'xdg', 'cache'),
     PANCODE_CONFIG_DIR: path.join(root, 'clients', 'pancode'),
-    FORCE_COLOR: '',
     NO_COLOR: '1'
   };
 }
