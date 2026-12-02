@@ -1825,6 +1825,10 @@ test("the bash guard judges what a command writes, not the .planning text it car
 			`rg --pre ${DESK} needle README.md`,
 			`git grep --open-files-in-pager=${DESK} needle`,
 			`true ${DESK}`,
+			`true <>${DESK}`,
+			`exec 3<>${DESK}`,
+			`echo x >|${DESK}`,
+			`echo x &>>${DESK}`,
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning && cat .planning/state.json")), null, "reading the folder is no write");
