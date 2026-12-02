@@ -44,14 +44,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The desk's write guard no longer refuses a bash command just because the
   text carries a desk path: a heredoc writing a repository file, a commit
-  message or test source that mentions `.planning/interactions` now runs. A
-  command is judged by what it writes: redirect targets, `tee`, `rm`, `mv`,
-  `touch` and the like, the target of `cp`, `ln` and `install`, `dd of=`, and
-  git subcommands that change files. It still fails closed where it cannot
-  tell: an interpreter (`python3`, `node`, `sh -c`, a heredoc or here-string
-  fed to one) handed a desk path, command substitution, or an unclosed quote
-  or heredoc is refused. In a folder with no PanWrite project and no armed
-  action the guard leaves commands alone and protects nothing
+  message or test source that mentions `.planning/interactions` now runs.
+  Redirect targets (including `>&file` and `&>>`) always count. A program on a
+  short read-only list (`cat`, `grep`/`rg`, `head`, `tail`, `ls`, `wc`,
+  `diff`, `cmp`, `stat`, `file`, `echo`/`printf`, `test`/`[`, and git's
+  `log`, `status`, `grep`, `commit` without an output option) is judged by its
+  redirects alone. Every other program that names a desk path in its operands
+  or its heredoc or here-string data is refused: writers such as `sort -o`,
+  `curl -o`, `cp`, `rsync` and `tee`, interpreters, and wrappers such as
+  `env`, `sudo` and `timeout`, whose options the desk does not parse. It also
+  fails closed on a desk path held in an assignment, split by quotes or a line
+  continuation, padded with `/./`, assembled from a fragment of `.planning`
+  beside a `$` expansion, named by a listed reader's option (`rg --pre`,
+  `git grep -O`), globbed or braced under `.planning/`, reached after a `cd`
+  into `.planning`, in a command or process substitution (also inside an
+  unquoted heredoc), or behind an unclosed quote or heredoc. In a folder with
+  no PanWrite project and no armed action a bash command is left alone and
+  nothing is protected; `run_script` and `job` are still refused there when
+  they name a desk path
 
 ## [1.3.0] - 2026-12-01
 

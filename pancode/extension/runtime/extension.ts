@@ -3780,21 +3780,26 @@ type ShellCommand = { words: string[]; targets: string[]; bodies: string[] };
  * The simple commands of a bash line, with the files each redirects into and the heredoc or here-string data it is fed.
  * Null where the line is beyond this reader (command or process substitution, an unclosed quote or heredoc), so the caller fails closed.
  */
-function shellCommands(line: string): ShellCommand[] | null {
+function shellCommands(line: string): (ShellCommand[] & { expands: boolean }) | null {
 	const commands: ShellCommand[] = [];
 	let current: ShellCommand = { words: [], targets: [], bodies: [] };
 	let word: string | null = null;
 	let redirect: "target" | "input" | "heredoc" | "herestring" | null = null;
 	let strip = false;
-	const pending: { delimiter: string; strip: boolean; owner: ShellCommand }[] = [];
+	// Whether the word being read had any quoting, which for a heredoc delimiter keeps its body from expanding.
+	let quoted = false;
+	// Whether any word or expanding heredoc holds a parameter expansion, which may assemble a path the text never spells.
+	let expands = false;
+	const pending: { delimiter: string; strip: boolean; quoted: boolean; owner: ShellCommand }[] = [];
 	const flush = () => {
 		if (word === null) return;
 		if (redirect === "target") current.targets.push(word);
-		else if (redirect === "heredoc") pending.push({ delimiter: word, strip, owner: current });
+		else if (redirect === "heredoc") pending.push({ delimiter: word, strip, quoted, owner: current });
 		else if (redirect === "herestring") current.bodies.push(word);
 		else if (redirect !== "input") current.words.push(word);
 		redirect = null;
 		strip = false;
+		quoted = false;
 		word = null;
 	};
 	const end = () => {
@@ -3808,21 +3813,27 @@ function shellCommands(line: string): ShellCommand[] | null {
 			const close = line.indexOf("'", i + 1);
 			if (close < 0) return null;
 			word = (word ?? "") + line.slice(i + 1, close);
+			quoted = true;
 			i = close;
 		} else if (c === '"') {
 			let value = "";
 			let j = i + 1;
 			for (; j < line.length && line[j] !== '"'; j++) {
 				if (line[j] === "`" || (line[j] === "$" && line[j + 1] === "(")) return null;
+				if (line[j] === "$") expands = true;
 				if (line[j] === "\\" && j + 1 < line.length) j++;
 				value += line[j];
 			}
 			if (j >= line.length) return null;
 			word = (word ?? "") + value;
+			quoted = true;
 			i = j;
 		} else if (c === "\\") {
 			if (line[i + 1] === "\n") i++;
-			else word = (word ?? "") + (line[++i] ?? "");
+			else {
+				word = (word ?? "") + (line[++i] ?? "");
+				quoted = true;
+			}
 		} else if (c === "`" || (c === "$" && line[i + 1] === "(") || ((c === "<" || c === ">") && line[i + 1] === "(")) {
 			return null;
 		} else if (c === "#" && word === null) {
@@ -3832,11 +3843,14 @@ function shellCommands(line: string): ShellCommand[] | null {
 			flush();
 			if (c === "&") i++;
 			if (line[i + 1] === ">" || line[i + 1] === "|") i++;
-			if (line[i + 1] === "&") {
-				// >&2 duplicates a descriptor; it names no file.
+			if (line[i + 1] === "&" && /^(?:\d+|-)(?=[\s;|&<>()]|$)/u.test(line.slice(i + 2))) {
+				// >&2 and >&- duplicate or close a descriptor; >&file, like &>file, writes the file.
 				i++;
 				redirect = "input";
-			} else redirect = "target";
+			} else {
+				if (line[i + 1] === "&") i++;
+				redirect = "target";
+			}
 		} else if (c === "<") {
 			if (word !== null && /^\d+$/u.test(word)) word = null;
 			flush();
@@ -3866,59 +3880,74 @@ function shellCommands(line: string): ShellCommand[] | null {
 						if ((doc.strip ? row.replace(/^\t+/u, "") : row) === doc.delimiter) break;
 						body.push(row);
 					}
-					doc.owner.bodies.push(body.join("\n"));
+					// An unquoted delimiter lets the body expand, after its line continuations join, and a command substitution there runs.
+					const text = doc.quoted ? body.join("\n") : body.join("\n").replace(/\\\n/gu, "");
+					if (!doc.quoted && /\$\(|`/u.test(text)) return null;
+					if (!doc.quoted && text.includes("$")) expands = true;
+					doc.owner.bodies.push(text);
 				}
 				i = at - 1;
 			}
 		} else if (c === " " || c === "\t") flush();
-		else word = (word ?? "") + c;
+		else {
+			if (c === "$") expands = true;
+			word = (word ?? "") + c;
+		}
 	}
 	end();
 	// A heredoc whose body never came is beyond this reader.
-	return pending.length > 0 ? null : commands;
+	return pending.length > 0 ? null : Object.assign(commands, { expands });
 }
 
-/** Programs that run what they are given as code, so any desk path they are handed may be one they write. */
-const SHELL_OPAQUE = new Set(["node", "nodejs", "deno", "bun", "tsx", "ts-node", "npx", "sh", "bash", "zsh", "dash", "ksh", "fish", "perl", "ruby", "php", "lua", "awk", "gawk", "sed", "find", "xargs", "eval", "source", ".", "tar", "unzip", "patch", "make", "npm", "pnpm", "yarn"]);
-/** Programs that change every file they name. */
-const SHELL_WRITES_ALL = new Set(["rm", "rmdir", "unlink", "shred", "touch", "truncate", "mkdir", "chmod", "chown", "chgrp", "mv", "tee"]);
-/** Programs that write only their last operand, or the directory after -t. */
-const SHELL_WRITES_LAST = new Set(["cp", "install", "ln", "rsync", "scp"]);
-/** Git subcommands that may change or emit files (`--output`), judged by any desk path they name. */
-const GIT_WRITES = new Set(["checkout", "restore", "rm", "mv", "apply", "am", "stash", "reset", "clean", "switch", "merge", "cherry-pick", "revert", "pull", "worktree", "archive", "show", "diff", "format-patch"]);
-/** Prefixes that run the program after them. */
-const SHELL_WRAPPERS = new Set(["sudo", "env", "command", "builtin", "exec", "nohup", "time", "nice", "ionice", "timeout", "stdbuf"]);
+/** Programs that only read: they are judged by their redirects alone, so the desk paths they read or print are not writes. */
+const SHELL_READS = new Set(["cat", "grep", "egrep", "fgrep", "rg", "head", "tail", "ls", "wc", "diff", "cmp", "stat", "file", "echo", "printf", "test", "["]);
+/** Git subcommands that change no working file, judged as reads unless an option names an output file. */
+const GIT_READS = new Set(["log", "status", "grep", "commit"]);
+/** A desk record, the .planning folder itself, or a glob or brace under it that may expand to one. */
+const BASH_DESK_REACH = new RegExp(`${BASH_DESK_PATHS.source}|\\.planning(?:\\/[^\\s;|&<>()]*[*?[{]|\\/?(?=[\\s;|&<>()]|$))`, "u");
 
-/** Whether a bash command may write one of the desk's own records: by the paths it writes, or, where it cannot tell, by any mention. */
+/**
+ * Whether a bash command may write one of the desk's own records. Redirect targets always count. A program known only to read is judged by
+ * those alone; any other program, writers and interpreters included, by every desk path in its operands or the data it is fed. A wrapper,
+ * an assignment, a cd into .planning, or a line beyond the reader that reaches a desk path counts as a write: what the desk cannot tell is one.
+ */
 function bashTouchesDesk(command: string): boolean {
-	if (!BASH_DESK_PATHS.test(command)) return false;
+	// Quotes, line continuations and `/./` may split or pad a path the shell joins again.
+	const normal = (value: string) => value.replace(/\/\.(?=\/)/gu, "").replace(/\/{2,}/gu, "/");
+	const joined = normal(command.replace(/\\\n/gu, "").replace(/["'\\]/gu, ""));
+	// A fragment of the folder's name beside an expansion may assemble a desk path the text never spells.
+	const assembles = /\.plan/u.test(joined);
+	if (!BASH_DESK_REACH.test(command) && !BASH_DESK_REACH.test(joined) && !(assembles && command.includes("$"))) return false;
 	const commands = shellCommands(command);
-	if (commands === null) return true;
-	const mentions = (values: string[]) => values.some((value) => BASH_DESK_PATHS.test(value));
-	return commands.some((simple) => {
+	if (commands === null || (commands.expands && assembles)) return true;
+	const mentions = (values: string[]) => values.some((value) => BASH_DESK_REACH.test(normal(value)));
+	// A reader's option, or the value after it, may name a program it runs or a file it writes (rg --pre, git grep -O).
+	const optionReaches = (operands: string[]) => operands.some((value, index) => value.startsWith("-") && mentions([value, operands[index + 1] ?? ""]));
+	let inside = false;
+	for (const simple of commands) {
 		if (mentions(simple.targets)) return true;
 		const words = [...simple.words];
-		while (words.length > 1 && (/^[A-Za-z_][A-Za-z0-9_]*=/u.test(words[0] as string) || SHELL_WRAPPERS.has(path.posix.basename(words[0] as string)) || /^-/u.test(words[0] as string)))
-			words.shift();
-		const name = path.posix.basename(words[0] ?? "");
+		while (words.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(words[0] as string)) if (mentions([words.shift() as string])) return true;
+		if (words.length === 0) continue;
+		const name = path.posix.basename(words[0] as string);
 		const operands = words.slice(1);
-		if (name === "" || SHELL_WRAPPERS.has(name) || SHELL_OPAQUE.has(name) || /^python[\d.]*$/u.test(name)) return mentions(operands) || mentions(simple.bodies);
-		if (SHELL_WRITES_ALL.has(name)) return mentions(operands);
-		if (SHELL_WRITES_LAST.has(name)) {
-			const directory = operands.findIndex((value) => value === "-t" || value === "--target-directory");
-			const named = operands.filter((value) => /^--target-directory=/u.test(value) || /^-t./u.test(value));
-			return mentions([...(directory >= 0 ? [operands[directory + 1] ?? ""] : operands.filter((value) => !value.startsWith("-")).slice(-1)), ...named]);
+		if (name === "cd" || name === "pushd") {
+			// After a cd into .planning, a relative path may be a desk record however it is spelled.
+			if (operands.some((value) => /\.planning/u.test(value))) inside = true;
+			continue;
 		}
-		if (name === "dd") return mentions(operands.filter((value) => value.startsWith("of=")));
-		if (name === "git") {
-			// A message, a log query or a grep names a path without writing it; the subcommands that change working files are judged by what they name.
-			const sub = operands.find((value, index) => !value.startsWith("-") && !["-C", "-c"].includes(operands[index - 1] ?? ""));
-			return GIT_WRITES.has(sub ?? "") ? mentions(operands) : false;
+		const reader = SHELL_READS.has(name) || (name === "git" && GIT_READS.has(operands[0] ?? "") && !operands.some((value) => /^(?:--output|-o)/u.test(value)));
+		if (inside && (simple.targets.length > 0 || !reader)) return true;
+		if (reader) {
+			// A commit's message is data; any other reader is judged by its options.
+			if (!(name === "git" && operands[0] === "commit") && optionReaches(operands)) return true;
+			continue;
 		}
-		// Any other program reads its operands and data; it writes only through the redirects already judged.
-		return false;
-	});
+		if (mentions(operands) || mentions(simple.bodies)) return true;
+	}
+	return false;
 }
+
 /** Tools that run a command or script; the desk can only refuse ones that name its own records. */
 const COMMAND_TOOLS = new Set(["bash", "run_script", "job"]);
 
@@ -3950,8 +3979,8 @@ async function guardQuestions(ctx: ExtensionContextV2, input: Json): Promise<Ext
 async function guard(ctx: ExtensionContextV2, tool: string, args: unknown, event: unknown = {}): Promise<ExtensionHookResult> {
 	const input = args !== null && typeof args === "object" ? (args as Json) : {};
 	const effects: ExtensionEffect[] = [];
-	// A folder with no PanWrite project, outside a PanWrite action, is not the desk's: a command there is left alone and nothing is protected.
-	if (COMMAND_TOOLS.has(tool) && !(await projectOrArmed(ctx))) return {};
+	// A folder with no PanWrite project, outside a PanWrite action, is not the desk's: a bash command there is left alone and nothing is protected.
+	if (tool === "bash" && !(await projectOrArmed(ctx))) return {};
 	if (!(await ctx.state.get<boolean>("protected")).value) {
 		// The host's protected-artifact guard then refuses bash rm, mv, cp and redirects into the desk's own records.
 		effects.push({ kind: "protect_path", path: path.join(ctx.snapshot.workspace, ".planning", "interactions"), reason: "PanWrite author answers are written only by the desk." });

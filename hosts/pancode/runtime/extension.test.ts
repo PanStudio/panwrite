@@ -1790,7 +1790,7 @@ test("the bash guard judges what a command writes, not the .planning text it car
 		assert.equal(blocked(await bash(host, `git commit -qm "refuse ${DESK}"`)), null);
 		assert.equal(blocked(await bash(host, `grep -n interactions ${DESK} > out.txt`)), null, "reading a record writes nothing of the desk's");
 		// What a command writes is refused, however it writes it.
-		for (const command of [`echo x > ${DESK}`, `echo x >>${DESK}`, `printf x 2> ${DESK}`, `echo x | tee ${DESK}`, `cp /tmp/a ${DESK}`, `mv ${DESK} /tmp/a`, `rm -f ${DESK}`, `touch ${DESK}`, `sudo rm ${DESK}`, `git checkout -- ${DESK}`, `dd if=/dev/zero of=${DESK}`])
+		for (const command of [`echo x > ${DESK}`, `echo x >>${DESK}`, `printf x 2> ${DESK}`, `echo x | tee ${DESK}`, `cp /tmp/a ${DESK}`, `mv ${DESK} /tmp/a`, `rm -f ${DESK}`, `touch ${DESK}`, `sudo rm ${DESK}`, `git checkout -- ${DESK}`, `sort -o ${DESK} /tmp/a`, `curl -so ${DESK} http://example.invalid/a`, `dd if=/dev/zero of=${DESK}`])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		// An interpreter handed a desk path, in its arguments or as a heredoc script, may write it.
 		for (const command of [`python3 -B - <<'EOF'\nopen("${DESK}", "w")\nEOF`, `node -e 'require("fs").writeFileSync("${DESK}", "")'`, `bash <<< "rm ${DESK}"`, `sh -c "rm ${DESK}"`])
@@ -1798,6 +1798,35 @@ test("the bash guard judges what a command writes, not the .planning text it car
 		// What the reader cannot follow fails closed when it names a desk path.
 		for (const command of [`echo $(cat ${DESK})`, `echo 'unclosed ${DESK}`, `cat > notes <<EOF\n${DESK}`])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// Spellings a reviewer found to slip past a parse that trusts names: a >&file redirect, a wrapper's option values, a writer's source or
+		// here-string, a git output option or global option, an expanding heredoc, a path assigned or split, a glob, a cd into .planning.
+		for (const command of [
+			`echo x >&${DESK}`,
+			`env -u cat rm ${DESK}`,
+			`timeout 5 rm ${DESK}`,
+			`rsync --remove-source-files ${DESK} /tmp/`,
+			`tee /tmp/out <<< '${DESK}'`,
+			`git log --output=${DESK}`,
+			`git --git-dir log --work-tree=. checkout -- ${DESK}`,
+			`cat > notes <<EOF\n$(echo x > ${DESK})\nEOF`,
+			`D=${DESK}; rm "$D"`,
+			`rm .planning/"interactions"/x.json`,
+			"rm .planning/inter\\\nactions/x.json",
+			"rm .planning/inter*/x.json",
+			"rm .planning/{interactions,x}/y.json",
+			"cd .planning && rm interactions/x.json",
+			"cd .planning && command rm interactions/x.json",
+			"echo x >&1/../.planning/interactions/x.json",
+			"rm .planning/./interactions/x.json",
+			'P=.plann; P+=ing; rm "$P/interactions/x.json"',
+			"bash <<EOF\nrm ${P:-.plann}ing/interactions/x.json\nEOF",
+			"cat > notes <<EOF\n$\\\n(printf x > .planning/interactions/x.json)\nEOF",
+			`rg --pre ${DESK} needle README.md`,
+			`git grep --open-files-in-pager=${DESK} needle`,
+			`true ${DESK}`,
+		])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		assert.equal(blocked(await bash(host, "ls .planning && cat .planning/state.json")), null, "reading the folder is no write");
 	});
 	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
 	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
@@ -1805,6 +1834,8 @@ test("the bash guard judges what a command writes, not the .planning text it car
 		const idle = await bash(host, `echo x > ${DESK}`);
 		assert.equal(blocked(idle), null, "a folder with no PanWrite project is not the desk's to guard");
 		assert.ok(!idle.effects?.length, "and nothing is protected there");
+		const script = await host.hook({ point: "before_tool", tool: "run_script", turnId: "t1", args: { interpreter: "python3", script: "x.py", args: [DESK] } } as never);
+		assert.match(blocked(script) ?? "", /desk's own records/, "only bash is left alone there");
 	} finally {
 		await host.dispose();
 		rmSync(folder, { recursive: true, force: true });
