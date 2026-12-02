@@ -1868,12 +1868,19 @@ test("the bash guard judges what a command writes, not the .planning text it car
 			"/usr/bin/perl -e 'unlink q(.planning/interactions/x.json)'",
 			"awk 'BEGIN{print 1 > \".planning/interactions/x.json\"}'",
 			"eval 'echo x > .planning/interactions/x.json'",
+			// A fleet review of this round: keywords before an interpreter, a split function header, unset, a leading brace, a NUL escape.
+			"if true; then python3 s.py .planning; fi",
+			`f\\\n() { tee "$@"; }; f ${DESK}`,
+			`unset PATH; cat ${DESK}`,
+			"rm {.,}planning/interactions/x.json",
+			"echo x > $'\\x2eplanning/interactions/x.json\\0z'",
+			`ls ${DESK} | cd /tmp`,
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
 		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");
 		// A cwd at or under .planning is a cd into it.
 		const inCwd = (command: string, cwd: string) => host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command, cwd } } as never);
-		for (const [command, cwd] of [["rm interactions/x.json", ".planning"], ["rm x.json", ".planning/interactions"], ["echo x > x.json", ".planning/interactions"], ["rm interactions/x.json", "paper/../.planning"], ["rm .panwrite-journal.json", ".planning/"]])
+		for (const [command, cwd] of [["> interactions/x.json", ".planning"], ["rm interactions/x.json", ".planning"], ["rm x.json", ".planning/interactions"], ["echo x > x.json", ".planning/interactions"], ["rm interactions/x.json", "paper/../.planning"], ["rm .panwrite-journal.json", ".planning/"]])
 			assert.match(blocked(await inCwd(command, cwd)) ?? "", /desk's own records/, `${command} in ${cwd}`);
 		assert.equal(blocked(await inCwd("cat interactions/x.json", ".planning")), null, "a reader there writes nothing");
 		assert.equal(blocked(await inCwd("rm x.md", "paper")), null);

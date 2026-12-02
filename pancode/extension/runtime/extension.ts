@@ -3777,12 +3777,15 @@ type ShellCommand = { words: string[]; targets: string[]; bodies: string[] };
 /** The text of a bash $'...' word: its backslash escapes decoded as the shell decodes them. */
 function ansiC(body: string): string {
 	const simple: Record<string, string> = { a: "\u0007", b: "\b", e: "\u001b", E: "\u001b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v" };
-	return body.replace(/\\(?:([0-7]{1,3})|x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|c(.)|(.))/gsu, (_all, octal, hex, u4, u8, control, other) => {
+	const decoded = body.replace(/\\(?:([0-7]{1,3})|x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|c(.)|(.))/gsu, (_all, octal, hex, u4, u8, control, other) => {
 		if (octal) return String.fromCharCode(Number.parseInt(octal, 8) & 0xff);
 		if (hex || u4 || u8) return String.fromCodePoint(Number.parseInt(hex ?? u4 ?? u8, 16));
 		if (control) return String.fromCharCode(control.charCodeAt(0) & 0x1f);
 		return simple[other] ?? other;
 	});
+	// Bash ends the word's text at a decoded NUL.
+	const nul = decoded.indexOf("\u0000");
+	return nul < 0 ? decoded : decoded.slice(0, nul);
 }
 
 /**
@@ -3884,7 +3887,7 @@ function shellCommands(line: string): (ShellCommand[] & { expands: boolean; pipe
 				}
 				redirect = "heredoc";
 			} else redirect = "input";
-		} else if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || ((c === "{" || c === "}") && word === null)) {
+		} else if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || (c === "{" && word === null && /[\s]/u.test(line[i + 1] ?? " ")) || (c === "}" && word === null)) {
 			end();
 			if (c === "|") {
 				if (line[i + 1] === "|") i++;
@@ -3929,7 +3932,9 @@ const INTERPRETER = /^(?:python[\d.]*|pypy[\d.]*|node|nodejs|deno|bun|tsx|ts-nod
 /** Programs that run another program named among their operands. */
 const SHELL_WRAPPERS = new Set(["env", "sudo", "doas", "timeout", "nice", "nohup", "command", "builtin", "exec", "time", "stdbuf", "ionice", "chroot", "setsid", "xargs", "parallel", "watch", "script", "unbuffer"]);
 /** Programs that rename a program or run names they are fed: alias, function and option definitions, xargs and its kin. */
-const SHELL_DEFINES = new Set(["alias", "unalias", "shopt", "function", "hash", "enable", "xargs", "parallel"]);
+const SHELL_DEFINES = new Set(["alias", "unalias", "shopt", "function", "hash", "enable", "unset", "xargs", "parallel"]);
+/** Reserved words that may open a simple command's word list before the program it runs. */
+const SHELL_KEYWORDS = new Set(["if", "then", "else", "elif", "fi", "while", "until", "do", "done", "for", "case", "esac", "select", "!", "{", "}", "[[", "]]", "coproc"]);
 /** A function definition, `name () {`, once quoted text is set aside. */
 const SHELL_FUNCTION = /(?:^|[\s;&|(){}])[\w.:-]+\s*\(\s*\)/u;
 /** Assignments that change which program a bare name runs or what a shell sources first. */
@@ -3962,7 +3967,7 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 	// An interpreter's code can spell any path, so one in a call that mentions .planning at all is refused; reads go through the desk's readOnly tools.
 	if (/planning/u.test(command) || /planning/u.test(joined)) {
 		for (const simple of commands) {
-			const words = simple.words.filter((value) => !/^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(value));
+			const words = simple.words.filter((value) => !/^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(value) && !SHELL_KEYWORDS.has(value));
 			const first = path.posix.basename(words[0] ?? "");
 			const programs = SHELL_WRAPPERS.has(first) ? words.map((value) => path.posix.basename(value)) : [first];
 			if (programs.some((value) => INTERPRETER.test(value))) return true;
@@ -3971,7 +3976,7 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 	// Each word is judged as the path it names once `..` folds away, and by whether a glob, brace or expansion could make it a desk path.
 	const reaches = (value: string) => {
 		const plain = normal(value);
-		return [plain, ...plain.split(/[\s'"=,:;|&<>()]+/u)].some((part) => BASH_DESK_REACH.test(part) || BASH_DESK_REACH.test(path.posix.normalize(part))) || NEAR_DESK_WORD.test(value);
+		return [plain, ...plain.split(/[\s'"=,:;|&<>()]+/u)].some((part) => BASH_DESK_REACH.test(part) || BASH_DESK_REACH.test(path.posix.normalize(part))) || NEAR_DESK_WORD.test(value) || (/[*?[{$]/u.test(value) && /plan|lann|anni|nning/u.test(value));
 	};
 	const mentions = (values: string[]) => values.some(reaches);
 	// A reader's option, or the value after it, may name a program it runs or a file it writes (rg --pre, git grep -O).
@@ -3981,7 +3986,7 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 	// In a call that names a desk path, a command may be renamed (alias, function, hash, PATH) or fed names to run on (xargs): none is a reader.
 	if (
 		named &&
-		(SHELL_FUNCTION.test(command.replace(/'[^']*'|"(?:\\.|[^"\\])*"/gu, "")) ||
+		(SHELL_FUNCTION.test(command.replace(/\\\n/gu, "").replace(/'[^']*'|"(?:\\.|[^"\\])*"/gu, "")) ||
 			commands.some((simple) => simple.words.some((value) => SHELL_REBINDS.test(value)) || simple.words.some((value) => SHELL_DEFINES.has(path.posix.basename(value)))))
 	)
 		return true;
@@ -3990,13 +3995,20 @@ function bashTouchesDesk(command: string, startsInside = false): boolean {
 		if (mentions(simple.targets)) return true;
 		const words = [...simple.words];
 		while (words.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(words[0] as string)) if (mentions([words.shift() as string])) return true;
-		if (words.length === 0) continue;
+		while (words.length > 0 && SHELL_KEYWORDS.has(words[0] as string)) words.shift();
+		// A bare redirect, `> x.json`, writes where the shell stands.
+		if (words.length === 0) {
+			if (inside && simple.targets.length > 0) return true;
+			continue;
+		}
 		// A reader is known by its bare name only: ./tools/cat is whatever that script is.
 		const name = words[0] as string;
 		const operands = words.slice(1);
 		if (name === "cd" || name === "pushd") {
 			// After a cd into .planning, a relative path may be a desk record however it is spelled.
 			if (operands.some((value) => /\.planning/u.test(value) || NEAR_DESK_WORD.test(value))) inside = true;
+			// A cd or pushd in a pipeline is no reader either.
+			writes = true;
 			continue;
 		}
 		// rg runs a preprocessor or a decompressor on each file it searches.
