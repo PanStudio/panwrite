@@ -2719,10 +2719,9 @@ type FamilyQuery = { section: string | null; after: string | null };
 /** A family read's query: `section` keeps one section's records, `after` pages past a record id. */
 function familyQuery(uri: string, query: string | undefined): FamilyQuery {
 	const parsed: FamilyQuery = { section: null, after: null };
-	const identifier = IDENTIFIER_ONLY;
 	for (const pair of (query ?? "").split("&").filter(Boolean)) {
 		const [key, value = "", ...rest] = pair.split("=");
-		if ((key !== "section" && key !== "after") || rest.length > 0 || !identifier.test(value))
+		if ((key !== "section" && key !== "after") || rest.length > 0 || !IDENTIFIER_ONLY.test(value))
 			throw new Error(`${uri} has an unknown query; a family read takes section=<section id> and after=<record id>, such as project://validations?section=introduction`);
 		parsed[key] = value;
 	}
@@ -2785,7 +2784,6 @@ function digestRow(collection: string, read: Json): Json {
  */
 function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, query: FamilyQuery = { section: null, after: null }): { text: string; data: unknown } {
 	const workspace = ctx.snapshot.workspace;
-	const identifier = IDENTIFIER_ONLY;
 	const reach = query.section === null ? null : sectionReach(workspace, desk, query.section);
 	let ids: string[];
 	if (collection === "sections") {
@@ -2794,10 +2792,10 @@ function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, que
 			directory === null || !existsSync(directory) || !lstatSync(directory).isDirectory()
 				? []
 				: readdirSync(directory, { withFileTypes: true })
-						.filter((entry) => entry.isDirectory() && identifier.test(entry.name) && readBytes(workspace, `.planning/sections/${entry.name}/section.json`) !== null)
+						.filter((entry) => entry.isDirectory() && IDENTIFIER_ONLY.test(entry.name) && readBytes(workspace, `.planning/sections/${entry.name}/section.json`) !== null)
 						.map((entry) => entry.name)
 						.sort();
-	} else ids = listJson(workspace, `.planning/${collection}`).map((file) => path.posix.basename(file, ".json")).filter((id) => identifier.test(id)).sort();
+	} else ids = listJson(workspace, `.planning/${collection}`).map((file) => path.posix.basename(file, ".json")).filter((id) => IDENTIFIER_ONLY.test(id)).sort();
 	// Ids, not file names, set the order, so the `after` cursor (an id) never skips or repeats one.
 	const reads: Json[] = [];
 	const failed: string[] = [];
