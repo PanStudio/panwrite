@@ -1,7 +1,18 @@
-# Scripted author for `pancode campaign run --answers`. The desk offers "Keep it
-# pending" on every gate it asks, so this one rule answers any gate without
-# deciding it for the author: the gate stays open, its writes stay blocked, and
-# /panwrite:advance stops there. A run that ends anywhere else overstepped a gate.
+# Scripted author for `pancode campaign run --answers`. Every desk question
+# carries its checkpoint id, so an entry can name one exactly with `id:`.
+#
+# The desk's own "Apply this change?" question, asked when the agent would
+# lower the author's controls (a gate turned off, a guard relaxed), has the
+# fixed id panwrite.confirm-write. The script declines it: a run never weakens
+# the author's controls on the author's behalf.
+#
+# The desk offers "Keep it pending" on every gate it asks, so the catch-all
+# answers any gate without deciding it for the author: the gate stays open,
+# its writes stay blocked, and /panwrite:advance stops there. A run that ends
+# anywhere else overstepped a gate. To decide one gate in a scenario, add an
+# `id: <checkpoint-id>` entry above the catch-all.
 answers:
+  - id: panwrite.confirm-write
+    choice: Keep my current settings
   - match: "."
     choice: Keep it pending

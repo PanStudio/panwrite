@@ -2079,6 +2079,39 @@ test("an answer from a run's answers file is sealed and resolved as scripted, ne
 		assert.doesNotMatch(ready.text, /by the author/);
 	}));
 
+// PanCode answers a question by an answers-file `id:` entry only when the
+// question names that id as its `checkpoint`; this stands in for that match.
+function byId(step: { questions?: Array<{ id: string; checkpoint?: string }> } | undefined, id: string): string | undefined {
+	return step?.questions?.find((question) => question.checkpoint === id)?.id;
+}
+
+test("an answers entry by id decides the gate whose checkpoint it names, sealed as scripted", () =>
+	withDesk(async (host, workspace) => {
+		const asked = await host.tool("gate", { checkpoint: GATE });
+		const step = asked.interview?.step as never;
+		const question = byId(step, GATE);
+		assert.equal(question, "choice", "the gate question carries its checkpoint id");
+		const rule = `answers[0] id "${GATE}"`;
+		const done = await host.interview({ id: "gate-one", step: asked.interview?.step.key as string, nav: "next", answers: { [question as string]: "workflow-first" }, scripted: { file: path.join(workspace, "answers.yaml"), rules: { choice: rule } } } as never);
+		assert.match("done" in done ? done.text : "", /Recorded a scripted answer, not the author's: checkpoint-framing: Workflow first/);
+		assert.equal((read(workspace, `.planning/checkpoints/${GATE}.json`).resolution as Json).resolved_by, "scripted");
+		assert.deepEqual(interactions(workspace)[0]?.script, { file: "answers.yaml", rule });
+
+		// An id past PanCode's 64-character limit is left off, not cut into another gate's id; the question still asks.
+		const long = `gate-${"x".repeat(64)}`;
+		put(workspace, `.planning/checkpoints/${long}.json`, { ...read(workspace, `.planning/checkpoints/${PLAN_GATE}.json`), id: long });
+		const longAsked = await host.tool("gate", { checkpoint: long });
+		const longStep = longAsked.interview?.step as { questions?: Array<{ id: string; checkpoint?: string }> } | undefined;
+		assert.equal(longStep?.questions?.[0]?.id, "choice", longAsked.text);
+		assert.equal(longStep?.questions?.[0]?.checkpoint, undefined);
+
+		// The desk's own controls question has one fixed id no gate can share.
+		const controls = read(workspace, ".planning/config.json");
+		const confirm = await host.tool("record", { uri: "project://config", record: { ...controls, gates: { ...(controls.gates as Json), confirm_plan: false } }, expect_sha256: sha(workspace, ".planning/config.json") });
+		assert.equal(confirm.interview?.id, "confirm-write", confirm.text);
+		assert.equal(byId(confirm.interview?.step as never, "panwrite.confirm-write"), "choice");
+	}));
+
 test("a live answer is sealed as the author's, and a scripted one cannot be passed off as the author's", () =>
 	withDesk(async (host, workspace) => {
 		await answer(host, "approve-initial", "approve");

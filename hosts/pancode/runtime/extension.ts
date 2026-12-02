@@ -2307,10 +2307,30 @@ async function ask(ctx: ExtensionContextV2, desk: Desk, checkpoint: Checkpoint, 
 				id: "choice",
 				label: checkpoint.request.length > 120 ? `${checkpoint.request.slice(0, 117)}...` : checkpoint.request,
 				kind: "single",
+				...questionCheckpoint(checkpoint.id),
 				options: offered,
 			},
 		],
 	};
+}
+
+/** PanCode's rule for a question's `checkpoint`, the id an answers-file entry `id:` matches. */
+const QUESTION_CHECKPOINT = /^[a-z][a-z0-9_.-]{0,63}$/u;
+/**
+ * The fixed id of the desk's own "confirm a change to your controls" question.
+ * The dot keeps it apart from every gate: PanWrite checkpoint ids are kebab
+ * identifiers and never contain one.
+ */
+const CONFIRM_CHECKPOINT = "panwrite.confirm-write";
+
+/**
+ * A gate question names its checkpoint so an answers file can answer it by id.
+ * An id PanCode would refuse (over 64 characters) is left off rather than
+ * shortened: a cut id could name another gate, and the question still matches
+ * by header or regex.
+ */
+function questionCheckpoint(id: string): { checkpoint?: string } {
+	return QUESTION_CHECKPOINT.test(id) ? { checkpoint: id } : {};
 }
 
 function interactionId(): string {
@@ -2585,6 +2605,7 @@ async function confirmStep(ctx: ExtensionContextV2, write: RecordWrite, prepared
 				id: "choice",
 				label: "Apply this change?",
 				kind: "single",
+				checkpoint: CONFIRM_CHECKPOINT,
 				options: [
 					{ value: "approve", label: "Apply it", detail: "Write the record exactly as shown." },
 					{ value: "decline", label: "Keep my current settings", detail: "Nothing is written." },

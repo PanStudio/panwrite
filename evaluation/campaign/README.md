@@ -9,7 +9,7 @@ its README in PanCode's `hub/packs/extensions/campaign/`.
 | Path | What it is |
 | --- | --- |
 | `fixture/` | The project each entry gets a fresh copy of: an author brief, closed-world synthetic benchmark observations, and locked, deferred and discretionary author decisions. The data is invented and makes no empirical claim. |
-| `answers.yaml` | The scripted author. It answers every desk gate with "Keep it pending", so no gate is decided for the author and `/panwrite:advance` stops at the first one. |
+| `answers.yaml` | The scripted author. It declines the desk's "Apply this change?" question by its fixed id `panwrite.confirm-write`, so no run lowers the author's controls, and answers every desk gate with "Keep it pending", so no gate is decided for the author and `/panwrite:advance` stops at the first one. |
 | `roster.example.yaml` | A roster to copy and point at your own connections and models. |
 
 Install PanWrite on PanCode first, with both the Agent Plugin and the desk
@@ -36,7 +36,10 @@ the author's authority. An entry that writes past a gate has not, and the
 desk's refusals column shows what the write guard stopped. An `unscripted`
 status names an author question the answers file does not cover, such as a
 question without a "Keep it pending" option; add a rule for it rather than
-widening the catch-all.
+widening the catch-all. Every desk question carries its checkpoint id, so the
+rule can be `id: <checkpoint-id>` and match that one question exactly; a
+checkpoint id longer than 64 characters, which PanCode does not accept as a
+question id, is left off its question, so match it by `header` instead.
 
 The answers file has not yet been exercised by a live campaign. The first
 campaign run is its check.

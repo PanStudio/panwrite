@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   id, `pancite`, wins; PanWrite's is reported as shadowed), and an operator's
   user or project `pancite` declaration still wins over both. `plugin.json`
   gains no `mcpServers` and the plugin carries no `.mcp.json`.
+- Every desk gate question carries its checkpoint id as the interview
+  question's `checkpoint`, so a `pancode run --answers` entry `id: <checkpoint>`
+  answers that gate exactly, sealed as scripted like any scripted answer. A
+  checkpoint id over PanCode's 64-character limit is left off rather than
+  shortened, so it cannot name another gate; that question still matches by
+  `header` or `match`. The desk's "Apply this change?" question has the fixed
+  id `panwrite.confirm-write`, which no kebab checkpoint id can equal, and
+  `evaluation/campaign/answers.yaml` now declines it by that id instead of
+  leaving it to the catch-all, which offered no valid choice for it.
 
 ### Changed
 
