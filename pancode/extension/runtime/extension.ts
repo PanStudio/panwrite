@@ -3474,7 +3474,8 @@ function heldBy(desk: Desk, held: string[], root: string): string | undefined {
 /** Whether the session is in a PanWrite project or inside a PanWrite action, where a call the desk cannot judge is refused. */
 async function projectOrArmed(ctx: ExtensionContextV2): Promise<boolean> {
 	if (await armedFor(ctx)) return true;
-	return loadDesk(ctx.snapshot.workspace, await storedKey(ctx, false)).present;
+	// The folder alone decides, so moving or corrupting project.json from bash cannot idle the guard, and no call pays for a desk load.
+	return existsSync(path.join(ctx.snapshot.workspace, ".planning"));
 }
 
 /** Why a host that sends no landing or dispatch plan cannot be guarded. */

@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import os, { homedir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -1784,7 +1784,7 @@ test("the guard judges the file PanCode's tools open, however the path is spelle
 test("the bash guard judges what a command writes, not the .planning text it carries, and is idle where there is no PanWrite project", async () => {
 	const bash = (host: Host, command: string) => host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command } } as never);
 	const DESK = ".planning/interactions/x.json";
-	await withDesk(async (host) => {
+	await withDesk(async (host, workspace) => {
 		// Data that only mentions a desk path: a heredoc into a repo file, a quoted message, a read.
 		assert.equal(blocked(await bash(host, `cat > test/notes.ts <<'EOF'\nput(workspace, "${DESK}", {});\nEOF\necho done`)), null, "a heredoc body is data");
 		assert.equal(blocked(await bash(host, `git commit -qm "refuse ${DESK}"`)), null);
@@ -1867,6 +1867,15 @@ test("the bash guard judges what a command writes, not the .planning text it car
 		assert.equal(blocked(await inCwd("cat interactions/x.json", ".planning")), null, "a reader there writes nothing");
 		assert.equal(blocked(await inCwd("rm x.md", "paper")), null);
 		assert.equal(blocked(await bash(host, "ls .planning && cat .planning/state.json")), null, "reading the folder is no write");
+		// While .planning exists the folder is a project: moving or corrupting project.json from bash cannot idle the guard.
+		const manifest = path.join(workspace, ".planning", "project.json");
+		const bytes = readFileSync(manifest);
+		renameSync(manifest, path.join(workspace, "p.json"));
+		assert.match(blocked(await bash(host, `echo x > ${DESK}`)) ?? "", /desk's own records/, "with project.json moved away");
+		writeFileSync(manifest, "{ not json");
+		assert.match(blocked(await bash(host, `echo x > ${DESK}`)) ?? "", /desk's own records/, "with project.json corrupt");
+		writeFileSync(manifest, bytes);
+		rmSync(path.join(workspace, "p.json"));
 	});
 	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
 	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
