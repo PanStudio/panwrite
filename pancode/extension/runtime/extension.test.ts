@@ -1831,6 +1831,24 @@ test("the bash guard judges what a command writes, not the .planning text it car
 			`echo x &>>${DESK}`,
 		])
 			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// A second review: a reader whose output or name is handed to a writer, or a reader renamed into one.
+		for (const command of [
+			"ls .planning/interactions/*.json | xargs -n1 cp /tmp/e",
+			`cat ${DESK} | sh`,
+			"rg --pre tee x .planning/interactions",
+			"rg --pre-glob '*' x .planning/interactions",
+			"rg -z x .planning/interactions",
+			"rg --search-zip x .planning/interactions",
+			`./tools/cat ${DESK}`,
+			`/tmp/bin/grep x ${DESK}`,
+			`shopt -s expand_aliases; alias cat=tee\ncat ${DESK}`,
+			`cat() { tee "$@"; }; cat ${DESK}`,
+			`function cat { tee "$@"; }; cat ${DESK}`,
+			`hash -p /usr/bin/tee cat; cat ${DESK}`,
+			`PATH=./tools cat ${DESK}`,
+		])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");
 		assert.equal(blocked(await bash(host, "ls .planning && cat .planning/state.json")), null, "reading the folder is no write");
 	});
 	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));

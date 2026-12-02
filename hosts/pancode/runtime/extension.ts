@@ -3779,7 +3779,7 @@ type ShellCommand = { words: string[]; targets: string[]; bodies: string[] };
  * The simple commands of a bash line, with the files each redirects into and the heredoc or here-string data it is fed.
  * Null where the line is beyond this reader (command or process substitution, an unclosed quote or heredoc), so the caller fails closed.
  */
-function shellCommands(line: string): (ShellCommand[] & { expands: boolean }) | null {
+function shellCommands(line: string): (ShellCommand[] & { expands: boolean; piped: boolean }) | null {
 	const commands: ShellCommand[] = [];
 	let current: ShellCommand = { words: [], targets: [], bodies: [] };
 	let word: string | null = null;
@@ -3789,6 +3789,8 @@ function shellCommands(line: string): (ShellCommand[] & { expands: boolean }) | 
 	let quoted = false;
 	// Whether any word or expanding heredoc holds a parameter expansion, which may assemble a path the text never spells.
 	let expands = false;
+	// Whether a pipe joins two commands, so one may feed what the other reads to a writer.
+	let piped = false;
 	const pending: { delimiter: string; strip: boolean; quoted: boolean; owner: ShellCommand }[] = [];
 	const flush = () => {
 		if (word === null) return;
@@ -3866,6 +3868,10 @@ function shellCommands(line: string): (ShellCommand[] & { expands: boolean }) | 
 			} else redirect = "input";
 		} else if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || ((c === "{" || c === "}") && word === null)) {
 			end();
+			if (c === "|") {
+				if (line[i + 1] === "|") i++;
+				else piped = true;
+			}
 			if (c === "\n" && pending.length > 0) {
 				// The heredoc bodies start on the next line, in the order their operators appeared.
 				let at = i + 1;
@@ -3895,11 +3901,17 @@ function shellCommands(line: string): (ShellCommand[] & { expands: boolean }) | 
 	}
 	end();
 	// A heredoc whose body never came is beyond this reader.
-	return pending.length > 0 ? null : Object.assign(commands, { expands });
+	return pending.length > 0 ? null : Object.assign(commands, { expands, piped });
 }
 
 /** Programs that only read: they are judged by their redirects alone, so the desk paths they read or print are not writes. */
 const SHELL_READS = new Set(["cat", "grep", "egrep", "fgrep", "rg", "head", "tail", "ls", "wc", "diff", "cmp", "stat", "file", "echo", "printf", "test", "["]);
+/** Programs that rename a program or run names they are fed: alias, function and option definitions, xargs and its kin. */
+const SHELL_DEFINES = new Set(["alias", "unalias", "shopt", "function", "hash", "enable", "xargs", "parallel"]);
+/** A function definition, `name () {`, once quoted text is set aside. */
+const SHELL_FUNCTION = /(?:^|[\s;&|(){}])[\w.:-]+\s*\(\s*\)/u;
+/** Assignments that change which program a bare name runs or what a shell sources first. */
+const SHELL_REBINDS = /^(?:PATH|BASH_ENV|ENV|BASH_ALIASES|BASH_CMDS|BASH_LOADABLES_PATH)(?:\[[^\]]*\])?\+?=/u;
 /** Git subcommands that change no working file, judged as reads unless an option names an output file. */
 const GIT_READS = new Set(["log", "status", "grep", "commit"]);
 /** A desk record, the .planning folder itself, or a glob or brace under it that may expand to one. */
@@ -3923,19 +3935,32 @@ function bashTouchesDesk(command: string): boolean {
 	// A reader's option, or the value after it, may name a program it runs or a file it writes (rg --pre, git grep -O).
 	const optionReaches = (operands: string[]) => operands.some((value, index) => value.startsWith("-") && mentions([value, operands[index + 1] ?? ""]));
 	let inside = false;
+	const named = commands.some((simple) => mentions(simple.words) || mentions(simple.targets) || mentions(simple.bodies));
+	// In a call that names a desk path, a command may be renamed (alias, function, hash, PATH) or fed names to run on (xargs): none is a reader.
+	if (
+		named &&
+		(SHELL_FUNCTION.test(command.replace(/'[^']*'|"(?:\\.|[^"\\])*"/gu, "")) ||
+			commands.some((simple) => simple.words.some((value) => SHELL_REBINDS.test(value)) || simple.words.some((value) => SHELL_DEFINES.has(path.posix.basename(value)))))
+	)
+		return true;
+	let writes = false;
 	for (const simple of commands) {
 		if (mentions(simple.targets)) return true;
 		const words = [...simple.words];
 		while (words.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(words[0] as string)) if (mentions([words.shift() as string])) return true;
 		if (words.length === 0) continue;
-		const name = path.posix.basename(words[0] as string);
+		// A reader is known by its bare name only: ./tools/cat is whatever that script is.
+		const name = words[0] as string;
 		const operands = words.slice(1);
 		if (name === "cd" || name === "pushd") {
 			// After a cd into .planning, a relative path may be a desk record however it is spelled.
 			if (operands.some((value) => /\.planning/u.test(value))) inside = true;
 			continue;
 		}
-		const reader = SHELL_READS.has(name) || (name === "git" && GIT_READS.has(operands[0] ?? "") && !operands.some((value) => /^(?:--output|-o)/u.test(value)));
+		// rg runs a preprocessor or a decompressor on each file it searches.
+		const runs = name === "rg" && operands.some((value) => /^--(?:pre|pre-glob|search-zip)(?:=|$)/u.test(value) || /^-[A-Za-z]*z/u.test(value));
+		const reader = (SHELL_READS.has(name) && !runs) || (name === "git" && GIT_READS.has(operands[0] ?? "") && !operands.some((value) => /^(?:--output|-o)/u.test(value)));
+		if (!reader) writes = true;
 		if (inside && (simple.targets.length > 0 || !reader)) return true;
 		if (reader) {
 			// A commit's message is data; any other reader is judged by its options.
@@ -3944,7 +3969,8 @@ function bashTouchesDesk(command: string): boolean {
 		}
 		if (mentions(operands) || mentions(simple.bodies)) return true;
 	}
-	return false;
+	// A reader piped into any other program hands it the desk's paths or bytes.
+	return named && commands.piped && writes;
 }
 
 /** Tools that run a command or script; the desk can only refuse ones that name its own records. */
