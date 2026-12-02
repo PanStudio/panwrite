@@ -999,10 +999,8 @@ function withLock<T>(workspace: string, work: () => T, create = false): T {
 	const planning = contained(workspace, ".planning");
 	if (planning === null) throw new Error(".planning is a symbolic link or escapes the project; the desk writes only real project directories");
 	const created = !existsSync(planning);
-	if (created) {
-		if (!create) throw new Error("No PanWrite project here (no .planning/); start one with /panwrite:new-paper");
-		mkdirSync(planning, { recursive: true });
-	}
+	if (!create && !projectFolder(workspace)) throw new Error("No PanWrite project here (no .planning/ or an empty one); start one with /panwrite:new-paper");
+	if (created) mkdirSync(planning, { recursive: true });
 	const lock = path.join(workspace, LOCK);
 	const deadline = performance.now() + LOCK_WAIT_MS;
 	for (;;) {

@@ -1952,6 +1952,17 @@ test("an empty .planning/ is no PanWrite project, so the bash guard stays idle t
 	try {
 		const bash = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "echo x > .planning/interactions/x.json" } } as never);
 		assert.equal(blocked(bash), null, "a bash command naming .planning/interactions is not refused in an empty .planning/");
+		assert.ok(!bash.effects?.length, "and the bash hook asks PanCode for nothing there");
+		// With nothing armed, record may not write into PanCode's empty .planning/.
+		let refusal = "";
+		try {
+			const result = await host.tool("record", { uri: "project://state", record: { schema: "panwrite.project.state/v1" } });
+			refusal = result.isError ? result.text : "";
+		} catch (error) {
+			refusal = String(error);
+		}
+		assert.match(refusal, /No PanWrite project here/, "a record of project://state is refused in an empty .planning/");
+		assert.deepEqual(readdirSync(path.join(folder, ".planning")), [], "and .planning/ stays empty");
 	} finally {
 		await host.dispose();
 		rmSync(folder, { recursive: true, force: true });
