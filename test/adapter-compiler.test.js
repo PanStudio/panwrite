@@ -702,8 +702,8 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
     assert.strictEqual(source.includes('This action creates no checkpoint, so ask its gate question with `ask_user`'), !creates, `${id}: ask_user branch`);
     assert.strictEqual(source.includes('When none exists yet, create it pending through `extension_panwrite__record`'), creates, `${id}: checkpoint branch`);
   }
-  // Live headless runs worded these two ask_user headers anew each run, so no answers file matched them.
-  for (const [id, header] of [['new-paper', 'Create the project records'], ['create-outline', 'Approve the outline']]) {
+  // Live headless runs worded these ask_user headers anew each run, so no answers file matched them.
+  for (const [id, header] of [['new-paper', 'Create the project records'], ['create-outline', 'Approve the outline'], ['discuss-section', 'Discuss the section']]) {
     const source = planText(plansById.get('pancode-plugin'), `dev.pancode/prompts/panwrite/${id}.md`);
     assert.ok(source.includes(`with \`header\` exactly "${header}" every time`), `${id}: fixed gate header`);
   }

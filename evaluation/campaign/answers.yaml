@@ -21,6 +21,12 @@ answers:
   - header: Approve the outline
     note: Approved. Publish the outline as proposed.
 
+  # /panwrite:discuss-section's author question on the section intent and
+  # boundaries, asked with a fixed header. Live runs worded it anew each run
+  # ("Background guidance", "Background purpose", "Background discussion").
+  - header: Discuss the section
+    note: Use the section guidance you proposed. Research stays off where I deferred the literature.
+
   # Every desk gate offers "Keep it pending": the gate stays open, its writes
   # stay blocked, and /panwrite:advance stops there.
   - match: "."

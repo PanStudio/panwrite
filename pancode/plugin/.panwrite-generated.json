@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "b6cb155795c83c145904060470f8ca72038af89e298ecfce91e0774a19a18bb6",
+  "sourceHash": "c765b265d4b0a8d0eace5dcbf844e131865faeaf41551798aa7f17ed631c2a1c",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -262,7 +262,7 @@
     },
     {
       "path": "dev.pancode/prompts/panwrite/discuss-section.md",
-      "sha256": "06eb44731a9d48703a349a1fb8d3053d7e3053bff65283189350a81e20d4bd42"
+      "sha256": "be7ba1f7080d7f072a446235b0c0657f8c95e6be02917026500ffa770269dbfd"
     },
     {
       "path": "dev.pancode/prompts/panwrite/execute-outline.md",

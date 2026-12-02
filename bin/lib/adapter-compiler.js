@@ -408,7 +408,8 @@ const PANCODE_AUTHOR_QUESTIONS = 'Every question `ask_user` puts to the author h
 // desk checkpoints. Option labels stay free.
 const PANCODE_GATE_HEADERS = Object.freeze({
   'new-paper': Object.freeze({ what: 'the approval to create the project records', header: 'Create the project records' }),
-  'create-outline': Object.freeze({ what: 'the approval of the proposed outline', header: 'Approve the outline' })
+  'create-outline': Object.freeze({ what: 'the approval of the proposed outline', header: 'Approve the outline' }),
+  'discuss-section': Object.freeze({ what: 'its elicitation of the section purpose and boundaries (that question, not the checkpoint gate)', header: 'Discuss the section' })
 });
 
 function pancodeGateHeader(action) {
@@ -421,7 +422,7 @@ function pancodeUserGateBody(action, deskTools = false) {
   // A local model tried every branch of a two-way rule in turn; state only the one this action can take.
   const createsCheckpoint = action.produces.some((output) => output.uri === 'project://checkpoints/{checkpoint}' && output.mode === 'create');
   const route = createsCheckpoint
-    ? 'For a pending checkpoint in the declared gate\'s exact scope, call `extension_panwrite__gate` with its ID; the desk shows it to the author and seals the answer. When none exists yet, create it pending through `extension_panwrite__record`, then call `extension_panwrite__gate` with its ID. The gate is the only place its question is asked: never ask it, or a preview of it, with `ask_user`, or the author answers twice.'
+    ? 'For a pending checkpoint in the declared gate\'s exact scope, call `extension_panwrite__gate` with its ID; the desk shows it to the author and seals the answer. When none exists yet, create it pending through `extension_panwrite__record`, then call `extension_panwrite__gate` with its ID. The gate is the only place its question is asked: never ask it, or a preview of it, with `ask_user`, or the author answers twice.' + pancodeGateHeader(action)
     : 'This action creates no checkpoint, so ask its gate question with `ask_user` and act on the structured answer; call `extension_panwrite__gate` only for a pending checkpoint `extension_panwrite__status` lists in the gate\'s exact scope, and never create one.' + pancodeGateHeader(action);
   if (deskTools) return [
     '## PanCode user-gate binding',
