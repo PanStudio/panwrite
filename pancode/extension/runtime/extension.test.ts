@@ -1921,6 +1921,47 @@ test("the bash guard judges what a command writes, not the .planning text it car
 	}
 });
 
+test("no desk path creates .planning in a folder with no PanWrite project, so the bash guard stays idle there", async () => {
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
+	const planning = path.join(folder, ".planning");
+	const steps: Array<[string, () => Promise<unknown>]> = [
+		["session_open", () => host.observe({ event: "session_open" } as never)],
+		["turn_start", () => host.hook({ point: "turn_start", turnId: "t1" } as never)],
+		["status", () => host.tool("status", {})],
+		["readiness", () => host.tool("readiness", {})],
+		["read_record", () => host.tool("read_record", { uri: "project://manifest" })],
+		["measure_section", () => host.tool("measure_section", { section: "background" })],
+		["archive", () => host.tool("archive", { archive: "probe" })],
+		["gate", () => host.tool("gate", { checkpoint: "x" })],
+		["next_step", () => host.tool("next_step", { after: "start" })],
+		["record", () => host.tool("record", { uri: "project://state", record: {} })],
+		["validate", () => host.command("validate")],
+		["checkpoints", () => host.command("checkpoints")],
+		["check-todos", () => host.command("check-todos")],
+		["progress", () => host.command("progress")],
+		["before_tool edit", () => host.hook({ point: "before_tool", tool: "edit", turnId: "t1", args: { path: "notes.md" } } as never)],
+		["before_tool ask_user", () => host.hook({ point: "before_tool", tool: "ask_user", turnId: "t1", args: { questions: [{ question: "q" }] } } as never)],
+		["after_tool edit", () => host.hook({ point: "after_tool", tool: "edit", turnId: "t1", outcome: "ok", args: { path: "notes.md" } } as never)],
+		["turn_end", () => host.observe({ event: "turn_end", turnId: "t1", outcome: "completed", usage: null } as never)],
+	];
+	try {
+		for (const [name, step] of steps) {
+			try {
+				await step();
+			} catch {
+				// A refusal is fine here; only a leftover .planning is the defect.
+			}
+			assert.ok(!existsSync(planning), `${name} left .planning behind in a folder with no project`);
+		}
+		const bash = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "cat .planning/state.json" } } as never);
+		assert.equal(blocked(bash), null, "a bash command naming .planning stays allowed there");
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
 test("where PanCode resolves a call's landing and dispatch plan, the desk judges what PanCode resolved", () =>
 	withDesk(async (host, workspace) => {
 		const real = realpathSync(workspace);

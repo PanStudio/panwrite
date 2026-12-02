@@ -985,11 +985,19 @@ function reconcile(workspace: string, desk: Desk): Finding[] {
 
 const SLEEP = new Int32Array(new SharedArrayBuffer(4));
 
-/** Runs `work` while this process holds the project's write lock. */
-function withLock<T>(workspace: string, work: () => T): T {
+/**
+ * Runs `work` while this process holds the project's write lock. Only new-paper's
+ * record write may create `.planning` (`create`): any
+ * existing `.planning/` counts as a project to the guard, so a read or measure
+ * that made one would switch the desk's guard on in a folder with no project.
+ */
+function withLock<T>(workspace: string, work: () => T, create = false): T {
 	const planning = contained(workspace, ".planning");
 	if (planning === null) throw new Error(".planning is a symbolic link or escapes the project; the desk writes only real project directories");
-	mkdirSync(planning, { recursive: true });
+	if (!existsSync(planning)) {
+		if (!create) throw new Error("No PanWrite project here (no .planning/); start one with /panwrite:new-paper");
+		mkdirSync(planning, { recursive: true });
+	}
 	const lock = path.join(workspace, LOCK);
 	const deadline = performance.now() + LOCK_WAIT_MS;
 	for (;;) {
@@ -2646,6 +2654,8 @@ async function recordTool(ctx: ExtensionContextV2, input: Json): Promise<{ text:
 	const writes = normalizeWrites(input);
 	const uris = writes.map((write) => write.uri);
 	if (new Set(uris).size !== uris.length) throw new Error("each record may appear once in writes");
+	// Only an armed action that creates the project manifest (new-paper) may start .planning here.
+	const starts = armed?.produces.some((output) => output.uri === "project://manifest" && output.mode === "create") === true;
 	const outcome = withLock(workspace, (): { recovered: string | null; done: PendingWrite[]; confirm: Prepared | null } => {
 		const recovered = recover(workspace);
 		const prepared = writes.map((write) => prepare(workspace, write, "agent", armed));
@@ -2656,7 +2666,7 @@ async function recordTool(ctx: ExtensionContextV2, input: Json): Promise<{ text:
 		}
 		commit(workspace, prepared.map((entry) => entry.write));
 		return { recovered, done: prepared.map((entry) => entry.write), confirm: null };
-	});
+	}, starts);
 	const { recovered, done } = outcome;
 	if (outcome.confirm) {
 		const write = writes[0] as RecordWrite;

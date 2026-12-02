@@ -91,6 +91,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a file written by an earlier call later does, and a file this call writes
   that another program then runs or reads as its configuration: git hooks,
   diff drivers, fsmonitor, a ripgrep config or `RIPGREP_CONFIG_PATH`.
+- The desk no longer creates an empty `.planning/` in a folder with no
+  PanWrite project. `measure_section` and a refused `record` call took the
+  write lock, which created `.planning/`, before learning there was no
+  project, and since the bash guard counts any existing `.planning/` as a
+  project, the desk turned its own guard on there. The lock now creates
+  `.planning/` only for the armed action that creates the project manifest
+  (new-paper); every other path reports that there is no project here. An
+  existing `.planning/` still counts as a project.
 
 ## [1.3.0] - 2026-12-01
 
