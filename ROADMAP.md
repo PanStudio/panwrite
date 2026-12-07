@@ -223,10 +223,10 @@ These will NOT be built, even if they seem useful:
 
 ## Research Sources
 
-Analysis of external projects informed the agentic architecture:
+Analysis of earlier projects by the author informed the agentic architecture. They are prior work, not PanStudio products.
 
-| Project | Key Learnings | Adopted |
-|---------|---------------|---------|
+| Prior work by the author | Key Learnings | Adopted |
+|--------------------------|---------------|---------|
 | [Helios-MCP](https://github.com/akougkas/helios-mcp) | Git-native memory, weighted preference inheritance | Preference inheritance (v0.5.0) |
-| [cite-paper-mcp](https://github.com/akougkas/cite-paper-mcp) | Scholar ID anchoring, elicitation pattern, tiered APIs | Tiered search, provenance (v0.4.0) |
-| [AWOC](https://github.com/akougkas/awoc) | Context priming, checkpoint bundles, handoff protocol | Context priming, checkpoints (v0.5.0) |
+| cite-paper-mcp | Scholar ID anchoring, elicitation pattern, tiered APIs | Tiered search, provenance (v0.4.0) |
+| AWOC | Context priming, checkpoint bundles, handoff protocol | Context priming, checkpoints (v0.5.0) |

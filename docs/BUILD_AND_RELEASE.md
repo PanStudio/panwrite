@@ -50,11 +50,12 @@ PanWrite follows Semantic Versioning. Prepare a release as reviewable repository
 ```bash
 panwrite_release_version='<next-version>'
 npm version "${panwrite_release_version}" --no-git-tag-version
+sed -i -E "s/^version: .*/version: \"${panwrite_release_version}\"/; s/^date-released: .*/date-released: \"$(date +%F)\"/" CITATION.cff
 # Edit CHANGELOG.md and its comparison link.
 npm run build:adapters
 npm test
 git diff --check
-git add package.json CHANGELOG.md pancode
+git add package.json CHANGELOG.md CITATION.cff pancode
 git commit -m "chore(release): prepare ${panwrite_release_version}"
 ```
 
@@ -91,4 +92,5 @@ Record the commands, versions and results in `docs/HOST_CAPABILITIES.md`, and ma
 - [ ] `CHANGELOG.md` and the README match observed behavior
 - [ ] normal-profile pre/post hashes match and all disposable credential copies are absent
 - [ ] the tag is annotated and exactly matches `package.json`
+- [ ] `CITATION.cff` names the same version and the release date
 - [ ] the PanCode hub row names the released commit and its digests

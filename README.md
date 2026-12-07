@@ -204,10 +204,14 @@ Another process resumes from those files rather than from chat history.
 - [Building and releasing](docs/BUILD_AND_RELEASE.md)
 - [Changelog](CHANGELOG.md) and [Contributing](CONTRIBUTING.md)
 
+## Citing
+
+To cite PanWrite in your work, use GitHub's **Cite this repository** button on [the repository page](https://github.com/PanStudio/panwrite). It gives APA and BibTeX entries from the repository's `CITATION.cff`.
+
 <div align="center">
 
 **No more excuses. Ship the paper.**
 
 </div>
 
-: [akougkas.io/work/agentic-engineering](https://akougkas.io/work/agentic-engineering/)
+Part of PanStudio. Questions: contact@pancode.dev
