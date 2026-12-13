@@ -7,10 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.4.0] - 2026-12-01
+## [1.4.0] - 2026-12-13
+
+Includes the changes listed under 1.3.0, which was prepared but never tagged.
 
 ### Changed
 
+- PanCode: `/panwrite:new-paper` asks its approval to create the project records with the header "Create the project records", and `/panwrite:create-outline` asks its approval of the proposed outline with the header "Approve the outline", both through `ask_user` until they become desk checkpoints. Live headless runs worded both headers anew each run, so no `--answers` file could match them. The campaign's scripted author now matches both by header, approving the outline, and drops its `project://manifest` question-text regex.
+- PanCode: `/panwrite:discuss-section` asks its author question on the section intent and boundaries with the header "Discuss the section". Headless `/panwrite:advance` runs stopped there because the model worded the header anew each run ("Background guidance", "Background purpose", "Background discussion"). The campaign's scripted author now matches it by that header and tells the agent to use the section guidance it proposed, with research left off where the author deferred the literature.
+- PanCode: the desk promotes `next_step` and `gate` (`runtime.promote`, accepted since PanCode 0.9.0), so `/panwrite:advance` and the prompts that put gates to the author call them directly as tools instead of through `gateway`. A host that holds either one behind the gateway still reaches it through `gateway(op="call", ...)`, and advance stops for a missing desk only when `next_step` is neither attached nor known to the gateway. Every other desk tool stays on the gateway.
 - A desk family read (`read_record` on `project://validations`,
   `project://checkpoints` or another family URI) returns its records in full
   only while their JSON fits 16 KB; past that it lists one digest row per record:
@@ -113,7 +118,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (new-paper); every other path reports that there is no project here. An
   existing `.planning/` still counts as a project.
 
-## [1.3.0] - 2026-12-01
+## [1.3.0] - not released separately
 
 ### Added
 
@@ -1397,8 +1402,8 @@ Initial public release.
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
 [Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.4.0...HEAD
-[1.4.0]: https://github.com/PanStudio/panwrite/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.3.0
+[1.4.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
+[1.3.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
 [1.2.0]: https://github.com/PanStudio/panwrite/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/PanStudio/panwrite/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/PanStudio/panwrite/compare/v0.9.1...v1.0.0

@@ -702,6 +702,12 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
     assert.strictEqual(source.includes('This action creates no checkpoint, so ask its gate question with `ask_user`'), !creates, `${id}: ask_user branch`);
     assert.strictEqual(source.includes('When none exists yet, create it pending through `extension_panwrite__record`'), creates, `${id}: checkpoint branch`);
   }
+  // Live headless runs worded these ask_user headers anew each run, so no answers file matched them.
+  for (const [id, header] of [['new-paper', 'Create the project records'], ['create-outline', 'Approve the outline'], ['discuss-section', 'Discuss the section']]) {
+    const source = planText(plansById.get('pancode-plugin'), `dev.pancode/prompts/panwrite/${id}.md`);
+    assert.ok(source.includes(`with \`header\` exactly "${header}" every time`), `${id}: fixed gate header`);
+  }
+  assert.ok(!planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/plan-section.md').includes('with `header` exactly'), 'checkpoint gates get no fixed header');
   // Live, a discuss step read a 172 KB snapshot doc whole and PanCode ended the turn on its observation budget.
   assert.ok(planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/discuss-section.md').includes('Read a large source or manuscript by section with `grep` and a bounded `read` range, never whole'), 'desk prompts bound large reads');
   assert.ok(fs.readFileSync(path.join(ROOT, 'protocol/project/README.md'), 'utf8').includes('Read a large source or manuscript by section'), 'the protocol bounds large reads');
@@ -900,6 +906,26 @@ record('the plugin and extension manifests resolve locally', () => {
   }
   assert.ok(Object.values(pancite.toolActionClasses).every((value) => value === 'read'), 'every declared PanCite tool is read-class');
   assert.ok(!('mcpServers' in JSON.parse(planText(pluginPlan, 'plugin.json'))), 'plugin.json keeps no inline mcpServers');
+});
+
+record('PanCode desk prompts promote next_step and gate directly and keep the gateway fallback', () => {
+  const portable = plansById.get('pancode-plugin');
+  const bodyOf = (id) => planText(portable, `dev.pancode/prompts/panwrite/${id}.md`);
+  const advance = bodyOf('advance');
+  assert.match(advance, /Call `extension_panwrite__gate` and `extension_panwrite__next_step` directly as tools/);
+  assert.match(advance, /gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)/);
+  assert.match(advance, /Call the other desk tools only with that gateway form/);
+  assert.match(advance, /if one is not attached[^]*?call it through `gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)`/);
+  assert.match(advance, /neither attached nor reachable through `gateway\(op="call", capability="extension_panwrite__next_step"/);
+  assert.doesNotMatch(advance, /next_step` is absent[^.]*stop/);
+  const neither = actionIds
+    .map((id) => [id, bodyOf(id)])
+    .filter(([, body]) => /extension_panwrite__/.test(body) && !/^  - extension_panwrite__(next_step|gate)$/m.test(body.slice(0, body.indexOf('\n---', 4))));
+  assert.ok(neither.length > 0, 'some desk prompt uses neither promoted tool');
+  for (const [id, body] of neither) {
+    assert.ok(body.includes('Call desk tools with `gateway(op="call", capability="extension_panwrite__<tool>", args={...})`'), `${id}: keeps the exact gateway sentence`);
+    assert.doesNotMatch(body, /directly as tools?/, `${id}: promotes nothing`);
+  }
 });
 
 record('every bundled native resource reference resolves inside the plugin', () => {

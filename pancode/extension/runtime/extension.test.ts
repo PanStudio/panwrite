@@ -1076,6 +1076,29 @@ test("only the desk's reading tools are declared readOnly; every writing tool st
 	assert.ok(!/ignorable/u.test(manifest), "readOnly is known to every PanCode in the >=0.9.0 range, so nothing is listed as ignorable");
 });
 
+test("the manifest promotes exactly next_step and gate within PanCode's promotion limits", () => {
+	const manifest = readFileSync(path.join(ROOT, "pancode-extension.yaml"), "utf8");
+	const promote = /^ {2}promote: \[([^\]]*)\]$/mu.exec(manifest);
+	assert.ok(promote, "runtime.promote is declared");
+	const names = promote[1].split(",").map((name) => name.trim());
+	assert.deepEqual(names, ["next_step", "gate"]);
+	assert.ok(names.length <= 4, "PanCode promotes at most 4 tools per extension");
+	assert.equal(new Set(names).size, names.length, "no duplicate promotions");
+	const blocks = manifest.slice(manifest.indexOf("\n  tools:\n")).split(/\n {4}- name: /u).slice(1);
+	for (const name of names) {
+		const block = blocks.find((entry) => entry.split("\n")[0].trim() === name);
+		assert.ok(block, `${name} is a declared runtime tool`);
+		const rawDescription = /\n {6}description: ("(?:[^"\\]|\\.)*")/u.exec(block)?.[1] ?? "";
+		const rawSchema = /\n {6}inputSchema: (.*)/u.exec(block)?.[1] ?? "";
+		assert.ok(rawDescription.length > 0 && rawSchema.length > 0, `${name} has a description and an input schema`);
+		const description = JSON.parse(rawDescription) as string;
+		// inputSchema is a YAML flow map ({ type: object, ... }): quote its bare words to read it as JSON.
+		// Booleans come back as strings, so the byte count is an upper bound by a few bytes.
+		const inputSchema = JSON.parse(rawSchema.replace(/("(?:[^"\\]|\\.)*")|([A-Za-z_][\w-]*)/gu, (match, quoted: string | undefined) => quoted ?? JSON.stringify(match))) as unknown;
+		assert.ok(Buffer.byteLength(description, "utf8") + Buffer.byteLength(JSON.stringify(inputSchema), "utf8") <= 2048, `${name} description plus input schema fits 2048 bytes`);
+	}
+});
+
 test("?section= keeps evidence by the section's claims, sources by that evidence, and interactions by subject or the section's gates", () =>
 	withDesk(async (host, workspace) => {
 		largeFamilies(workspace);
