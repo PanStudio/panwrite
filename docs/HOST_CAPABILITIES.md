@@ -1,6 +1,6 @@
 # Host capability matrix
 
-PanCode is PanWrite's native host. PanWrite compiles its canonical `protocol/` sources and `hosts/pancode/` desk sources into two PanCode packages: the Agent Plugin at `pancode/plugin` and the writing desk extension at `pancode/extension`. PanWrite ships no MCP server and no npm installer; PanCode installs and manages both packages itself.
+PanCode is PanWrite's native host. PanWrite compiles its canonical `protocol/` sources and `hosts/pancode/` desk sources into two PanCode packages: the Agent Plugin at `pancode/plugin` and the writing desk extension at `pancode/extension`. PanWrite ships no MCP server code and no npm installer; the Agent Plugin's root `mcp.json` only declares the separately published PanCite server (see [PANCITE.md](PANCITE.md)), and PanCode installs and manages both packages itself.
 
 The repository marketplaces (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `.github/plugin/marketplace.json`) point directly at `./pancode/plugin` so Claude Code, Codex, and Copilot CLI can load the seven portable Agent Skills without a separate vendor envelope.
 
@@ -41,7 +41,7 @@ Action availability exists for PanCode only, derived from `pancode/plugin/compat
 | --- | ---: | --- |
 | `pancode` (`pancode/plugin`) | 32 / 37 | `contribute` (`external.issue`, `vcs.branch`, `vcs.commit`), `remove-section` (`filesystem.delete`), `report-bug` (`external.issue`), `request-feature` (`external.issue`), `update` (`package.update`) |
 
-`tool.execute` is bound to `pancode:bash`, authorizing only the generated `tools/panwrite-tool.js` dispatcher. `network.search` is bound to that dispatcher running `citation-search` through the [PanCite](PANCITE.md) companion (or an operator-configured PanCite MCP server through `gateway`). To inspect the compiled availability file directly:
+`tool.execute` is bound to `pancode:bash`, authorizing only the generated `tools/panwrite-tool.js` dispatcher. `network.search` is bound to that dispatcher running `citation-search` through the [PanCite](PANCITE.md) companion (or the PanCite MCP server `pancite` through `gateway`, once the operator trusts the plugin's declaration or configures their own). To inspect the compiled availability file directly:
 
 ```bash
 node -e 'const j=require("./pancode/plugin/compatibility/action-availability.json");console.log("pancode",j.actions.filter(a=>a.status==="available").length+"/"+j.actions.length,j.actions.filter(a=>a.status!=="available").map(a=>a.id+"("+a.unavailableCapabilities.join(",")+")").join(" "))'

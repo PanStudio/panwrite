@@ -1,4 +1,4 @@
-# Getting started with PanWrite 1.2.0
+# Getting started with PanWrite 1.4.0
 
 PanWrite installs a portable academic workflow into PanCode. It does not install PanCode, submit a paper, or run an entire research project in the background. You invoke one bounded action at a time; the agent interviews you where author judgment is required, previews consequential changes, and records approved state under the project root.
 
@@ -159,7 +159,7 @@ pancode --autonomy yolo
 
 PanCode narrows each PanWrite prompt's turn to the tools its action declares (`allowed-tools`) and caps its workers (`delegated-tools`). Every question PanWrite puts to you is sent as one only you may answer, so PanCode never takes a recommended option for you when a question waits past `safety.unattendedAfterSeconds`; an unanswered one ends the turn instead. The desk's gate interviews never time out. A prompt that starts a PanWrite action in a project begins from the desk's project status, so the action does not reread every record to find its place. Use `default` when you also want PanCode's own approval card before unrecognized commands. The desk's tools reach the model as `extension_panwrite__<tool>`.
 
-`/panwrite:advance` runs the next actions in one turn. The desk, not the model, picks each step from the project records and arms its write guard for that action alone; it stops at the first gate only you can answer, asks it, and continues after your answer. A gate you keep pending, a step that changes nothing, an action this host cannot run, or 24 steps end the run. It never starts a project: run `/panwrite:new-paper` or `/panwrite:map-project` first.
+`/panwrite:advance` runs the next actions in one turn. The desk, not the model, picks each step from the project records and arms its write guard for that action alone; it stops at the first gate only you can answer, asks it, and continues after your answer. A gate you keep pending, a step that changes nothing, an action this host cannot run, or 24 steps end the run. It never starts a project: run `/panwrite:new-paper` first.
 
 ### Optional PanCode playbooks
 

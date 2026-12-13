@@ -221,3 +221,14 @@ contracts cover malicious/malformed output, credential isolation, unavailable an
 hanging companions. The companion repository supplies the real MCP stdio fixture
 check. The backend first shipped in `0.7.0`; it is not a new native-host compatibility
 certificate. See [setup and limits](../PANCITE.md).
+
+## Amendment 2026-12-01: PanCite declared in the Agent Plugin
+
+PanCode now has a plugin MCP lifecycle: a plugin's root `mcp.json` becomes a
+plugin-scope declaration that runs only after the operator trusts it, and is
+withdrawn when the plugin is disabled, removed or changed. The Agent Plugin
+therefore declares the separately published PanCite server as `pancite`, with the
+same pinned `uvx` declaration PanCite's own hub plugin ships. This supersedes the
+2026-09-16 statement that no client manifest declares an MCP server. PanWrite
+still ships no server code, the bounded dispatcher backend is unchanged, and the
+declaration grants no network; see [PanCite](../PANCITE.md).

@@ -7,8 +7,173 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-13
+
+Includes the changes listed under 1.3.0, which was prepared but never tagged.
+
 ### Changed
 
+- PanCode: `/panwrite:new-paper` asks its approval to create the project records with the header "Create the project records", and `/panwrite:create-outline` asks its approval of the proposed outline with the header "Approve the outline", both through `ask_user` until they become desk checkpoints. Live headless runs worded both headers anew each run, so no `--answers` file could match them. The campaign's scripted author now matches both by header, approving the outline, and drops its `project://manifest` question-text regex.
+- PanCode: `/panwrite:discuss-section` asks its author question on the section intent and boundaries with the header "Discuss the section". Headless `/panwrite:advance` runs stopped there because the model worded the header anew each run ("Background guidance", "Background purpose", "Background discussion"). The campaign's scripted author now matches it by that header and tells the agent to use the section guidance it proposed, with research left off where the author deferred the literature.
+- PanCode: the desk promotes `next_step` and `gate` (`runtime.promote`, accepted since PanCode 0.9.0), so `/panwrite:advance` and the prompts that put gates to the author call them directly as tools instead of through `gateway`. A host that holds either one behind the gateway still reaches it through `gateway(op="call", ...)`, and advance stops for a missing desk only when `next_step` is neither attached nor known to the gateway. Every other desk tool stays on the gateway.
+- A desk family read (`read_record` on `project://validations`,
+  `project://checkpoints` or another family URI) returns its records in full
+  only while their JSON fits 16 KB; past that it lists one digest row per record:
+  a validation's action, role, subject, status, failed checks and issue count;
+  a checkpoint's kind, scope, status, blocking and trust; a section's title,
+  status, words and wave; a source's citation key, title, year, kind and
+  status; an evidence record's claim, source, relation and confidence; an
+  interaction's kind, subject, outcome, who answered and the option chosen.
+  A record's own URI still reads it in full with its revision and sha256.
+  Measured on a synthetic project of three sections with 60 validations and
+  38 checkpoints, the validations read falls from 161,692 bytes over four
+  `?after=` pages to 15,546 bytes in one call, and the checkpoints read from
+  55,758 bytes over two pages to 7,934 bytes
+
+### Added
+
+- `?section=<id>` on a family read keeps one section's records: validations by
+  subject, checkpoints by scope (the section, its plans and its manuscript),
+  evidence by the section's claims, sources by that evidence, and
+  interactions by subject or by the section's checkpoints. On the same
+  project `project://validations?section=methods` returns 5,329 bytes and
+  `project://checkpoints?section=methods` 2,679. An unknown section or query
+  is refused with the forms the read accepts
+- The desk's `status`, `read_record` and `readiness` tools declare
+  `readOnly: true`, so PanCode's loop guard counts their repeats as reads and
+  may evict a result a later identical read replaced. The writing tools stay
+  unannotated. Every PanCode in the `>=0.9.0` range parses the field (it
+  landed in the 0.9.0 release), so nothing is listed under `ignorable` and the
+  range does not move. A desk test pins which tools are read-only, and
+  `?section=` now has tests for evidence, sources and interactions too
+
+### Fixed
+
+- PanCode: a change the author confirms through the desk's "Apply this
+  change?" interview during `/panwrite:new-paper`, before the manifest
+  exists, is now written. The confirm-write handler took the write lock
+  without the create permission, so in PanCode's empty pre-created
+  `.planning/` it answered "No PanWrite project here" and wrote nothing.
+  It now creates the project only when the armed action declares
+  `project://manifest` create, the same rule the `record` tool uses. With
+  no manifest yet, the sealed confirmation takes its `project_id` from the
+  confirmed record.
+- The desk's write guard no longer refuses a bash command just because the
+  text carries a desk path: a heredoc writing a repository file, a commit
+  message or test source that mentions `.planning/interactions` now runs.
+  Redirect targets (including `>&file` and `&>>`) always count. A program on a
+  short read-only list (`cat`, `grep`/`rg`, `head`, `tail`, `ls`, `wc`,
+  `diff`, `cmp`, `stat`, `file`, `echo`/`printf`, `test`/`[`, and git's
+  `log`, `status`, `grep`, `commit` without an output option) is judged by its
+  redirects alone. A reader is known by its bare name only (`./tools/cat` is
+  not `cat`), and `rg` with `--pre`, `--pre-glob` or `-z` is not a reader.
+  Every other program that names a desk path in its operands or its heredoc
+  or here-string data is refused: writers such as `sort -o`, `curl -o`, `cp`,
+  `rsync` and `tee`, and wrappers such as `env`, `sudo` and `timeout`, whose
+  options the desk does not parse. An interpreter (`python3`, `node`, `perl`,
+  `ruby`, `sh`, `bash`, `awk`, `eval` and the like) is refused in a call that
+  mentions the word `planning` anywhere (not only `.planning`) when it is a
+  word of a non-reader command, or a
+  token of one split on whitespace, `=` or `!` (`find -exec python3`,
+  `env -S "python3 …"`, `git -c alias.x='!python3 …'`); a reader's operands
+  and `find`'s `.` path are not tested. This includes a script written by a
+  heredoc and run in the same call. Inside a PanWrite project an interpreter
+  call whose script or flag name contains `planning`, such as
+  `node scripts/planning.js` or `python3 tools/report.py --planning-summary`,
+  is therefore refused too; read records through the desk's readOnly
+  tools. In a
+  call that names a desk path, a pipe into any non-reader, `xargs`, and an
+  `alias`, function, `shopt`, `hash`, `unset` or `PATH` definition are
+  refused. A bash
+  `cwd` at or under `.planning` is judged like a `cd` into it. Each word is
+  judged as the path it normalizes to (`.planning/sections/../interactions`),
+  and a glob, brace, `$` expansion or `$'...'` escape whose literal start could
+  begin `.planning` counts as reaching it. It also fails closed on a desk path
+  held in an assignment, split by quotes or a line continuation, padded with
+  `/./`, assembled from a fragment of `.planning` beside a `$` expansion,
+  named by a listed reader's option (`git grep -O`), reached after a `cd` into
+  `.planning`, in a command or process substitution (also inside an unquoted
+  heredoc), or behind an unclosed quote or heredoc. A folder counts as a
+  PanWrite project while `.planning/` holds at least one entry (PanCode
+  creates an empty `.planning/` for every session that loads the desk, so an
+  empty one is no project), so moving or corrupting `project.json` while other
+  records remain cannot idle the guard, and no bash call loads the desk; with
+  no `.planning/` or an empty one, and no armed action, the desk does not
+  judge a bash command at all, while `run_script` and `job` are still refused
+  there when they name a desk path, and the desk's first call on another
+  guarded tool (such as `edit`) still asks PanCode to protect
+  `.planning/interactions` (`protect_path`). The guard is a best-effort check of one call's text, not
+  a closed gate; the host and the desk's own tools are PanWrite's protection.
+  Any spelling the shell assembles from parts (variables, `printf`, globs,
+  `find` or `xargs` placeholders, interpreter code) is beyond it, as is what
+  a file written by an earlier call later does, and a file this call writes
+  that another program then runs or reads as its configuration: git hooks,
+  diff drivers, fsmonitor, a ripgrep config or `RIPGREP_CONFIG_PATH`.
+- The desk no longer creates an empty `.planning/` in a folder with no
+  PanWrite project. `measure_section` and a refused `record` call took the
+  write lock, which created `.planning/`, before learning there was no
+  project, and since the bash guard counts any existing `.planning/` as a
+  project, the desk turned its own guard on there. The lock now creates
+  `.planning/` only for the armed action that creates the project manifest
+  (new-paper); every other path reports that there is no project here. An
+  existing `.planning/` still counts as a project.
+
+## [1.3.0] - not released separately
+
+### Added
+
+- The Agent Plugin declares PanCite as an MCP server in a root `mcp.json`,
+  generated from `protocol/mcp.json`: id `pancite`, stdio through
+  `uvx --from pancite==0.4.0 pancite --no-env-file`, a 120 s timeout and
+  read-class `toolActionClasses` for its twelve tools. Installing
+  `plugin:panwrite` in PanCode brings the declaration; nothing launches until
+  the operator runs `pancode mcp trust pancite`, the declaration grants no
+  network (only the operator does, with `--network` or `--allow`), and
+  `pancode mcp untrust pancite` revokes it. The id matches PanCite's own
+  hub plugin and the `mcp_pancite__*` calls in the prompts, so with both
+  plugins installed PanCode keeps one `pancite` server (the first plugin by
+  id, `pancite`, wins), and an operator's user or project `pancite`
+  declaration still wins over both. On PanCode 0.9.0 to 0.9.6 the diagnostic
+  for the dropped copy carries no severity, so with PanWrite beside
+  `plugin:pancite` or beside a user-scope `pancite` (the 1.2.0 setup)
+  `pancode mcp list` prints it as an error and exits 1, although the kept
+  server works; PanCode is fixing this on its side. A host that auto-starts a
+  plugin's MCP servers will launch `uvx --from pancite==0.4.0` when it
+  installs the plugin. `plugin.json`
+  gains no `mcpServers` and the plugin carries no `.mcp.json`.
+- Every desk gate question carries its checkpoint id as the interview
+  question's `checkpoint`, so a `pancode run --answers` entry `id: <checkpoint>`
+  answers that gate exactly, sealed as scripted like any scripted answer. A
+  checkpoint id over PanCode's 64-character limit is left off rather than
+  shortened, so it cannot name another gate; that question still matches by
+  `header` or `match`. The desk's "Apply this change?" question has the fixed
+  id `panwrite.confirm-write`, which no kebab checkpoint id can equal, and
+  `evaluation/campaign/answers.yaml` now declines it by that id instead of
+  leaving it to the catch-all, which offered no valid choice for it.
+- `answered_by` and `script` on interaction records, and `scripted` as a
+  checkpoint's `resolution.resolved_by`; an interaction without `answered_by`
+  reads as the author's
+- The campaign in `evaluation/campaign/` starts `/panwrite:new-paper` from the
+  fixture's `project-brief.md` and `author-decisions.json`, and its answers
+  file approves new-paper creating exactly the records it previewed (a note,
+  since the agent words that question anew each run), keeps every desk gate
+  pending and declines `panwrite.confirm-write`. The README says the campaign
+  pack and both PanWrite packages must be installed at user scope, since each
+  entry runs in a fresh fixture copy. The first live run (PanCode 0.9.6,
+  `copilot`/`claude-sonnet-5.5`) completed `done` in 46.2 s with 5 records
+  valid against their schemas and no desk gate reached
+- Package tests that `pancode extensions test pancode/extension` runs pass
+  69/69 under PanCode 0.9.6, including an answers entry by checkpoint id
+  deciding a gate
+
+### Changed
+
+- `/panwrite:research-gap` falls back to the bundled `citation-search`
+  dispatcher, as in 1.2.0, when `pancite` is declared but not usable
+  (untrusted or not running), not only when no `pancite` server exists, and
+  tells the author in one line that `pancode mcp trust pancite` gives better
+  results. A trusted, running `pancite` that refuses a call still stops the
+  route and is never bypassed
 - The PanCode desk records an answer PanCode marks as scripted, one a
   `pancode run --answers` file gave, as the script's and never as the
   author's. The sealed interaction carries `answered_by: scripted` and the
@@ -30,11 +195,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A sealed author answer stands only behind a resolution recorded with
   `resolved_by: author`; a resolution with no `resolved_by` is unattested
 
-### Added
+### Fixed
 
-- `answered_by` and `script` on interaction records, and `scripted` as a
-  checkpoint's `resolution.resolved_by`; an interaction without `answered_by`
-  reads as the author's
+- The desk wordmark spells PANWRITE instead of the old WTF-P name, compact
+  enough to leave the title room in an 80-column header
 
 ## [1.2.0] - 2026-12-01
 
@@ -1237,7 +1401,9 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
+[1.3.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
 [1.2.0]: https://github.com/PanStudio/panwrite/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/PanStudio/panwrite/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/PanStudio/panwrite/compare/v0.9.1...v1.0.0

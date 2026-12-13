@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-extension",
-  "sourceHash": "099e4008d27b442bdb1b31c477f4f571f170d1f6073a28ccfe85d6ea0c2b0d54",
+  "sourceHash": "a72d29049daa70f3911370617bf1caa4a072c95d9b0180e236015b67b5b26459",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -158,7 +158,7 @@
     },
     {
       "path": "pancode-extension.yaml",
-      "sha256": "9217fdc9f8e96dcb471da8dfc6564a7b16a53cd1afd378568c79b7280254cdac"
+      "sha256": "3f7b434e3d95ea8cad33f7e2278944d953bb450bfa51e6580e30673e979fd17a"
     },
     {
       "path": "project/schemas/checkpoint.schema.json",
@@ -262,11 +262,11 @@
     },
     {
       "path": "runtime/extension.test.ts",
-      "sha256": "6f45dfcee62654827b651e869dd6171d0892dc835d3f94ef5c6005178893d107"
+      "sha256": "a36742275936e8428401d8981063dec6628d402df6e34e06f6b586e76b22efc6"
     },
     {
       "path": "runtime/extension.ts",
-      "sha256": "a3fc094dea79d49d385b9c91eecaecf87af3fb79ef4dc564be9891935f4f545b"
+      "sha256": "bdc904dcadde43e53bf6df6fb5d41282dda81e1a62ef890feaba2b13afb6cb3b"
     },
     {
       "path": "runtime/help.json",

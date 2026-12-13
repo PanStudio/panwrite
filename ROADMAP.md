@@ -131,10 +131,15 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 
 
 - [x] Evaluate MCP versus deterministic local tools and accept the local-first hybrid ADR
-- [ ] Declare PanCite in the Agent Plugin's `mcp.json` now that PanCode has a plugin MCP lifecycle, instead of asking the operator to add it by hand
+- [x] Declare PanCite in the Agent Plugin's `mcp.json` now that PanCode has a plugin MCP lifecycle, instead of asking the operator to add it by hand
 - [ ] Add visual figure and chart review workflows
 - [ ] Add citation-network visualization and graph export
 - [ ] Accumulate comparable observed behavioral baselines across client/model releases
+- [x] Large desk family reads: past a size limit, list one digest row per record (a validation's action, role, subject, status, failed checks, issue count; a checkpoint's kind, scope, status, blocking, trust) and accept a `?section=<id>` filter
+- [x] Declare `readOnly` on the desk's `status`, `read_record` and `readiness` tools (no `ignorable` entry: every PanCode from 0.9.0 parses the field)
+- [ ] Promote the desk's `next_step` and `gate` tools so prompts call them directly
+- [ ] Pin the armed write guard and advance-run progress in context, refreshed after each step and gate
+- [ ] One desk step per turn on small or uncached routes (`turnPolicy` step on the advance prompt, once `next_step` is promoted)
 
 ---
 

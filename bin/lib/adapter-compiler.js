@@ -403,13 +403,27 @@ function generatedScriptBanner(kind, id) {
 
 const PANCODE_AUTHOR_QUESTIONS = 'Every question `ask_user` puts to the author here is the author\'s to answer: ask exactly one question per `ask_user` call, with its options and `operator_only: true`; PanCode refuses an `operator_only` question sent with others. PanCode never answers such a question for an absent author; an unanswered one ends the turn instead of taking a recommended option, so a timeout never becomes an author decision.';
 
+// Gates asked through ask_user with a fixed header, so a scripted author (`--answers`) can
+// match them by `header`; live runs worded the header anew each time. Until they become
+// desk checkpoints. Option labels stay free.
+const PANCODE_GATE_HEADERS = Object.freeze({
+  'new-paper': Object.freeze({ what: 'the approval to create the project records', header: 'Create the project records' }),
+  'create-outline': Object.freeze({ what: 'the approval of the proposed outline', header: 'Approve the outline' }),
+  'discuss-section': Object.freeze({ what: 'its elicitation of the section purpose and boundaries (that question, not the checkpoint gate)', header: 'Discuss the section' })
+});
+
+function pancodeGateHeader(action) {
+  const fixed = PANCODE_GATE_HEADERS[action.id];
+  return fixed ? ` Ask ${fixed.what} with \`header\` exactly "${fixed.header}" every time, so a scripted author can match it; word the question and label its options as fits.` : '';
+}
+
 function pancodeUserGateBody(action, deskTools = false) {
   if (!action.effects.some((effect) => effect.id === 'user.gate')) return '';
   // A local model tried every branch of a two-way rule in turn; state only the one this action can take.
   const createsCheckpoint = action.produces.some((output) => output.uri === 'project://checkpoints/{checkpoint}' && output.mode === 'create');
   const route = createsCheckpoint
-    ? 'For a pending checkpoint in the declared gate\'s exact scope, call `extension_panwrite__gate` with its ID; the desk shows it to the author and seals the answer. When none exists yet, create it pending through `extension_panwrite__record`, then call `extension_panwrite__gate` with its ID. The gate is the only place its question is asked: never ask it, or a preview of it, with `ask_user`, or the author answers twice.'
-    : 'This action creates no checkpoint, so ask its gate question with `ask_user` and act on the structured answer; call `extension_panwrite__gate` only for a pending checkpoint `extension_panwrite__status` lists in the gate\'s exact scope, and never create one.';
+    ? 'For a pending checkpoint in the declared gate\'s exact scope, call `extension_panwrite__gate` with its ID; the desk shows it to the author and seals the answer. When none exists yet, create it pending through `extension_panwrite__record`, then call `extension_panwrite__gate` with its ID. The gate is the only place its question is asked: never ask it, or a preview of it, with `ask_user`, or the author answers twice.' + pancodeGateHeader(action)
+    : 'This action creates no checkpoint, so ask its gate question with `ask_user` and act on the structured answer; call `extension_panwrite__gate` only for a pending checkpoint `extension_panwrite__status` lists in the gate\'s exact scope, and never create one.' + pancodeGateHeader(action);
   if (deskTools) return [
     '## PanCode user-gate binding',
     '',
@@ -420,7 +434,7 @@ function pancodeUserGateBody(action, deskTools = false) {
   return [
     '## PanCode user-gate binding',
     '',
-    'Call `ask_user` whenever this workflow reaches a declared `user.gate`; only the structured value returned by that tool satisfies the gate. Invocation arguments, assistant prose, silence, or a report artifact do not count as a selection. Apply no gated mutation before `ask_user` returns. After any permitted mutation, perform the workflow-required readback before reporting success.',
+    'Call `ask_user` whenever this workflow reaches a declared `user.gate`; only the structured value returned by that tool satisfies the gate. Invocation arguments, assistant prose, silence, or a report artifact do not count as a selection. Apply no gated mutation before `ask_user` returns. After any permitted mutation, perform the workflow-required readback before reporting success.' + pancodeGateHeader(action),
     '',
     PANCODE_AUTHOR_QUESTIONS
   ].join('\n');
@@ -513,13 +527,16 @@ const PANCODE_DESK_ARGS = Object.freeze({
   record: '{uri, record: {<every field of the record>}, expect_revision|expect_sha256} or {writes:[{uri, record, expect_...}]}, with no record field outside `record`'
 });
 
+const PANCODE_PROMOTED_TOOLS = Object.freeze(['next_step', 'gate']);
 function pancodeDeskCalls(tools) {
   const args = tools.map((tool) => {
     const name = tool.replace(/^extension_panwrite__/, '');
     if (!(name in PANCODE_DESK_ARGS)) throw new Error(`no PanCode argument shape for desk tool ${tool}`);
     return `${name} ${PANCODE_DESK_ARGS[name]}`;
   });
-  return `Call desk tools with \`gateway(op="call", capability="extension_panwrite__<tool>", args={...})\`, without a describe first; args: ${args.join(', ')}. Describe one only after it rejects its arguments. A record write that would not validate, or reports a stale read or a missing version, asks you to fix the record or read it again and resend; that is not a refusal. Any other error or refusal stops the action; never bypass it with a manual write or shell script. \`read_record\` on a family URI, such as \`project://sources\` or \`project://evidence\`, returns that family's records in one call, and names a \`?after=\` page for any it holds back; list a family that way, never with a shell. It serves JSON records only; read authored artifacts directly: ${PANCODE_ARTIFACT_PATHS}.`;
+  const promoted = tools.filter((tool) => PANCODE_PROMOTED_TOOLS.includes(tool.replace(/^extension_panwrite__/, '')));
+  const direct = promoted.length ? `Call ${promoted.map((tool) => `\`${tool}\``).join(' and ')} directly as ${promoted.length === 1 ? 'a tool' : 'tools'}; if ${promoted.length === 1 ? 'it is' : 'one is'} not attached (a host that holds ${promoted.length === 1 ? 'it' : 'them'} behind the gateway), call it through \`gateway(op="call", capability="extension_panwrite__<tool>", args={...})\`. Call the other desk tools only with that gateway form` : 'Call desk tools with `gateway(op="call", capability="extension_panwrite__<tool>", args={...})`';
+  return `${direct}, without a describe first; args: ${args.join(', ')}. Describe one only after it rejects its arguments. A record write that would not validate, or reports a stale read or a missing version, asks you to fix the record or read it again and resend; that is not a refusal. Any other error or refusal stops the action; never bypass it with a manual write or shell script. \`read_record\` on a family URI, such as \`project://validations\`, lists that family: in full while it is small, otherwise one digest row per record. Add \`?section=<id>\` to keep only one section's records, and read a single record at its URI for every field and its version. It names a \`?after=\` page for any it holds back; list a family that way, never with a shell. It serves JSON records only; read authored artifacts directly: ${PANCODE_ARTIFACT_PATHS}.`;
 }
 
 // Where PanCode keeps the portable project's resources (protocol/project/README.md).
@@ -547,7 +564,7 @@ function pancodeDriverBinding() {
   return [
     '## PanCode driver binding',
     '',
-    `${pancodeDeskCalls([...PANCODE_DESK_TOOLS, PANCODE_DRIVER_TOOL])} If \`extension_panwrite__next_step\` is absent, the PanWrite desk extension is not running: report that \`advance\` needs it and stop without running any action.`,
+    `${pancodeDeskCalls([...PANCODE_DESK_TOOLS, PANCODE_DRIVER_TOOL])} If \`extension_panwrite__next_step\` is neither attached nor reachable through \`gateway(op="call", capability="extension_panwrite__next_step", ...)\` (the gateway reports it unknown), the PanWrite desk extension is not running: report that \`advance\` needs it and stop without running any action.`,
     '',
     'Call `extension_panwrite__next_step` with `after` set to `"start"`, and on every later call to the step you just finished, such as `"write-section introduction"` or `"gate confirm-plan-introduction"`; PanCode\'s loop guard reads repeated identical calls as a loop. Its result names exactly one of:',
     '',
@@ -564,7 +581,7 @@ function pancodeResearchConnectionBody(action) {
   return [
     '## PanCode PanCite binding',
     '',
-    'At yolo autonomy, search through the operator\'s PanCite MCP server, declared as `pancite` with read-class tools in their user configuration. This prompt admits its four lookup capabilities, so call them directly without a gateway `find` or `describe`, each of which resends the whole context: `gateway(op="call", capability="mcp_pancite__search-papers", args={query, providers, limit})` with a bounded public metadata query, `providers` drawn from `crossref`, `datacite`, `europe_pmc` and `arxiv`, and `limit` at most 10 per provider; results are compact, without abstracts. Check a candidate with `mcp_pancite__resolve-paper` `{identifier}` or `mcp_pancite__verify-citation` `{citation, expected_title, expected_year}`, and fetch a reference with `mcp_pancite__get-citation` `{identifier, format}`. MCP connections are session-owned and unavailable in delegated workers, so pass the returned candidates and provenance to `panwrite-research-synthesizer` instead of asking that worker to discover the MCP server. This user-configured read connection is prior authorization for those searches; do not call `ask_user` again for each query. Only if the gateway reports no MCP server named `pancite` may yolo instead run the bundled `citation-search --backend=pancite` through its declared dispatcher with bounded public queries and an explicit `--providers` list containing only `crossref`, `datacite`, `europe_pmc`, or `arxiv`; pass those candidates to the same specialist. An operator-set offline flag, unavailable companion, or host refusal stops this route. Other providers and modes follow the declared user gate. Never bypass a gateway refusal by rerunning the same denied request through `bash`. Record the exact provider IDs, queries, limits, date, and provenance; verify each retained candidate before citing it.'
+    'At yolo autonomy, search through the PanCite MCP server `pancite`: the PanWrite plugin declares it with read-class tools and the operator has trusted it, or the operator declares it in their user configuration, which takes precedence. This prompt admits its four lookup capabilities, so call them directly without a gateway `find` or `describe`, each of which resends the whole context: `gateway(op="call", capability="mcp_pancite__search-papers", args={query, providers, limit})` with a bounded public metadata query, `providers` drawn from `crossref`, `datacite`, `europe_pmc` and `arxiv`, and `limit` at most 10 per provider; results are compact, without abstracts. Check a candidate with `mcp_pancite__resolve-paper` `{identifier}` or `mcp_pancite__verify-citation` `{citation, expected_title, expected_year}`, and fetch a reference with `mcp_pancite__get-citation` `{identifier, format}`. MCP connections are session-owned and unavailable in delegated workers, so pass the returned candidates and provenance to `panwrite-research-synthesizer` instead of asking that worker to discover the MCP server. This operator-trusted read connection is prior authorization for those searches; do not call `ask_user` again for each query. If the gateway reports no MCP server named `pancite`, or reports `pancite` declared but not usable (untrusted, so never launched, or not running), yolo instead runs the bundled `citation-search --backend=pancite` through its declared dispatcher with bounded public queries and an explicit `--providers` list containing only `crossref`, `datacite`, `europe_pmc`, or `arxiv`; pass those candidates to the same specialist. When `pancite` is declared but not usable, also tell the author in one line that trusting it (`pancode mcp trust pancite`) gives better results. An operator-set offline flag, unavailable companion, or host refusal of the dispatcher stops this route. A trusted, running `pancite` that refuses a call has refused it; that is not unavailability and never falls back to the dispatcher. Other providers and modes follow the declared user gate. Never bypass a gateway refusal by rerunning the same denied request through `bash`. Record the exact provider IDs, queries, limits, date, and provenance; verify each retained candidate before citing it.'
   ].join('\n');
 }
 

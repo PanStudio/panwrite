@@ -161,8 +161,11 @@ function snapshotInventories(plans) {
 
 function isolatedEnvironment(root) {
   const home = path.join(root, 'home');
+  // Node warns on stderr when FORCE_COLOR is set at all (even empty) beside
+  // NO_COLOR, and this check requires an empty stderr, so FORCE_COLOR is removed.
+  const { FORCE_COLOR: _forceColor, ...inherited } = process.env;
   return {
-    ...process.env,
+    ...inherited,
     HOME: home,
     USERPROFILE: home,
     XDG_CONFIG_HOME: path.join(root, 'xdg', 'config'),
@@ -170,7 +173,6 @@ function isolatedEnvironment(root) {
     XDG_STATE_HOME: path.join(root, 'xdg', 'state'),
     XDG_CACHE_HOME: path.join(root, 'xdg', 'cache'),
     PANCODE_CONFIG_DIR: path.join(root, 'clients', 'pancode'),
-    FORCE_COLOR: '',
     NO_COLOR: '1'
   };
 }
@@ -654,11 +656,13 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
       'call them directly without a gateway `find` or `describe`',
       'gateway(op="call", capability="mcp_pancite__search-papers", args={query, providers, limit})',
       '  - mcp_pancite__search-papers\n  - mcp_pancite__resolve-paper\n  - mcp_pancite__verify-citation\n  - mcp_pancite__get-citation\n',
-      'Only if the gateway reports no MCP server named `pancite`',
+      'If the gateway reports no MCP server named `pancite`, or reports `pancite` declared but not usable',
+      'trusting it (`pancode mcp trust pancite`) gives better results',
+      'A trusted, running `pancite` that refuses a call has refused it',
       'MCP connections are session-owned and unavailable in delegated workers',
       'do not call `ask_user` again for each query',
-      'may yolo instead run the bundled `citation-search --backend=pancite`',
-      'An operator-set offline flag, unavailable companion, or host refusal stops this route',
+      'yolo instead runs the bundled `citation-search --backend=pancite`',
+      'An operator-set offline flag, unavailable companion, or host refusal of the dispatcher stops this route',
       'Never bypass a gateway refusal by rerunning the same denied request through `bash`'
     ],
     'prompts/panwrite/write-section.md': [
@@ -698,6 +702,12 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
     assert.strictEqual(source.includes('This action creates no checkpoint, so ask its gate question with `ask_user`'), !creates, `${id}: ask_user branch`);
     assert.strictEqual(source.includes('When none exists yet, create it pending through `extension_panwrite__record`'), creates, `${id}: checkpoint branch`);
   }
+  // Live headless runs worded these ask_user headers anew each run, so no answers file matched them.
+  for (const [id, header] of [['new-paper', 'Create the project records'], ['create-outline', 'Approve the outline'], ['discuss-section', 'Discuss the section']]) {
+    const source = planText(plansById.get('pancode-plugin'), `dev.pancode/prompts/panwrite/${id}.md`);
+    assert.ok(source.includes(`with \`header\` exactly "${header}" every time`), `${id}: fixed gate header`);
+  }
+  assert.ok(!planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/plan-section.md').includes('with `header` exactly'), 'checkpoint gates get no fixed header');
   // Live, a discuss step read a 172 KB snapshot doc whole and PanCode ended the turn on its observation budget.
   assert.ok(planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/discuss-section.md').includes('Read a large source or manuscript by section with `grep` and a bounded `read` range, never whole'), 'desk prompts bound large reads');
   assert.ok(fs.readFileSync(path.join(ROOT, 'protocol/project/README.md'), 'utf8').includes('Read a large source or manuscript by section'), 'the protocol bounds large reads');
@@ -708,7 +718,7 @@ record('PanCode emits one namespaced prompt per action, strict agents, and two a
   const portableReview = planText(plansById.get('pancode-plugin'), 'dev.pancode/prompts/panwrite/review-section.md');
   assert.ok(portableReview.includes('It serves JSON records only; read authored artifacts directly'), 'desk prompts map artifact URIs to files');
   // Live, listing sources and evidence took a shell find and nine serial reads.
-  assert.ok(portableReview.includes('`read_record` on a family URI, such as `project://sources` or `project://evidence`, returns that family\'s records in one call, and names a `?after=` page'), 'desk prompts name the family read');
+  assert.ok(portableReview.includes('`read_record` on a family URI, such as `project://validations`, lists that family: in full while it is small, otherwise one digest row per record. Add `?section=<id>` to keep only one section\'s records, and read a single record at its URI for every field'), 'desk prompts name the family read, its digest and its section filter');
   assert.ok(portableReview.includes('Give every dispatched task an `agent` and an `intent` with workspace-relative `read_roots`'), 'dispatch bindings declare scope explicitly');
   // Live, the model twice put record fields beside `record`, which PanCode's gateway rejects before the desk sees them.
   assert.ok(portableReview.includes('with no record field outside `record`'), 'the record shape keeps fields inside record');
@@ -877,6 +887,44 @@ record('the plugin and extension manifests resolve locally', () => {
   for (const scanned of ['agents/', 'commands/', 'hooks/', 'output-styles/', '.mcp.json', '.claude-plugin/']) {
     assert.ok(![...pluginPlan.files.keys()].some((file) => file === scanned || file.startsWith(scanned)),
       `the Agent Plugin must not carry a top-level ${scanned}`);
+  }
+
+  // PanCode loads plugin MCP servers from a root mcp.json (never .mcp.json, which
+  // Claude Code would launch). The prompts call `mcp_pancite__*`, so the id is
+  // part of the contract, and a server id plugin:pancite also declares keeps
+  // one PanCite on PanCode: the first plugin by id wins, the other is shadowed.
+  const mcp = JSON.parse(planText(pluginPlan, 'mcp.json'));
+  assert.deepStrictEqual(Object.keys(mcp), ['mcpServers']);
+  assert.deepStrictEqual(Object.keys(mcp.mcpServers), ['pancite'], 'the plugin declares exactly the pancite server');
+  const pancite = mcp.mcpServers.pancite;
+  assert.deepStrictEqual(pancite.args, ['--from', 'pancite==0.4.0', 'pancite', '--no-env-file'], 'PanCite is pinned and ignores .env files');
+  for (const field of ['network', 'allow', 'env', 'envVars']) {
+    assert.ok(!(field in pancite), `the declaration grants no ${field}; only the operator does`);
+  }
+  for (const tool of ['search-papers', 'resolve-paper', 'verify-citation', 'get-citation']) {
+    assert.strictEqual(pancite.toolActionClasses[tool], 'read', `${tool}, which the prompts call, is read-class`);
+  }
+  assert.ok(Object.values(pancite.toolActionClasses).every((value) => value === 'read'), 'every declared PanCite tool is read-class');
+  assert.ok(!('mcpServers' in JSON.parse(planText(pluginPlan, 'plugin.json'))), 'plugin.json keeps no inline mcpServers');
+});
+
+record('PanCode desk prompts promote next_step and gate directly and keep the gateway fallback', () => {
+  const portable = plansById.get('pancode-plugin');
+  const bodyOf = (id) => planText(portable, `dev.pancode/prompts/panwrite/${id}.md`);
+  const advance = bodyOf('advance');
+  assert.match(advance, /Call `extension_panwrite__gate` and `extension_panwrite__next_step` directly as tools/);
+  assert.match(advance, /gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)/);
+  assert.match(advance, /Call the other desk tools only with that gateway form/);
+  assert.match(advance, /if one is not attached[^]*?call it through `gateway\(op="call", capability="extension_panwrite__<tool>", args=\{\.\.\.\}\)`/);
+  assert.match(advance, /neither attached nor reachable through `gateway\(op="call", capability="extension_panwrite__next_step"/);
+  assert.doesNotMatch(advance, /next_step` is absent[^.]*stop/);
+  const neither = actionIds
+    .map((id) => [id, bodyOf(id)])
+    .filter(([, body]) => /extension_panwrite__/.test(body) && !/^  - extension_panwrite__(next_step|gate)$/m.test(body.slice(0, body.indexOf('\n---', 4))));
+  assert.ok(neither.length > 0, 'some desk prompt uses neither promoted tool');
+  for (const [id, body] of neither) {
+    assert.ok(body.includes('Call desk tools with `gateway(op="call", capability="extension_panwrite__<tool>", args={...})`'), `${id}: keeps the exact gateway sentence`);
+    assert.doesNotMatch(body, /directly as tools?/, `${id}: promotes nothing`);
   }
 });
 

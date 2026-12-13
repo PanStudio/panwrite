@@ -19,6 +19,7 @@ import {
 	fsyncSync,
 	lstatSync,
 	mkdirSync,
+	rmdirSync,
 	openSync,
 	readdirSync,
 	readFileSync,
@@ -119,14 +120,18 @@ const HELP = JSON.parse(readFileSync(new URL("./help.json", import.meta.url), "u
 const SKIN = JSON.parse(readFileSync(new URL("../skins/panwrite.json", import.meta.url), "utf8")) as ExtensionSkin;
 const RECORD_LIMIT = 1024 * 1024;
 const PHASES = ["initialized", "mapped", "outlining", "planning", "writing", "reviewing", "ready", "delivered"] as const;
+/**
+ * The desk's wordmark: PANWRITE in two rows of half blocks, 32 columns. PanCode
+ * cuts an art line to its box with an ellipsis and keeps a fixed-width box whole
+ * beside the title, and an extension is not told the terminal width, so the
+ * wordmark stays narrow enough to leave the title most of an 80-column row.
+ */
 const WORDMARK = [
-	"██╗    ██╗████████╗███████╗      ██████╗ ",
-	"██║    ██║╚══██╔══╝██╔════╝      ██╔══██╗",
-	"██║ █╗ ██║   ██║   █████╗  █████╗██████╔╝",
-	"██║███╗██║   ██║   ██╔══╝  ╚════╝██╔═══╝ ",
-	"╚███╔███╔╝   ██║   ██║           ██║     ",
-	" ╚══╝╚══╝    ╚═╝   ╚═╝           ╚═╝     ",
+	"█▀█ ▄▀█ █▄ █ █ █ █ █▀█ █ ▀█▀ █▀▀",
+	"█▀▀ █▀█ █ ▀█ ▀▄▀▄▀ █▀▄ █  █  ██▄",
 ];
+/** The wordmark's column width; the desk header sizes its art box to it. */
+const WORDMARK_WIDTH = Math.max(...WORDMARK.map((line) => line.length));
 const WORD_METHOD =
 	"Body words: front matter, headings, code, math, comments, citation keys and markup are left out; a word is a run of letters or digits, joined across an apostrophe or hyphen.";
 /** Files only the desk writes. A model tool call that would change one is refused. */
@@ -981,11 +986,20 @@ function reconcile(workspace: string, desk: Desk): Finding[] {
 
 const SLEEP = new Int32Array(new SharedArrayBuffer(4));
 
-/** Runs `work` while this process holds the project's write lock. */
-function withLock<T>(workspace: string, work: () => T): T {
+/**
+ * Runs `work` while this process holds the project's write lock. Only
+ * new-paper's record write may create `.planning` (`create`), because any
+ * existing `.planning/` counts as a project to the guard: a read or measure that
+ * made one would switch the desk's guard on in a folder with no project. A
+ * `.planning` this call created is removed again, if still empty, when `work`
+ * throws.
+ */
+function withLock<T>(workspace: string, work: () => T, create = false): T {
 	const planning = contained(workspace, ".planning");
 	if (planning === null) throw new Error(".planning is a symbolic link or escapes the project; the desk writes only real project directories");
-	mkdirSync(planning, { recursive: true });
+	const created = !existsSync(planning);
+	if (!create && !projectFolder(workspace)) throw new Error("No PanWrite project here (no .planning/ or an empty one); start one with /panwrite:new-paper");
+	if (created) mkdirSync(planning, { recursive: true });
 	const lock = path.join(workspace, LOCK);
 	const deadline = performance.now() + LOCK_WAIT_MS;
 	for (;;) {
@@ -1008,13 +1022,23 @@ function withLock<T>(workspace: string, work: () => T): T {
 			Atomics.wait(SLEEP, 0, 0, 20);
 		}
 	}
+	let failed = true;
 	try {
-		return work();
+		const result = work();
+		failed = false;
+		return result;
 	} finally {
 		try {
 			unlinkSync(lock);
 		} catch {
 			// Already gone: a stale-lock sweep by another process is the only way, and it changes nothing here.
+		}
+		if (failed && created) {
+			try {
+				rmdirSync(planning);
+			} catch {
+				// Not empty: something else wrote there, so it stays.
+			}
 		}
 	}
 }
@@ -1242,6 +1266,8 @@ function commit(workspace: string, writes: PendingWrite[]): void {
 // --- portable record writes --------------------------------------------------
 
 const IDENTIFIER = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
+/** A whole value that is one identifier, built once for every reader that checks one. */
+const IDENTIFIER_ONLY = new RegExp(`^${IDENTIFIER}$`, "u");
 /** The adapter mapping of project/README.md: logical URI to record type and project-relative file. */
 const RECORD_URIS: ReadonlyArray<{ pattern: RegExp; type: string; file: (id: string) => string; filePattern: RegExp }> = [
 	{ pattern: /^project:\/\/manifest$/u, type: "manifest", file: () => ".planning/project.json", filePattern: /^\.planning\/project\.json$/u },
@@ -1884,7 +1910,7 @@ function header(desk: Desk): View {
 				dir: "row",
 				gap: 2,
 				children: [
-					{ t: "box", dir: "col", width: 42, children: [{ t: "art", lines: WORDMARK, tone: "brand" }] },
+					{ t: "box", dir: "col", width: WORDMARK_WIDTH, children: [{ t: "art", lines: WORDMARK, tone: "brand" }] },
 					{
 						t: "box",
 						dir: "col",
@@ -2307,11 +2333,26 @@ async function ask(ctx: ExtensionContextV2, desk: Desk, checkpoint: Checkpoint, 
 				id: "choice",
 				label: checkpoint.request.length > 120 ? `${checkpoint.request.slice(0, 117)}...` : checkpoint.request,
 				kind: "single",
+				...(QUESTION_CHECKPOINT.test(checkpoint.id) ? { checkpoint: checkpoint.id } : {}),
 				options: offered,
 			},
 		],
 	};
 }
+
+/** PanCode's rule for a question's `checkpoint`, the id an answers-file entry `id:` matches.
+ * A gate question names its checkpoint so an answers file can answer it by id.
+ * An id PanCode would refuse (over 64 characters) is left off rather than
+ * shortened: a cut id could name another gate, and the question still matches
+ * by header or regex.
+ */
+const QUESTION_CHECKPOINT = /^[a-z][a-z0-9_.-]{0,63}$/u;
+/**
+ * The fixed id of the desk's own "confirm a change to your controls" question.
+ * The dot keeps it apart from every gate: PanWrite checkpoint ids are kebab
+ * identifiers and never contain one.
+ */
+const CONFIRM_CHECKPOINT = "panwrite.confirm-write";
 
 function interactionId(): string {
 	return `interaction-${timestamp().replace(/[^0-9]/gu, "")}-${randomBytes(4).toString("hex")}`;
@@ -2585,6 +2626,7 @@ async function confirmStep(ctx: ExtensionContextV2, write: RecordWrite, prepared
 				id: "choice",
 				label: "Apply this change?",
 				kind: "single",
+				checkpoint: CONFIRM_CHECKPOINT,
 				options: [
 					{ value: "approve", label: "Apply it", detail: "Write the record exactly as shown." },
 					{ value: "decline", label: "Keep my current settings", detail: "Nothing is written." },
@@ -2624,6 +2666,7 @@ async function recordTool(ctx: ExtensionContextV2, input: Json): Promise<{ text:
 	const writes = normalizeWrites(input);
 	const uris = writes.map((write) => write.uri);
 	if (new Set(uris).size !== uris.length) throw new Error("each record may appear once in writes");
+	const starts = armed !== null && declares(armed, "project://manifest", "create");
 	const outcome = withLock(workspace, (): { recovered: string | null; done: PendingWrite[]; confirm: Prepared | null } => {
 		const recovered = recover(workspace);
 		const prepared = writes.map((write) => prepare(workspace, write, "agent", armed));
@@ -2634,7 +2677,7 @@ async function recordTool(ctx: ExtensionContextV2, input: Json): Promise<{ text:
 		}
 		commit(workspace, prepared.map((entry) => entry.write));
 		return { recovered, done: prepared.map((entry) => entry.write), confirm: null };
-	});
+	}, starts);
 	const { recovered, done } = outcome;
 	if (outcome.confirm) {
 		const write = writes[0] as RecordWrite;
@@ -2674,7 +2717,7 @@ function notARecord(uri: string): string {
 		if (match) return `${uri} is an authored artifact, not a JSON record; read or write ${artifact.file(match)} with the file tools`;
 	}
 	const family = /^project:\/\/(sections|sources|evidence|checkpoints|validations)\/([^/]+)$/u.exec(uri);
-	if (family && !new RegExp(`^${IDENTIFIER}$`, "u").test(family[2] ?? ""))
+	if (family && !IDENTIFIER_ONLY.test(family[2] ?? ""))
 		return `${uri} has an invalid id; record ids are lowercase letters and digits joined by single hyphens, such as ${(family[2] ?? "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "") || "outline-gate"}`;
 	return `${uri} is not a logical record URI this adapter maps`;
 }
@@ -2683,13 +2726,86 @@ function notARecord(uri: string): string {
 const FAMILY_LIMIT = 48 * 1024;
 
 /**
- * Every record of one family, such as `project://sources`, in one call: each
- * as a single read returns it, until the family outgrows FAMILY_LIMIT; the
- * rest are named so they can be read one at a time.
+ * How much record JSON a family read returns in full. Past it the read lists
+ * one digest row per record, so a grown family (every validation of a
+ * delivered paper) does not fill the turn that every later call resends.
  */
-function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, after: string | null = null): { text: string; data: unknown } {
+const FAMILY_FULL_LIMIT = 16 * 1024;
+
+const FAMILIES = ["sections", "sources", "evidence", "checkpoints", "validations", "interactions"] as const;
+const FAMILY_URI = new RegExp(`^project://(${FAMILIES.join("|")})/?\\*?(?:\\?(.*))?$`, "u");
+
+type FamilyQuery = { section: string | null; after: string | null };
+
+/** A family read's query: `section` keeps one section's records, `after` pages past a record id. */
+function familyQuery(uri: string, query: string | undefined): FamilyQuery {
+	const parsed: FamilyQuery = { section: null, after: null };
+	for (const pair of (query ?? "").split("&").filter(Boolean)) {
+		const [key, value = "", ...rest] = pair.split("=");
+		if ((key !== "section" && key !== "after") || rest.length > 0 || !IDENTIFIER_ONLY.test(value))
+			throw new Error(`${uri} has an unknown query; a family read takes section=<section id> and after=<record id>, such as project://validations?section=introduction`);
+		parsed[key] = value;
+	}
+	return parsed;
+}
+
+type SectionReach = { prefix: string; owned: string[]; claims: Set<string>; evidence: Set<string> };
+
+/** The URIs a section owns (its records and its manuscript) and its claims, so a family read can keep only the records about it. */
+function sectionReach(workspace: string, desk: Desk, section: string): SectionReach {
+	const row = desk.sections.find((entry) => entry.id === section);
+	const record = readRecord(workspace, `.planning/sections/${section}/section.json`);
+	if (!row && !record) throw new Error(`there is no section ${section}; read project://sections for the section ids`);
+	const claims = Array.isArray(record?.claims) ? (record.claims as Json[]) : [];
+	return {
+		prefix: `project://sections/${section}`,
+		owned: [...scopes(section, row?.manuscript ?? null), ...(row?.manuscript ? [] : [text((record?.artifacts as Json | undefined)?.manuscript)].filter((uri) => uri.startsWith("project://")))],
+		claims: new Set(claims.map((claim) => text(claim.id)).filter(Boolean)),
+		evidence: new Set(claims.flatMap((claim) => (Array.isArray(claim.evidence_uris) ? claim.evidence_uris.map(String) : []))),
+	};
+}
+
+/** Whether a URI is about the section, by the rule sectionGates uses for a gate's scope. */
+function within(uri: unknown, reach: SectionReach): boolean {
+	const value = text(uri);
+	return reach.owned.some((scope) => value === scope || value.startsWith(`${scope}/`) || value.startsWith(`${scope}.`));
+}
+
+/** One line of a family listed by digest: what the record is and its outcome. Writing one back needs its full read, which carries the version. */
+function digestRow(collection: string, read: Json): Json {
+	const record = (read.record ?? {}) as Json;
+	const row: Json = { uri: read.uri };
+	const pick = (...keys: string[]) => {
+		for (const key of keys) {
+			const value = record[key];
+			if (value !== undefined && value !== null) row[key] = typeof value === "string" && value.length > 160 ? `${value.slice(0, 159)}…` : value;
+		}
+	};
+	if (collection === "validations") {
+		pick("action_id", "validator_role", "subject_uri", "status", "executed_at");
+		// A record is only parsed here, not validated, so a malformed check is skipped rather than failing the page.
+		const checks = Array.isArray(record.checks) ? (record.checks as unknown[]).filter((check): check is Json => check !== null && typeof check === "object") : [];
+		row.failed_checks = checks.filter((check) => check.status === "failed").map((check) => check.id);
+		row.issues = Array.isArray(record.issues) ? record.issues.length : 0;
+	} else if (collection === "checkpoints") {
+		pick("kind", "scope_uri", "status", "blocking", "created_at");
+		if (read.trust !== undefined) row.trust = read.trust;
+	} else if (collection === "sections") pick("title", "status", "word_count", "word_target", "wave");
+	else if (collection === "sources") pick("citation_key", "title", "year", "kind", "status");
+	else if (collection === "evidence") pick("claim_id", "source_uri", "relation", "confidence", "verified_at");
+	else pick("kind", "subject_uri", "outcome", "answered_by", "selected_option", "answered_at");
+	return row;
+}
+
+/**
+ * The records of one family, such as `project://sources`, in one call: in
+ * full while they fit FAMILY_FULL_LIMIT, otherwise one digest row each.
+ * `?section=` keeps only one section's records; `?after=` pages past
+ * FAMILY_LIMIT. A single record's URI still reads it in full.
+ */
+function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, query: FamilyQuery = { section: null, after: null }): { text: string; data: unknown } {
 	const workspace = ctx.snapshot.workspace;
-	const identifier = new RegExp(`^${IDENTIFIER}$`, "u");
+	const reach = query.section === null ? null : sectionReach(workspace, desk, query.section);
 	let ids: string[];
 	if (collection === "sections") {
 		const directory = contained(workspace, ".planning/sections");
@@ -2697,53 +2813,94 @@ function readFamily(ctx: ExtensionContextV2, desk: Desk, collection: string, aft
 			directory === null || !existsSync(directory) || !lstatSync(directory).isDirectory()
 				? []
 				: readdirSync(directory, { withFileTypes: true })
-						.filter((entry) => entry.isDirectory() && identifier.test(entry.name) && readBytes(workspace, `.planning/sections/${entry.name}/section.json`) !== null)
+						.filter((entry) => entry.isDirectory() && IDENTIFIER_ONLY.test(entry.name) && readBytes(workspace, `.planning/sections/${entry.name}/section.json`) !== null)
 						.map((entry) => entry.name)
 						.sort();
-	} else ids = listJson(workspace, `.planning/${collection}`).map((file) => path.posix.basename(file, ".json")).filter((id) => identifier.test(id));
-	const records: unknown[] = [];
-	const omitted: string[] = [];
+	} else ids = listJson(workspace, `.planning/${collection}`).map((file) => path.posix.basename(file, ".json")).filter((id) => IDENTIFIER_ONLY.test(id)).sort();
+	// Ids, not file names, set the order, so the `after` cursor (an id) never skips or repeats one.
+	const reads: Json[] = [];
 	const failed: string[] = [];
-	let size = 0;
-	const total = ids.length;
-	if (after !== null) ids = ids.filter((id) => id > after);
 	for (const id of ids) {
-		if (omitted.length > 0) {
-			omitted.push(id);
-			continue;
-		}
-		let one: { data: unknown };
 		try {
-			one = readTool(ctx, desk, `project://${collection}/${id}`);
+			reads.push(readTool(ctx, desk, `project://${collection}/${id}`).data as Json);
 		} catch (error) {
 			failed.push(`${id} (${error instanceof Error ? error.message : String(error)})`);
+		}
+	}
+	// Interactions answer checkpoints, so a section's interactions include those about its checkpoints; the desk already holds each one's scope.
+	const sectionCheckpoints =
+		reach && collection === "interactions"
+			? new Set(desk.checkpoints.filter((checkpoint) => within(checkpoint.scope_uri, reach)).map((checkpoint) => `project://checkpoints/${path.posix.basename(checkpoint.file, ".json")}`))
+			: null;
+	// A section's sources are those its evidence cites.
+	const sectionSources =
+		reach && collection === "sources"
+			? new Set(
+					listJson(workspace, ".planning/evidence").flatMap((file) => {
+						const evidence = readRecord(workspace, file);
+						const uri = `project://evidence/${path.posix.basename(file, ".json")}`;
+						return evidence && (reach.claims.has(text(evidence.claim_id)) || reach.evidence.has(uri)) ? [text(evidence.source_uri)] : [];
+					}),
+				)
+			: null;
+	const about = (read: Json): boolean => {
+		if (!reach) return true;
+		const record = (read.record ?? {}) as Json;
+		if (collection === "sections") return read.uri === reach.prefix;
+		if (collection === "validations") return within(record.subject_uri, reach);
+		if (collection === "checkpoints") return within(record.scope_uri, reach);
+		if (collection === "evidence") return reach.claims.has(text(record.claim_id)) || reach.evidence.has(text(read.uri));
+		if (collection === "sources") return sectionSources?.has(text(read.uri)) ?? false;
+		return within(record.subject_uri, reach) || (sectionCheckpoints?.has(text(record.subject_uri)) ?? false);
+	};
+	const selected = reads.filter(about);
+	const total = selected.length;
+	const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value), "utf8");
+	const fullSize = selected.reduce((sum, read) => sum + bytes(read), 0);
+	const digest = fullSize > FAMILY_FULL_LIMIT;
+	const idOf = (entry: Json | undefined) => String(entry?.uri ?? "").split("/").pop() ?? "";
+	const pending = query.after === null ? selected : selected.filter((read) => idOf(read) > (query.after as string));
+	const records: Json[] = [];
+	const omitted: string[] = [];
+	let size = 0;
+	for (const read of pending) {
+		const entry = digest ? digestRow(collection, read) : read;
+		const length = bytes(entry);
+		if (omitted.length > 0 || (records.length > 0 && size + length > FAMILY_LIMIT)) {
+			omitted.push(idOf(read));
 			continue;
 		}
-		const length = JSON.stringify(one.data).length;
-		if (records.length > 0 && size + length > FAMILY_LIMIT) {
-			omitted.push(id);
-			continue;
-		}
-		records.push(one.data);
+		records.push(entry);
 		size += length;
 	}
+	// An unreadable record is named once, on the first page, not on every page after it.
+	const reported = query.after === null ? failed : [];
 	const uri = `project://${collection}`;
+	const scope = query.section === null ? uri : `${uri}?section=${query.section}`;
+	const next = [query.section === null ? "" : `section=${query.section}`, `after=${idOf(records[records.length - 1])}`].filter(Boolean).join("&");
+	const held = query.section === null ? "" : ` about section ${query.section}`;
+	const count = `${total} ${total === 1 ? "record" : "records"}${held}`;
+	const page = `${records.length}${query.after !== null ? ` after ${query.after}` : ""}`;
 	return {
 		text: [
-			total === 0 ? `${uri} holds no records yet.` : `${uri} holds ${total} ${total === 1 ? "record" : "records"}; ${records.length}${after !== null ? ` after ${after}` : ""} returned in full, each with the revision and sha256 to pass back to record.`,
-			omitted.length > 0 ? `${omitted.length} more not returned, to keep this read small; read the next page with ${uri}?after=${String((records[records.length - 1] as Json | undefined)?.uri ?? "").split("/").pop()}.` : "",
-			failed.length > 0 ? `Not readable: ${failed.join("; ")}.` : "",
+			total === 0
+				? `${uri} holds no records${held} yet.`
+				: digest
+					? `${uri} holds ${count}, ${Math.round(fullSize / 1024)} KB in full, so this read lists ${page} as one digest row each: what it is and its outcome. Read a record at its uri for every field and the revision and sha256 to pass back to record${query.section === null ? ", or keep one section's records with ?section=<section id>" : ""}.`
+					: `${uri} holds ${count}; ${page} returned in full, each with the revision and sha256 to pass back to record.`,
+			omitted.length > 0 ? `${omitted.length} more not returned, to keep this read small; read the next page with ${uri}?${next}.` : "",
+			reported.length > 0 ? `Not readable: ${reported.join("; ")}.` : "",
 		]
 			.filter(Boolean)
 			.join(" "),
-		data: { uri, records, omitted, ...(failed.length > 0 ? { failed } : {}) },
+		data: { uri: scope, form: digest ? "digest" : "full", records, omitted, ...(reported.length > 0 ? { failed: reported } : {}) },
 	};
 }
 
 function readTool(ctx: ExtensionContextV2, desk: Desk, uri: string): { text: string; data: unknown } {
 	const workspace = ctx.snapshot.workspace;
-	const family = new RegExp(`^project://(sections|sources|evidence|checkpoints|validations|interactions)/?\\*?(?:\\?after=(${IDENTIFIER}))?$`, "u").exec(uri);
-	if (family) return readFamily(ctx, desk, family[1] as string, family[2] ?? null);
+	const family = FAMILY_URI.exec(uri);
+	if (family) return readFamily(ctx, desk, family[1] as string, familyQuery(uri, family[2]));
 	const route = RECORD_URIS.find((entry) => entry.pattern.test(uri));
 	if (!route) throw new Error(notARecord(uri));
 	const file = route.file(route.pattern.exec(uri)?.[1] ?? "");
@@ -2784,7 +2941,7 @@ function readTool(ctx: ExtensionContextV2, desk: Desk, uri: string): { text: str
  * followed, and an existing archive is never touched.
  */
 function archiveProject(workspace: string, archive: string, armed: Armed | null, projectId: string | null): { uri: string; files: number; manifest: string; sha256: string } {
-	if (!new RegExp(`^${IDENTIFIER}$`, "u").test(archive)) throw new Error(`${archive} is not a valid archive id; use lowercase letters and digits joined by single hyphens`);
+	if (!IDENTIFIER_ONLY.test(archive)) throw new Error(`${archive} is not a valid archive id; use lowercase letters and digits joined by single hyphens`);
 	const uri = `project://archives/${archive}`;
 	if (!armed || !declares(armed, `${uri}/manifest.json`, "archive"))
 		throw new Error(`${armed ? armed.action : "nothing armed"} does not declare archiving ${uri}; only the action that owns a milestone archive may make one`);
@@ -3332,7 +3489,23 @@ function heldBy(desk: Desk, held: string[], root: string): string | undefined {
 /** Whether the session is in a PanWrite project or inside a PanWrite action, where a call the desk cannot judge is refused. */
 async function projectOrArmed(ctx: ExtensionContextV2): Promise<boolean> {
 	if (await armedFor(ctx)) return true;
-	return loadDesk(ctx.snapshot.workspace, await storedKey(ctx, false)).present;
+	return projectFolder(ctx.snapshot.workspace);
+}
+
+/**
+ * A folder is a PanWrite project while `.planning/` holds at least one entry:
+ * PanCode creates an empty `.planning/` (the desk's declared write root) for
+ * every session that loads the desk, so an empty one is no project. One
+ * directory read, never a desk load; moving or corrupting `project.json` while
+ * other records remain cannot idle the guard.
+ */
+function projectFolder(workspace: string): boolean {
+	try {
+		return readdirSync(path.join(workspace, ".planning")).length > 0;
+	} catch (error) {
+		// Missing is no project; anything else at that path (a file, an unreadable directory) stays guarded.
+		return (error as NodeJS.ErrnoException).code !== "ENOENT";
+	}
 }
 
 /** Why a host that sends no landing or dispatch plan cannot be guarded. */
@@ -3631,6 +3804,272 @@ async function guardDispatch(ctx: ExtensionContextV2, args: Json, host?: HostDis
 }
 
 const BASH_DESK_PATHS = /\.planning\/(?:interactions\b|\.panwrite-)/u;
+
+type ShellCommand = { words: string[]; targets: string[]; bodies: string[] };
+
+/** The text of a bash $'...' word: its backslash escapes decoded as the shell decodes them. */
+function ansiC(body: string): string {
+	const simple: Record<string, string> = { a: "\u0007", b: "\b", e: "\u001b", E: "\u001b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v" };
+	const decoded = body.replace(/\\(?:([0-7]{1,3})|x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|c(.)|(.))/gsu, (_all, octal, hex, u4, u8, control, other) => {
+		if (octal) return String.fromCharCode(Number.parseInt(octal, 8) & 0xff);
+		if (hex || u4 || u8) return String.fromCodePoint(Number.parseInt(hex ?? u4 ?? u8, 16));
+		if (control) return String.fromCharCode(control.charCodeAt(0) & 0x1f);
+		return simple[other] ?? other;
+	});
+	// Bash ends the word's text at a decoded NUL.
+	const nul = decoded.indexOf("\u0000");
+	return nul < 0 ? decoded : decoded.slice(0, nul);
+}
+
+/**
+ * The simple commands of a bash line, with the files each redirects into and the heredoc or here-string data it is fed.
+ * Null where the line is beyond this reader (command or process substitution, an unclosed quote or heredoc), so the caller fails closed.
+ */
+function shellCommands(line: string): (ShellCommand[] & { expands: boolean; piped: boolean }) | null {
+	const commands: ShellCommand[] = [];
+	let current: ShellCommand = { words: [], targets: [], bodies: [] };
+	let word: string | null = null;
+	let redirect: "target" | "input" | "heredoc" | "herestring" | null = null;
+	let strip = false;
+	// Whether the word being read had any quoting, which for a heredoc delimiter keeps its body from expanding.
+	let quoted = false;
+	// Whether any word or expanding heredoc holds a parameter expansion, which may assemble a path the text never spells.
+	let expands = false;
+	// Whether a pipe joins two commands, so one may feed what the other reads to a writer.
+	let piped = false;
+	const pending: { delimiter: string; strip: boolean; quoted: boolean; owner: ShellCommand }[] = [];
+	const flush = () => {
+		if (word === null) return;
+		if (redirect === "target") current.targets.push(word);
+		else if (redirect === "heredoc") pending.push({ delimiter: word, strip, quoted, owner: current });
+		else if (redirect === "herestring") current.bodies.push(word);
+		else if (redirect !== "input") current.words.push(word);
+		redirect = null;
+		strip = false;
+		quoted = false;
+		word = null;
+	};
+	const end = () => {
+		flush();
+		if (current.words.length + current.targets.length + current.bodies.length > 0) commands.push(current);
+		current = { words: [], targets: [], bodies: [] };
+	};
+	for (let i = 0; i < line.length; i++) {
+		const c = line[i] as string;
+		if (c === "$" && line[i + 1] === "'") {
+			// $'...' is a quoted word whose escapes the shell decodes, so $'\056planning' spells .planning.
+			let j = i + 2;
+			for (; j < line.length && line[j] !== "'"; j++) if (line[j] === "\\") j++;
+			if (j >= line.length) return null;
+			word = (word ?? "") + ansiC(line.slice(i + 2, j));
+			quoted = true;
+			i = j;
+		} else if (c === "'") {
+			const close = line.indexOf("'", i + 1);
+			if (close < 0) return null;
+			word = (word ?? "") + line.slice(i + 1, close);
+			quoted = true;
+			i = close;
+		} else if (c === '"') {
+			let value = "";
+			let j = i + 1;
+			for (; j < line.length && line[j] !== '"'; j++) {
+				if (line[j] === "`" || (line[j] === "$" && line[j + 1] === "(")) return null;
+				if (line[j] === "$") expands = true;
+				if (line[j] === "\\" && j + 1 < line.length) j++;
+				value += line[j];
+			}
+			if (j >= line.length) return null;
+			word = (word ?? "") + value;
+			quoted = true;
+			i = j;
+		} else if (c === "\\") {
+			if (line[i + 1] === "\n") i++;
+			else {
+				word = (word ?? "") + (line[++i] ?? "");
+				quoted = true;
+			}
+		} else if (c === "`" || (c === "$" && line[i + 1] === "(") || ((c === "<" || c === ">") && line[i + 1] === "(")) {
+			return null;
+		} else if (c === "#" && word === null) {
+			while (i + 1 < line.length && line[i + 1] !== "\n") i++;
+		} else if (c === ">" || (c === "&" && line[i + 1] === ">")) {
+			if (word !== null && /^\d+$/u.test(word)) word = null;
+			flush();
+			if (c === "&") i++;
+			if (line[i + 1] === ">" || line[i + 1] === "|") i++;
+			if (line[i + 1] === "&" && /^(?:\d+|-)(?=[\s;|&<>()]|$)/u.test(line.slice(i + 2))) {
+				// >&2 and >&- duplicate or close a descriptor; >&file, like &>file, writes the file.
+				i++;
+				redirect = "input";
+			} else {
+				if (line[i + 1] === "&") i++;
+				redirect = "target";
+			}
+		} else if (c === "<") {
+			if (word !== null && /^\d+$/u.test(word)) word = null;
+			flush();
+			if (line.startsWith("<<<", i)) {
+				i += 2;
+				redirect = "herestring";
+			} else if (line.startsWith("<<", i)) {
+				i++;
+				if (line[i + 1] === "-") {
+					i++;
+					strip = true;
+				}
+				redirect = "heredoc";
+			} else redirect = "input";
+		} else if (c === "\n" || c === ";" || c === "|" || c === "&" || c === "(" || c === ")" || (c === "{" && word === null && /[\s]/u.test(line[i + 1] ?? " ")) || (c === "}" && word === null)) {
+			end();
+			if (c === "|") {
+				if (line[i + 1] === "|") i++;
+				else piped = true;
+			}
+			if (c === "\n" && pending.length > 0) {
+				// The heredoc bodies start on the next line, in the order their operators appeared.
+				let at = i + 1;
+				for (const doc of pending.splice(0)) {
+					const body: string[] = [];
+					for (;;) {
+						if (at > line.length) return null;
+						const stop = line.indexOf("\n", at);
+						const row = line.slice(at, stop < 0 ? line.length : stop);
+						at = stop < 0 ? line.length + 1 : stop + 1;
+						if ((doc.strip ? row.replace(/^\t+/u, "") : row) === doc.delimiter) break;
+						body.push(row);
+					}
+					// An unquoted delimiter lets the body expand, after its line continuations join, and a command substitution there runs.
+					const text = doc.quoted ? body.join("\n") : body.join("\n").replace(/\\\n/gu, "");
+					if (!doc.quoted && /\$\(|`/u.test(text)) return null;
+					if (!doc.quoted && text.includes("$")) expands = true;
+					doc.owner.bodies.push(text);
+				}
+				i = at - 1;
+			}
+		} else if (c === " " || c === "\t") flush();
+		else {
+			if (c === "$") expands = true;
+			word = (word ?? "") + c;
+		}
+	}
+	end();
+	// A heredoc whose body never came is beyond this reader.
+	return pending.length > 0 ? null : Object.assign(commands, { expands, piped });
+}
+
+/** Programs that only read: they are judged by their redirects alone, so the desk paths they read or print are not writes. */
+const SHELL_READS = new Set(["cat", "grep", "egrep", "fgrep", "rg", "head", "tail", "ls", "wc", "diff", "cmp", "stat", "file", "echo", "printf", "test", "["]);
+/** Programs that run code they are handed: a script, a -c or -e string, a heredoc or here-string. */
+const INTERPRETER = /^(?:python[\d.]*|pypy[\d.]*|node|nodejs|deno|bun|tsx|ts-node|perl[\d.]*|ruby|irb|php|lua[\d.]*|luajit|tclsh|wish|Rscript|R|julia|osascript|sh|bash|zsh|dash|ksh|mksh|yash|fish|csh|tcsh|busybox|awk|gawk|mawk|nawk|eval|source|\.|exec)$/u;
+/** Programs that rename a program or run names they are fed: alias, function and option definitions, xargs and its kin. */
+const SHELL_DEFINES = new Set(["alias", "unalias", "shopt", "function", "hash", "enable", "unset", "xargs", "parallel"]);
+/** Reserved words that may open a simple command's word list before the program it runs. */
+const SHELL_KEYWORDS = new Set(["if", "then", "else", "elif", "fi", "while", "until", "do", "done", "for", "case", "esac", "select", "!", "{", "}", "[[", "]]", "coproc"]);
+/** A function definition, `name () {`, once quoted text is set aside. */
+const SHELL_FUNCTION = /(?:^|[\s;&|(){}])[\w.:-]+\s*\(\s*\)/u;
+/** Assignments that change which program a bare name runs or what a shell sources first. */
+const SHELL_REBINDS = /^(?:PATH|BASH_ENV|ENV|BASH_ALIASES|BASH_CMDS|BASH_LOADABLES_PATH)(?:\[[^\]]*\])?\+?=/u;
+/** Git subcommands that change no working file, judged as reads unless an option names an output file. */
+const GIT_READS = new Set(["log", "status", "grep", "commit"]);
+/** A desk record, the .planning folder itself, or a glob or brace under it that may expand to one. */
+const BASH_DESK_REACH = new RegExp(`${BASH_DESK_PATHS.source}|\\.planning(?:\\/[^\\s;|&<>()]*[*?[{]|\\/?(?=[\\s;|&<>()]|$))`, "u");
+/** Any leading part of the folder's name, `.planning` itself included. */
+const PLANNING_PREFIX = "\\.(?:p(?:l(?:a(?:n(?:n(?:i(?:n(?:g)?)?)?)?)?)?)?)?";
+/** A word segment whose literal start could begin .planning before a glob, brace or expansion takes over: .planni?g, .[p]lanning, .$X, .planning{,}. */
+const NEAR_DESK_WORD = new RegExp(`(?:^|[/\\s=:,])${PLANNING_PREFIX}[*?[{$]`, "u");
+/** The same in a raw line, where quotes and backslashes still stand, or an ANSI-C word that may decode to it. */
+const NEAR_DESK_TEXT = new RegExp(`(?:^|[/\\s=:,;|&<>()'"\`{}])${PLANNING_PREFIX}[*?[{$\\\\'"]|\\$'|planning`, "u");
+
+/**
+ * Whether a bash command may write one of the desk's own records. Redirect targets always count. A program known only to read is judged by
+ * those alone; any other program, writers and interpreters included, by every desk path in its operands or the data it is fed. A wrapper,
+ * an assignment, a cd into .planning, or a line beyond the reader that reaches a desk path counts as a write: what the desk cannot tell is one.
+ */
+function bashTouchesDesk(command: string, startsInside = false): boolean {
+	// Quotes, line continuations and `/./` may split or pad a path the shell joins again.
+	const normal = (value: string) => value.replace(/\/\.(?=\/)/gu, "").replace(/\/{2,}/gu, "/");
+	const joined = normal(command.replace(/\\\n/gu, "").replace(/["'\\]/gu, ""));
+	// A fragment of the folder's name beside an expansion may assemble a desk path the text never spells.
+	const assembles = /\.plan/u.test(joined);
+	if (!startsInside && !NEAR_DESK_TEXT.test(command) && !BASH_DESK_REACH.test(command) && !BASH_DESK_REACH.test(joined) && !(assembles && command.includes("$"))) return false;
+	const commands = shellCommands(command);
+	if (commands === null || (commands.expands && assembles)) return true;
+	// An interpreter's code can spell any path, so one in a call that mentions .planning at all is refused; reads go through the desk's readOnly tools.
+	if (/planning/u.test(command) || /planning/u.test(joined)) {
+		// Any token of any word may start one (find -exec, flock, env -S, uv run, npx), so every token is tested.
+		for (const simple of commands) {
+			const words = simple.words.filter((value) => !/^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(value));
+			while (words.length > 0 && SHELL_KEYWORDS.has(words[0] as string)) words.shift();
+			const name = words[0] ?? "";
+			const operands = words.slice(1);
+			// A reader's operands never start a program; rg --pre and git grep -O are judged below as they always were.
+			const runs = name === "rg" && operands.some((value) => /^--(?:pre|pre-glob|search-zip)(?:=|$)/u.test(value) || /^-[A-Za-z]*z/u.test(value));
+			if ((SHELL_READS.has(name) && !runs) || (name === "git" && GIT_READS.has(operands[0] ?? ""))) continue;
+			// find's `.` is a path, not the source builtin; what follows -exec, -execdir, -ok or -okdir is a program.
+			let execs = false;
+			const starts = words.some((value, index) => {
+				if (name === "find" && /^-(?:exec|execdir|ok|okdir)$/u.test(value)) execs = true;
+				if (name === "find" && index > 0 && !execs && value === ".") return false;
+				return value.split(/[\s=!]+/u).some((token) => INTERPRETER.test(path.posix.basename(token)));
+			});
+			if (starts) return true;
+		}
+	}
+	// Each word is judged as the path it names once `..` folds away, and by whether a glob, brace or expansion could make it a desk path.
+	const reaches = (value: string) => {
+		const plain = normal(value);
+		return [plain, ...plain.split(/[\s'"=,:;|&<>()]+/u)].some((part) => BASH_DESK_REACH.test(part) || BASH_DESK_REACH.test(path.posix.normalize(part))) || NEAR_DESK_WORD.test(value) || (/[*?[{$]/u.test(value) && /plan|lann|anni|nning/u.test(value));
+	};
+	const mentions = (values: string[]) => values.some(reaches);
+	// A reader's option, or the value after it, may name a program it runs or a file it writes (rg --pre, git grep -O).
+	const optionReaches = (operands: string[]) => operands.some((value, index) => value.startsWith("-") && mentions([value, operands[index + 1] ?? ""]));
+	let inside = startsInside;
+	const named = inside || commands.some((simple) => mentions(simple.words) || mentions(simple.targets) || mentions(simple.bodies));
+	// In a call that names a desk path, a command may be renamed (alias, function, hash, PATH) or fed names to run on (xargs): none is a reader.
+	if (
+		named &&
+		(SHELL_FUNCTION.test(command.replace(/\\\n/gu, "").replace(/'[^']*'|"(?:\\.|[^"\\])*"/gu, "")) ||
+			commands.some((simple) => simple.words.some((value) => SHELL_REBINDS.test(value)) || simple.words.some((value) => SHELL_DEFINES.has(path.posix.basename(value)))))
+	)
+		return true;
+	let writes = false;
+	for (const simple of commands) {
+		if (mentions(simple.targets)) return true;
+		const words = [...simple.words];
+		while (words.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*\+?=/u.test(words[0] as string)) if (mentions([words.shift() as string])) return true;
+		while (words.length > 0 && SHELL_KEYWORDS.has(words[0] as string)) words.shift();
+		// A bare redirect, `> x.json`, writes where the shell stands.
+		if (words.length === 0) {
+			if (inside && simple.targets.length > 0) return true;
+			continue;
+		}
+		// A reader is known by its bare name only: ./tools/cat is whatever that script is.
+		const name = words[0] as string;
+		const operands = words.slice(1);
+		if (name === "cd" || name === "pushd") {
+			// After a cd into .planning, a relative path may be a desk record however it is spelled.
+			if (operands.some((value) => /\.planning/u.test(value) || NEAR_DESK_WORD.test(value))) inside = true;
+			// A cd or pushd in a pipeline is no reader either.
+			writes = true;
+			continue;
+		}
+		// rg runs a preprocessor or a decompressor on each file it searches.
+		const runs = name === "rg" && operands.some((value) => /^--(?:pre|pre-glob|search-zip)(?:=|$)/u.test(value) || /^-[A-Za-z]*z/u.test(value));
+		const reader = (SHELL_READS.has(name) && !runs) || (name === "git" && GIT_READS.has(operands[0] ?? "") && !operands.some((value) => /^(?:--output|-o)/u.test(value)));
+		if (!reader) writes = true;
+		if (inside && (simple.targets.length > 0 || !reader)) return true;
+		if (reader) {
+			// A commit's message is data; any other reader is judged by its options.
+			if (!(name === "git" && operands[0] === "commit") && optionReaches(operands)) return true;
+			continue;
+		}
+		if (mentions(operands) || mentions(simple.bodies)) return true;
+	}
+	// A reader piped into any other program hands it the desk's paths or bytes.
+	return named && commands.piped && writes;
+}
+
 /** Tools that run a command or script; the desk can only refuse ones that name its own records. */
 const COMMAND_TOOLS = new Set(["bash", "run_script", "job"]);
 
@@ -3662,6 +4101,8 @@ async function guardQuestions(ctx: ExtensionContextV2, input: Json): Promise<Ext
 async function guard(ctx: ExtensionContextV2, tool: string, args: unknown, event: unknown = {}): Promise<ExtensionHookResult> {
 	const input = args !== null && typeof args === "object" ? (args as Json) : {};
 	const effects: ExtensionEffect[] = [];
+	// A folder with no PanWrite project, outside a PanWrite action, is not the desk's: a bash command there is left alone and nothing is protected.
+	if (tool === "bash" && !(await projectOrArmed(ctx))) return {};
 	if (!(await ctx.state.get<boolean>("protected")).value) {
 		// The host's protected-artifact guard then refuses bash rm, mv, cp and redirects into the desk's own records.
 		effects.push({ kind: "protect_path", path: path.join(ctx.snapshot.workspace, ".planning", "interactions"), reason: "PanWrite author answers are written only by the desk." });
@@ -3675,7 +4116,15 @@ async function guard(ctx: ExtensionContextV2, tool: string, args: unknown, event
 		if (tool === "dispatch") result = await guardDispatch(ctx, input, host.dispatch, host.malformed);
 		else if (tool === "ask_user") result = await guardQuestions(ctx, input);
 		else if (COMMAND_TOOLS.has(tool)) {
-			if (BASH_DESK_PATHS.test(JSON.stringify(input))) result = block("PanWrite write guard: commands may not touch the desk's own records under .planning.");
+			// A bash line is judged by what it writes; any other argument, or another command tool, by any mention.
+			// A bash cwd at or under .planning is judged exactly like a cd into it.
+			const cwd = typeof input.cwd === "string" ? path.relative(ctx.snapshot.workspace, path.resolve(ctx.snapshot.workspace, input.cwd)).split(path.sep).join("/") : "";
+			const startsInside = cwd === ".planning" || cwd.startsWith(".planning/");
+			const touches =
+				tool === "bash" && typeof input.command === "string" && Object.keys(input).every((key) => key === "command" || !BASH_DESK_PATHS.test(JSON.stringify(input[key])))
+					? bashTouchesDesk(input.command, startsInside)
+					: BASH_DESK_PATHS.test(JSON.stringify(input));
+			if (touches) result = block("PanWrite write guard: commands may not touch the desk's own records under .planning.");
 		} else {
 			const raw = input.path ?? input.file_path ?? input.filePath;
 			// The artifact tool trims its path; without one it writes under PanCode's own artifact directory, where PanCode's landing still says it lands.
@@ -4003,6 +4452,9 @@ export default function extension(api: ExtensionApiV2): void {
 		if (picked !== "approve" && picked !== "decline") return { done: true, text: "That answer is not one of the options offered; nothing was written." };
 		const key = await storedKey(ctx, true);
 		if (key === null) return { done: true, text: "The desk could not establish its seal key; nothing was written." };
+		// Only an action that starts a project may create it, by the record tool's own rule.
+		const armed = await armedFor(ctx);
+		const starts = armed !== null && declares(armed, "project://manifest", "create");
 		try {
 			const outcome = withLock(workspace, () => {
 				recover(workspace);
@@ -4014,7 +4466,8 @@ export default function extension(api: ExtensionApiV2): void {
 					{
 						schema: "panwrite.project.interaction/v1",
 						id: interactionId(),
-						project_id: pending.project ?? readRecord(workspace, ".planning/project.json")?.id,
+						// Before new-paper writes the manifest, the confirmed record itself names the project.
+						project_id: pending.project ?? readRecord(workspace, ".planning/project.json")?.id ?? (pending.write.record as Json).project_id,
 						kind: "record-change",
 						subject_uri: pending.write.uri,
 						channel: "attested-interview",
@@ -4031,7 +4484,7 @@ export default function extension(api: ExtensionApiV2): void {
 				if (prepared) writes.push(prepared.write);
 				commit(workspace, writes);
 				return stale ? "stale" : picked;
-			});
+			}, starts);
 			return {
 				done: true,
 				text:

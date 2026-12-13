@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import os, { homedir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -195,6 +195,35 @@ const resealed = (body: Json, key: Buffer): Json => ({
 	...body,
 	seal: { method: "hmac-sha256", key_id: createHash("sha256").update(key).digest("hex").slice(0, 16), mac: createHmac("sha256", key).update(canonical(body)).digest("hex") },
 });
+
+/**
+ * A grown project: sections introduction, methods and results, each with 20
+ * validations and 12 checkpoints (60 and 36 in all, plus the base project's
+ * two gates), shaped like a delivered paper's records.
+ */
+const LARGE_SECTIONS = ["introduction", "methods", "results"];
+function largeFamilies(workspace: string): void {
+	const prose = (what: string, index: number) => `${what} ${index}: the reviewer found the paragraph states the flush bottleneck but does not yet tie the measured latency to the durability guarantee the outline promises, so the claim reads stronger than its evidence.`;
+	for (const section of LARGE_SECTIONS) {
+		if (section !== "introduction")
+			put(workspace, `.planning/sections/${section}/section.json`, { ...read(workspace, ".planning/sections/introduction/section.json"), id: section, title: section, artifacts: { plans: [], reviews: [], manuscript: `project://paper/${section}` }, checkpoint_uris: [] });
+		for (let index = 0; index < 20; index++)
+			put(workspace, `.planning/validations/${section}-review-${index}.json`, {
+				schema: "panwrite.project.validation/v1", id: `${section}-review-${index}`, project_id: PROJECT,
+				subject_uri: index % 2 ? `project://paper/${section}` : `project://sections/${section}/plans/initial`,
+				validator_role: index % 2 ? "section-reviewer" : "plan-checker", action_id: index % 2 ? "review-section" : "plan-section",
+				status: index % 3 ? "passed" : "issues-found",
+				checks: ["plan-criteria", "claims", "citations", "voice"].map((id, at) => ({ id, status: index % 3 === 0 && at === 1 ? "failed" : "passed", summary: prose(id, index), evidence: [prose("evidence", at)] })),
+				issues: index % 3 ? [] : [prose("issue", 1), prose("issue", 2)], next_actions: index % 3 ? [] : ["revise-section"], effects_applied: [], executed_at: AT,
+			});
+		for (let index = 0; index < 12; index++)
+			put(workspace, `.planning/checkpoints/${section}-gate-${index}.json`, {
+				schema: "panwrite.project.checkpoint/v1", id: `${section}-gate-${index}`, project_id: PROJECT, kind: "decision",
+				status: "pending", blocking: index % 2 === 0, scope_uri: `project://sections/${section}`, request: prose("Decide", index),
+				options: ["keep", "revise", "drop"].map((id) => ({ id, label: id, implication: prose(id, index) })), resume_action: "write-section", created_at: AT,
+			});
+	}
+}
 
 const SERVED = { id: "panwrite", prompts: ["panwrite:check-todos", "panwrite:plan-section", "panwrite:progress", "panwrite:write-section", "panwrite:research-gap"] };
 
@@ -972,6 +1001,141 @@ test("the author's approval links the plan it approves, in the same commit", () 
 		assert.equal(((await host.tool("readiness", { section: "introduction" })).data as Json).ready, true);
 	}, SERVED));
 
+test("a family past its full budget lists one digest row per record: a validation's outcome, a checkpoint's state and trust", () =>
+	withDesk(async (host, workspace) => {
+		const small = await host.tool("read_record", { uri: "project://checkpoints" });
+		assert.equal((small.data as Json).form, "full", "two gates still come back in full");
+		largeFamilies(workspace);
+		const validations = await host.tool("read_record", { uri: "project://validations" });
+		assert.equal((validations.data as Json).form, "digest");
+		assert.match(validations.text, /holds 60 records, \d+ KB in full, so this read lists 60 as one digest row each.*Read a record at its uri for every field.*\?section=<section id>/);
+		assert.deepEqual((validations.data as Json).omitted, [], "60 digest rows fit one page");
+		const row = ((validations.data as Json).records as Json[]).find((entry) => entry.uri === "project://validations/methods-review-3") as Json;
+		assert.deepEqual(row, { uri: "project://validations/methods-review-3", action_id: "review-section", validator_role: "section-reviewer", subject_uri: "project://paper/methods", status: "issues-found", executed_at: AT, failed_checks: ["claims"], issues: 2 });
+		// A malformed record still lists, without failing the other rows.
+		put(workspace, ".planning/validations/results-broken.json", { ...read(workspace, ".planning/validations/results-review-0.json"), id: "results-broken", checks: [null, 7] });
+		const tolerant = await host.tool("read_record", { uri: "project://validations" });
+		assert.deepEqual((((tolerant.data as Json).records as Json[]).find((entry) => entry.uri === "project://validations/results-broken") as Json).failed_checks, []);
+		const checkpoints = await host.tool("read_record", { uri: "project://checkpoints" });
+		assert.equal((checkpoints.data as Json).form, "digest");
+		const gate = ((checkpoints.data as Json).records as Json[]).find((entry) => entry.uri === "project://checkpoints/results-gate-0") as Json;
+		assert.deepEqual(gate, { uri: "project://checkpoints/results-gate-0", kind: "decision", scope_uri: "project://sections/results", status: "pending", blocking: true, created_at: AT, trust: "pending" });
+		assert.ok(((checkpoints.data as Json).records as Json[]).every((entry) => entry.record === undefined && entry.sha256 === undefined && entry.request === undefined), "a digest row carries no body or version");
+	}));
+
+test("?section= keeps one section's records, by subject, scope or manuscript, and refuses an unknown section or query", () =>
+	withDesk(async (host, workspace) => {
+		largeFamilies(workspace);
+		const methods = await host.tool("read_record", { uri: "project://validations?section=methods" });
+		const uris = ((methods.data as Json).records as Json[]).map((entry) => String(entry.uri));
+		assert.equal(uris.length, 20);
+		assert.ok(uris.every((uri) => uri.startsWith("project://validations/methods-")), "plan and manuscript subjects both count, no other section's");
+		assert.equal((methods.data as Json).uri, "project://validations?section=methods");
+		assert.match(methods.text, /holds 20 records about section methods/);
+		const gates = await host.tool("read_record", { uri: "project://checkpoints?section=introduction" });
+		assert.deepEqual(((gates.data as Json).records as Json[]).map((entry) => String(entry.uri).split("/").pop()).filter((id) => !id?.startsWith("introduction-")), [PLAN_GATE, GATE], "the plan gate's scope is inside the section");
+		assert.equal(((gates.data as Json).records as Json[]).length, 14);
+		// Paging keeps the section: a narrowed family pages past its own records only, in id order.
+		for (let index = 0; index < 400; index++) put(workspace, `.planning/validations/methods-extra-${String(index).padStart(3, "0")}.json`, { ...read(workspace, ".planning/validations/methods-review-1.json"), id: `methods-extra-${String(index).padStart(3, "0")}` });
+		const seen: string[] = [];
+		let pages = 0;
+		let pageUri: string | null = "project://validations?section=methods";
+		while (pageUri) {
+			const page = await host.tool("read_record", { uri: pageUri });
+			pages++;
+			seen.push(...((page.data as Json).records as Json[]).map((entry) => String(entry.uri).split("/").pop() as string));
+			const link = /read the next page with (\S+?)\.(?:\s|$)/u.exec(page.text);
+			if (link) assert.match(link[1] as string, /^project:\/\/validations\?section=methods&after=/u);
+			pageUri = link ? (link[1] as string) : null;
+		}
+		assert.ok(pages > 1, "420 digest rows span more than one page");
+		assert.ok(seen.length === 420 && new Set(seen).size === 420, `every methods validation once, got ${seen.length}`);
+		assert.deepEqual(seen, [...seen].sort());
+		assert.ok(seen.every((id) => id.startsWith("methods-")));
+		const one = await host.tool("read_record", { uri: "project://sections?section=results" });
+		assert.deepEqual(((one.data as Json).records as Json[]).map((entry) => entry.uri), ["project://sections/results"]);
+		const refusal = async (uri: string) => {
+			try {
+				return JSON.stringify(await host.tool("read_record", { uri }));
+			} catch (error) {
+				return error instanceof Error ? error.message : String(error);
+			}
+		};
+		assert.match(await refusal("project://validations?section=nowhere"), /there is no section nowhere/);
+		assert.match(await refusal("project://validations?status=failed"), /unknown query; a family read takes section=<section id> and after=<record id>/);
+	}));
+
+test("only the desk's reading tools are declared readOnly; every writing tool stays unannotated", () => {
+	const manifest = readFileSync(path.join(ROOT, "pancode-extension.yaml"), "utf8");
+	const tools = manifest.slice(manifest.indexOf("\n  tools:\n")).split(/\n    - name: /u).slice(1);
+	const readOnly = tools.filter((block) => /\n      readOnly: true\n/u.test(block)).map((block) => block.split("\n")[0]);
+	assert.deepEqual(readOnly, ["status", "read_record", "readiness"]);
+	assert.ok(tools.length >= 8, "every runtime tool was read");
+	assert.ok(!/readOnly: false|idempotent:/u.test(manifest), "no tool claims anything else");
+	assert.ok(!/ignorable/u.test(manifest), "readOnly is known to every PanCode in the >=0.9.0 range, so nothing is listed as ignorable");
+});
+
+test("the manifest promotes exactly next_step and gate within PanCode's promotion limits", () => {
+	const manifest = readFileSync(path.join(ROOT, "pancode-extension.yaml"), "utf8");
+	const promote = /^ {2}promote: \[([^\]]*)\]$/mu.exec(manifest);
+	assert.ok(promote, "runtime.promote is declared");
+	const names = promote[1].split(",").map((name) => name.trim());
+	assert.deepEqual(names, ["next_step", "gate"]);
+	assert.ok(names.length <= 4, "PanCode promotes at most 4 tools per extension");
+	assert.equal(new Set(names).size, names.length, "no duplicate promotions");
+	const blocks = manifest.slice(manifest.indexOf("\n  tools:\n")).split(/\n {4}- name: /u).slice(1);
+	for (const name of names) {
+		const block = blocks.find((entry) => entry.split("\n")[0].trim() === name);
+		assert.ok(block, `${name} is a declared runtime tool`);
+		const rawDescription = /\n {6}description: ("(?:[^"\\]|\\.)*")/u.exec(block)?.[1] ?? "";
+		const rawSchema = /\n {6}inputSchema: (.*)/u.exec(block)?.[1] ?? "";
+		assert.ok(rawDescription.length > 0 && rawSchema.length > 0, `${name} has a description and an input schema`);
+		const description = JSON.parse(rawDescription) as string;
+		// inputSchema is a YAML flow map ({ type: object, ... }): quote its bare words to read it as JSON.
+		// Booleans come back as strings, so the byte count is an upper bound by a few bytes.
+		const inputSchema = JSON.parse(rawSchema.replace(/("(?:[^"\\]|\\.)*")|([A-Za-z_][\w-]*)/gu, (match, quoted: string | undefined) => quoted ?? JSON.stringify(match))) as unknown;
+		assert.ok(Buffer.byteLength(description, "utf8") + Buffer.byteLength(JSON.stringify(inputSchema), "utf8") <= 2048, `${name} description plus input schema fits 2048 bytes`);
+	}
+});
+
+test("?section= keeps evidence by the section's claims, sources by that evidence, and interactions by subject or the section's gates", () =>
+	withDesk(async (host, workspace) => {
+		largeFamilies(workspace);
+		const methods = read(workspace, ".planning/sections/methods/section.json");
+		put(workspace, ".planning/sections/methods/section.json", { ...methods, claims: [{ id: "methods-claim", statement: "The method holds.", status: "planned", evidence_required: true, evidence_uris: ["project://evidence/ev-listed"] }] });
+		const evidence = (id: string, claim: string, source: string) => ({ schema: "panwrite.project.evidence/v1", id, project_id: PROJECT, source_uri: source, claim_id: claim, relation: "supports", statement: "Stated.", confidence: "medium", verified_at: AT });
+		put(workspace, ".planning/evidence/ev-claim.json", evidence("ev-claim", "methods-claim", "project://sources/src-a"));
+		put(workspace, ".planning/evidence/ev-listed.json", evidence("ev-listed", "other-claim", "project://sources/src-b"));
+		put(workspace, ".planning/evidence/ev-other.json", evidence("ev-other", "results-claim", "project://sources/src-c"));
+		for (const id of ["src-a", "src-b", "src-c"]) put(workspace, `.planning/sources/${id}.json`, { schema: "panwrite.project.source/v1", id, project_id: PROJECT, kind: "journal-article", title: id, creators: ["A. Author"], year: 2025, identifiers: {}, citation_key: id.replace("-", ""), status: "verified" });
+		const interaction = (id: string, subject: string) => ({ schema: "panwrite.project.interaction/v1", id, project_id: PROJECT, kind: "decision", subject_uri: subject, channel: "desk", outcome: "answered", answered_at: AT });
+		put(workspace, ".planning/interactions/int-gate.json", interaction("int-gate", "project://checkpoints/methods-gate-0"));
+		put(workspace, ".planning/interactions/int-plan.json", interaction("int-plan", "project://sections/methods/plans/initial"));
+		put(workspace, ".planning/interactions/int-other.json", interaction("int-other", "project://checkpoints/results-gate-0"));
+		const rows = async (uri: string) => ((await host.tool("read_record", { uri })).data as Json).records as Json[];
+		const tail = (list: Json[]) => list.map((row) => String(row.uri).split("/").pop());
+		assert.deepEqual(tail(await rows("project://evidence?section=methods")), ["ev-claim", "ev-listed"], "by claim id, or listed in a claim's evidence_uris");
+		assert.deepEqual(tail(await rows("project://sources?section=methods")), ["src-a", "src-b"], "the sources that evidence cites");
+		assert.deepEqual(tail(await rows("project://interactions?section=methods")), ["int-gate", "int-plan"], "about one of its gates, or about the section itself");
+		assert.deepEqual(tail(await rows("project://evidence?section=introduction")), [], "a section with no claims has no evidence");
+	}));
+
+test("a record listed by digest still reads in full, with the version to write it back", () =>
+	withDesk(async (host, workspace) => {
+		largeFamilies(workspace);
+		const listed = await host.tool("read_record", { uri: "project://validations" });
+		assert.equal((listed.data as Json).form, "digest");
+		const full = await host.tool("read_record", { uri: "project://validations/methods-review-3" });
+		assert.deepEqual((full.data as Json).record, read(workspace, ".planning/validations/methods-review-3.json"));
+		assert.equal((full.data as Json).sha256, sha(workspace, ".planning/validations/methods-review-3.json"));
+		assert.equal((full.data as Json).revision ?? null, null, "a validation is versioned by sha256, not revision");
+		const outline = await host.tool("read_record", { uri: "project://structure/outline" });
+		assert.equal((outline.data as Json).revision, 1);
+		const gate = await host.tool("read_record", { uri: "project://checkpoints/results-gate-0" });
+		assert.equal(((gate.data as Json).record as Json).request, read(workspace, ".planning/checkpoints/results-gate-0.json").request);
+		assert.equal((gate.data as Json).trust, "pending");
+	}));
+
 test("a family URI reads every record of that family in one call, and names what it leaves out", () =>
 	withDesk(async (host, workspace) => {
 		const source = (id: string, title: string) => ({
@@ -988,13 +1152,20 @@ test("a family URI reads every record of that family in one call, and names what
 		const records = (both.data as Json).records as Json[];
 		assert.deepEqual(records.map((entry) => (entry.record as Json).id), ["source-a", "source-b"]);
 		assert.equal(records[0]?.sha256, (await host.tool("read_record", { uri: "project://sources/source-a" }) as { data: Json }).data.sha256);
-		// A family past the read's budget returns what fits and names the rest.
-		put(workspace, ".planning/sources/source-c.json", source("source-c", "C".repeat(60 * 1024)));
+		// A family too large to return in full lists one digest row per record, with no body or version.
+		put(workspace, ".planning/sources/source-c.json", source("source-c", "C".repeat(20 * 1024)));
+		const listed = await host.tool("read_record", { uri: "project://sources" });
+		assert.equal((listed.data as Json).form, "digest");
+		assert.deepEqual(((listed.data as Json).records as Json[]).map((row) => row.citation_key), ["sourcea", "sourceb", "sourcec"]);
+		// Past the page budget, even digest rows name the rest for the next page.
+		for (let index = 0; index < 600; index++) put(workspace, `.planning/sources/source-z${index}.json`, source(`source-z${index}`, "Z"));
 		const capped = await host.tool("read_record", { uri: "project://sources" });
-		assert.deepEqual((capped.data as Json).omitted, ["source-c"]);
-		assert.match(capped.text, /1 more not returned, to keep this read small; read the next page with project:\/\/sources\?after=source-b/);
-		const next = await host.tool("read_record", { uri: "project://sources?after=source-b" });
-		assert.deepEqual(((next.data as Json).records as Json[]).map((entry) => (entry.record as Json).id), ["source-c"]);
+		const omitted = (capped.data as Json).omitted as string[];
+		assert.ok(omitted.length > 0, capped.text);
+		const last = String((((capped.data as Json).records as Json[]).at(-1) as Json).uri).split("/").pop();
+		assert.match(capped.text, new RegExp(`${omitted.length} more not returned, to keep this read small; read the next page with project://sources\\?after=${last}\\.`, "u"));
+		const next = await host.tool("read_record", { uri: `project://sources?after=${last}` });
+		assert.equal(String((((next.data as Json).records as Json[])[0] as Json).uri), `project://sources/${omitted[0]}`);
 		// Sections are a family too, read from each section's own directory.
 		const sections = await host.tool("read_record", { uri: "project://sections" });
 		assert.deepEqual(((sections.data as Json).records as Json[]).map((entry) => entry.uri), ["project://sections/introduction"]);
@@ -1633,6 +1804,255 @@ test("the guard judges the file PanCode's tools open, however the path is spelle
 		for (const tool of ["write", "edit", "artifact", "dispatch", "bash", "run_script", "job"]) assert.ok(hooked.includes(tool), `${tool} is hooked`);
 	}));
 
+test("the bash guard judges what a command writes, not the .planning text it carries, and is idle where there is no PanWrite project", async () => {
+	const bash = (host: Host, command: string) => host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command } } as never);
+	const DESK = ".planning/interactions/x.json";
+	await withDesk(async (host, workspace) => {
+		// Data that only mentions a desk path: a heredoc into a repo file, a quoted message, a read.
+		assert.equal(blocked(await bash(host, `cat > test/notes.ts <<'EOF'\nput(workspace, "${DESK}", {});\nEOF\necho done`)), null, "a heredoc body is data");
+		assert.equal(blocked(await bash(host, `git commit -qm "refuse ${DESK}"`)), null);
+		assert.equal(blocked(await bash(host, `grep -n interactions ${DESK} > out.txt`)), null, "reading a record writes nothing of the desk's");
+		// What a command writes is refused, however it writes it.
+		for (const command of [`echo x > ${DESK}`, `echo x >>${DESK}`, `printf x 2> ${DESK}`, `echo x | tee ${DESK}`, `cp /tmp/a ${DESK}`, `mv ${DESK} /tmp/a`, `rm -f ${DESK}`, `touch ${DESK}`, `sudo rm ${DESK}`, `git checkout -- ${DESK}`, `sort -o ${DESK} /tmp/a`, `curl -so ${DESK} http://example.invalid/a`, `dd if=/dev/zero of=${DESK}`])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// An interpreter handed a desk path, in its arguments or as a heredoc script, may write it.
+		for (const command of [`python3 -B - <<'EOF'\nopen("${DESK}", "w")\nEOF`, `node -e 'require("fs").writeFileSync("${DESK}", "")'`, `bash <<< "rm ${DESK}"`, `sh -c "rm ${DESK}"`])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// What the reader cannot follow fails closed when it names a desk path.
+		for (const command of [`echo $(cat ${DESK})`, `echo 'unclosed ${DESK}`, `cat > notes <<EOF\n${DESK}`])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// Spellings a reviewer found to slip past a parse that trusts names: a >&file redirect, a wrapper's option values, a writer's source or
+		// here-string, a git output option or global option, an expanding heredoc, a path assigned or split, a glob, a cd into .planning.
+		for (const command of [
+			`echo x >&${DESK}`,
+			`env -u cat rm ${DESK}`,
+			`timeout 5 rm ${DESK}`,
+			`rsync --remove-source-files ${DESK} /tmp/`,
+			`tee /tmp/out <<< '${DESK}'`,
+			`git log --output=${DESK}`,
+			`git --git-dir log --work-tree=. checkout -- ${DESK}`,
+			`cat > notes <<EOF\n$(echo x > ${DESK})\nEOF`,
+			`D=${DESK}; rm "$D"`,
+			`rm .planning/"interactions"/x.json`,
+			"rm .planning/inter\\\nactions/x.json",
+			"rm .planning/inter*/x.json",
+			"rm .planning/{interactions,x}/y.json",
+			"cd .planning && rm interactions/x.json",
+			"cd .planning && command rm interactions/x.json",
+			"echo x >&1/../.planning/interactions/x.json",
+			"rm .planning/./interactions/x.json",
+			'P=.plann; P+=ing; rm "$P/interactions/x.json"',
+			"bash <<EOF\nrm ${P:-.plann}ing/interactions/x.json\nEOF",
+			"cat > notes <<EOF\n$\\\n(printf x > .planning/interactions/x.json)\nEOF",
+			`rg --pre ${DESK} needle README.md`,
+			`git grep --open-files-in-pager=${DESK} needle`,
+			`true ${DESK}`,
+			`true <>${DESK}`,
+			`exec 3<>${DESK}`,
+			`echo x >|${DESK}`,
+			`echo x &>>${DESK}`,
+		])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		// A second review: a reader whose output or name is handed to a writer, or a reader renamed into one.
+		for (const command of [
+			"ls .planning/interactions/*.json | xargs -n1 cp /tmp/e",
+			`cat ${DESK} | sh`,
+			"rg --pre tee x .planning/interactions",
+			"rg --pre-glob '*' x .planning/interactions",
+			"rg -z x .planning/interactions",
+			"rg --search-zip x .planning/interactions",
+			`./tools/cat ${DESK}`,
+			`/tmp/bin/grep x ${DESK}`,
+			`shopt -s expand_aliases; alias cat=tee\ncat ${DESK}`,
+			`cat() { tee "$@"; }; cat ${DESK}`,
+			`function cat { tee "$@"; }; cat ${DESK}`,
+			`hash -p /usr/bin/tee cat; cat ${DESK}`,
+			`PATH=./tools cat ${DESK}`,
+			// Near-miss spellings: a path through `..`, a brace, a glob or expansion that may begin .planning, an ANSI-C escape.
+			"echo x > .planning/sections/../interactions/x.json",
+			"echo x > .planning/sections/../.panwrite-journal.json",
+			"tee .planning{,}/interactions/x",
+			"rm .planni?g/interactions/x.json",
+			"rm .[p]lanning/interactions/x.json",
+			"rm .pl*/interactions/x.json",
+			"X=planning; rm .$X/interactions/x.json",
+			"X=planning; echo x > .${X}/interactions/x.json",
+			"rm $'\\056planning/interactions/x.json'",
+			"echo x > $'\\x2eplanning'/interactions/x.json",
+			"cd .planni?g && rm interactions/x.json",
+			// An interpreter in a call that mentions .planning at all, however its code spells the path.
+			"cat > s.py <<'PY'\nopen('.planning/state.json')\nPY\npython3 s.py",
+			"cat > s.py <<PY && python3 s.py\nprint(open('.planning/state.json').read())\nPY",
+			"python3 -c \"import os; open(os.path.join('.planning','interactions','x.json'),'w')\"",
+			"python3 -B - <<'EOF'\nimport json; print(json.load(open('.planning/state.json')))\nEOF",
+			"node -e \"require('fs').readFileSync(['.planning','state.json'].join('/'))\"",
+			"env python3 s.py .planning",
+			"/usr/bin/perl -e 'unlink q(.planning/interactions/x.json)'",
+			"awk 'BEGIN{print 1 > \".planning/interactions/x.json\"}'",
+			"eval 'echo x > .planning/interactions/x.json'",
+			// A fleet review of this round: keywords before an interpreter, a split function header, unset, a leading brace, a NUL escape.
+			"if true; then python3 s.py .planning; fi",
+			`f\\\n() { tee "$@"; }; f ${DESK}`,
+			`unset PATH; cat ${DESK}`,
+			"rm {.,}planning/interactions/x.json",
+			"echo x > $'\\x2eplanning/interactions/x.json\\0z'",
+			`ls ${DESK} | cd /tmp`,
+			// An interpreter started by a program that is no listed wrapper.
+			"find . -maxdepth 0 -exec python3 -c \"open('.planning/inter'+'actions/x.json','w')\" \\;",
+			"find . -maxdepth 0 -exec sh -c 'echo x > .planning/inter\"\"actions/x.json' \\;",
+			"flock /tmp/l python3 -c \"open('.planning/inter'+'actions/x.json','w')\"",
+			"env -S \"python3 -c open('.planning/inter'+'actions/x.json','w')\"",
+			// An interpreter glued to an option by = or !.
+			`git -c alias.x='!python3 -c "open(\\".planning/inter\\"+\\"actions/x.json\\",\\"w\\")"' x`,
+			"git -c diff.x.textconv='python3 -c \"open(\\\".planning/inter\\\"+\\\"actions/x.json\\\",\\\"w\\\")\"' diff",
+			"git difftool -y --extcmd='python3 -c \"open(\\\".planning/inter\\\"+\\\"actions/x.json\\\",\\\"w\\\")\"'",
+		])
+			assert.match(blocked(await bash(host, command)) ?? "", /desk's own records/, command);
+		assert.equal(blocked(await bash(host, "ls .planning/interactions | wc -l")), null, "readers piped into readers write nothing");
+		// A reader's operands start no program, and find's `.` is a path.
+		for (const command of ['git commit -qm "refuse bash writes into .planning/interactions"', 'git commit -qm "guard .planning from /bin/sh"', `grep -rn source ${DESK}`, "find . -name '*.json' -newer .planning/state.json"])
+			assert.equal(blocked(await bash(host, command)), null, command);
+		// A cwd at or under .planning is a cd into it.
+		const inCwd = (command: string, cwd: string) => host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command, cwd } } as never);
+		for (const [command, cwd] of [["> interactions/x.json", ".planning"], ["rm interactions/x.json", ".planning"], ["rm x.json", ".planning/interactions"], ["echo x > x.json", ".planning/interactions"], ["rm interactions/x.json", "paper/../.planning"], ["rm .panwrite-journal.json", ".planning/"]])
+			assert.match(blocked(await inCwd(command, cwd)) ?? "", /desk's own records/, `${command} in ${cwd}`);
+		assert.equal(blocked(await inCwd("cat interactions/x.json", ".planning")), null, "a reader there writes nothing");
+		assert.equal(blocked(await inCwd("rm x.md", "paper")), null);
+		assert.equal(blocked(await bash(host, "ls .planning && cat .planning/state.json")), null, "reading the folder is no write");
+		// While .planning exists the folder is a project: moving or corrupting project.json from bash cannot idle the guard.
+		const manifest = path.join(workspace, ".planning", "project.json");
+		const bytes = readFileSync(manifest);
+		renameSync(manifest, path.join(workspace, "p.json"));
+		assert.match(blocked(await bash(host, `echo x > ${DESK}`)) ?? "", /desk's own records/, "with project.json moved away");
+		writeFileSync(manifest, "{ not json");
+		assert.match(blocked(await bash(host, `echo x > ${DESK}`)) ?? "", /desk's own records/, "with project.json corrupt");
+		writeFileSync(manifest, bytes);
+		rmSync(path.join(workspace, "p.json"));
+	});
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
+	try {
+		const idle = await bash(host, `echo x > ${DESK}`);
+		assert.equal(blocked(idle), null, "a folder with no PanWrite project is not the desk's to guard");
+		assert.ok(!idle.effects?.length, "and nothing is protected there");
+		const script = await host.hook({ point: "before_tool", tool: "run_script", turnId: "t1", args: { interpreter: "python3", script: "x.py", args: [DESK] } } as never);
+		assert.match(blocked(script) ?? "", /desk's own records/, "only bash is left alone there");
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
+test("an empty .planning/ is no PanWrite project, so the bash guard stays idle there", async () => {
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-empty-planning-"));
+	// PanCode creates the desk's declared write root, empty, for every session that loads the desk.
+	mkdirSync(path.join(folder, ".planning"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
+	try {
+		const bash = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "echo x > .planning/interactions/x.json" } } as never);
+		assert.equal(blocked(bash), null, "a bash command naming .planning/interactions is not refused in an empty .planning/");
+		assert.ok(!bash.effects?.length, "and the bash hook asks PanCode for nothing there");
+		// With nothing armed, record may not write into PanCode's empty .planning/.
+		let refusal = "";
+		try {
+			const result = await host.tool("record", { uri: "project://state", record: { schema: "panwrite.project.state/v1" } });
+			refusal = result.isError ? result.text : "";
+		} catch (error) {
+			refusal = String(error);
+		}
+		assert.match(refusal, /No PanWrite project here/, "a record of project://state is refused in an empty .planning/");
+		assert.deepEqual(readdirSync(path.join(folder, ".planning")), [], "and .planning/ stays empty");
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
+test("new-paper's confirmed config change is written in an empty .planning/ before any manifest exists", async () => {
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-confirm-create-"));
+	// PanCode creates the desk's declared write root, empty, for every session that loads the desk.
+	mkdirSync(path.join(folder, ".planning"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: { id: "panwrite", prompts: ["panwrite:new-paper"] } });
+	try {
+		await host.hook({ point: "prompt_submit", text: "/panwrite:new-paper durable workflows" });
+		const config = {
+			schema: "panwrite.project.config/v1", project_id: "durable-workflows", interaction_mode: "standard", depth: "standard", output_format: "markdown", language: "en-US",
+			gates: { confirm_outline: true, confirm_plan: true, confirm_write: true, confirm_review: true, confirm_delivery: true },
+			workflow: { research: false, plan_validation: true, argument_validation: true, coherence_validation: true },
+			safety: { destructive_requires_authorization: true, external_publish_requires_authorization: true, backup_before_major_edits: true },
+			parallelism: { enabled: true, max_workers: 3 },
+		};
+		const asked = await host.tool("record", { uri: "project://config", record: config });
+		assert.equal(asked.interview?.id, "confirm-write", asked.text);
+		const approved = await host.interview({ id: "confirm-write", step: asked.interview?.step.key as string, nav: "next", answers: { choice: "approve" } });
+		assert.match("done" in approved ? approved.text : "", /approved the change/);
+		assert.equal((read(folder, ".planning/config.json").workflow as Json).research, false, "the approved config was written");
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
+test("no desk path creates .planning in a folder with no PanWrite project, so the bash guard stays idle there", async () => {
+	const folder = mkdtempSync(path.join(process.env.TMPDIR as string, "panwrite-no-project-"));
+	const host = await createExtensionTestHost(ROOT, { workspace: folder, plugin: null });
+	const planning = path.join(folder, ".planning");
+	const steps: Array<[string, () => Promise<unknown>]> = [
+		["session_open", () => host.observe({ event: "session_open" } as never)],
+		["turn_start", () => host.hook({ point: "turn_start", turnId: "t1" } as never)],
+		["status", () => host.tool("status", {})],
+		["readiness", () => host.tool("readiness", {})],
+		["read_record", () => host.tool("read_record", { uri: "project://manifest" })],
+		["measure_section", () => host.tool("measure_section", { section: "background" })],
+		["archive", () => host.tool("archive", { archive: "probe" })],
+		["gate", () => host.tool("gate", { checkpoint: "x" })],
+		["next_step", () => host.tool("next_step", { after: "start" })],
+		["record", () => host.tool("record", { uri: "project://state", record: {} })],
+		["validate", () => host.command("validate")],
+		["checkpoints", () => host.command("checkpoints")],
+		["check-todos", () => host.command("check-todos")],
+		["progress", () => host.command("progress")],
+		["before_tool edit", () => host.hook({ point: "before_tool", tool: "edit", turnId: "t1", args: { path: "notes.md" } } as never)],
+		["before_tool ask_user", () => host.hook({ point: "before_tool", tool: "ask_user", turnId: "t1", args: { questions: [{ question: "q" }] } } as never)],
+		["after_tool edit", () => host.hook({ point: "after_tool", tool: "edit", turnId: "t1", outcome: "ok", args: { path: "notes.md" } } as never)],
+		["turn_end", () => host.observe({ event: "turn_end", turnId: "t1", outcome: "completed", usage: null } as never)],
+	];
+	try {
+		for (const [name, step] of steps) {
+			try {
+				await step();
+			} catch {
+				// A refusal is fine here; only a leftover .planning is the defect.
+			}
+			assert.ok(!existsSync(planning), `${name} left .planning behind in a folder with no project`);
+		}
+		const bash = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "cat .planning/state.json" } } as never);
+		assert.equal(blocked(bash), null, "a bash command naming .planning stays allowed there");
+		const loop = await host.hook({ point: "before_tool", tool: "bash", turnId: "t1", args: { command: "for s in a b; do echo $s; done" } } as never);
+		assert.equal(blocked(loop), null, "a bash command naming $s stays allowed there");
+		// new-paper may create .planning, but a refused manifest leaves none behind.
+		const paper = await createExtensionTestHost(ROOT, { workspace: folder, plugin: { id: "panwrite", prompts: ["panwrite:new-paper"] } });
+		try {
+			await paper.hook({ point: "prompt_submit", text: "/panwrite:new-paper durable workflows" });
+			let refusal = "";
+			try {
+				const result = await paper.tool("record", { uri: "project://manifest", record: { schema: "panwrite.project.manifest/v1", title: 7 } });
+				assert.equal(result.isError, true, result.text);
+				refusal = result.text;
+			} catch (error) {
+				refusal = String(error);
+			}
+			assert.doesNotMatch(refusal, /No PanWrite project here/, "new-paper got past the lock");
+			assert.ok(!existsSync(planning), "a refused new-paper manifest left .planning behind");
+		} finally {
+			await paper.dispose();
+		}
+	} finally {
+		await host.dispose();
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
 test("where PanCode resolves a call's landing and dispatch plan, the desk judges what PanCode resolved", () =>
 	withDesk(async (host, workspace) => {
 		const real = realpathSync(workspace);
@@ -2077,6 +2497,39 @@ test("an answer from a run's answers file is sealed and resolved as scripted, ne
 		assert.equal((ready.data as Json).ready, true, ready.text);
 		assert.match(ready.text, /approved by a scripted answer from answers\.txt \(answers\[0\] match "\."\) on approve-initial/);
 		assert.doesNotMatch(ready.text, /by the author/);
+	}));
+
+// PanCode answers a question by an answers-file `id:` entry only when the
+// question names that id as its `checkpoint`; this stands in for that match.
+function byId(step: { questions?: Array<{ id: string; checkpoint?: string }> } | undefined, id: string): string | undefined {
+	return step?.questions?.find((question) => question.checkpoint === id)?.id;
+}
+
+test("an answers entry by id decides the gate whose checkpoint it names, sealed as scripted", () =>
+	withDesk(async (host, workspace) => {
+		const asked = await host.tool("gate", { checkpoint: GATE });
+		const step = asked.interview?.step as never;
+		const question = byId(step, GATE);
+		assert.equal(question, "choice", "the gate question carries its checkpoint id");
+		const rule = `answers[0] id "${GATE}"`;
+		const done = await host.interview({ id: "gate-one", step: asked.interview?.step.key as string, nav: "next", answers: { [question as string]: "workflow-first" }, scripted: { file: path.join(workspace, "answers.yaml"), rules: { choice: rule } } } as never);
+		assert.match("done" in done ? done.text : "", /Recorded a scripted answer, not the author's: checkpoint-framing: Workflow first/);
+		assert.equal((read(workspace, `.planning/checkpoints/${GATE}.json`).resolution as Json).resolved_by, "scripted");
+		assert.deepEqual(interactions(workspace)[0]?.script, { file: "answers.yaml", rule });
+
+		// An id past PanCode's 64-character limit is left off, not cut into another gate's id; the question still asks.
+		const long = `gate-${"x".repeat(64)}`;
+		put(workspace, `.planning/checkpoints/${long}.json`, { ...read(workspace, `.planning/checkpoints/${PLAN_GATE}.json`), id: long });
+		const longAsked = await host.tool("gate", { checkpoint: long });
+		const longStep = longAsked.interview?.step as { questions?: Array<{ id: string; checkpoint?: string }> } | undefined;
+		assert.equal(longStep?.questions?.[0]?.id, "choice", longAsked.text);
+		assert.equal(longStep?.questions?.[0]?.checkpoint, undefined);
+
+		// The desk's own controls question has one fixed id no gate can share.
+		const controls = read(workspace, ".planning/config.json");
+		const confirm = await host.tool("record", { uri: "project://config", record: { ...controls, gates: { ...(controls.gates as Json), confirm_plan: false } }, expect_sha256: sha(workspace, ".planning/config.json") });
+		assert.equal(confirm.interview?.id, "confirm-write", confirm.text);
+		assert.equal(byId(confirm.interview?.step as never, "panwrite.confirm-write"), "choice");
 	}));
 
 test("a live answer is sealed as the author's, and a scripted one cannot be passed off as the author's", () =>

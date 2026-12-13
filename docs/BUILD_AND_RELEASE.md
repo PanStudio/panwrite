@@ -9,6 +9,7 @@ Edit these sources:
 - `protocol/actions/`, `protocol/workflows/`, `protocol/roles/`, and `protocol/skills/`
 - `protocol/project/` schemas, templates, and URI rules
 - `protocol/catalog.json`, `protocol/effects.json`, and `protocol/tools.json`
+- `protocol/mcp.json`, the PanCite server declaration emitted as the Agent Plugin's root `mcp.json` (JSON has no banner; the compiler inventory still owns the generated copy)
 - `hosts/pancode/` for the desk extension
 - `bin/lib/adapter-compiler.js` for packaging rules, and the bundled tools in `bin/lib/`
 

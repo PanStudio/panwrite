@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "pancite": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "pancite==0.4.0", "pancite", "--no-env-file"],
+      "timeoutMs": 120000,
+      "toolActionClasses": {
+        "batch-citations": "read",
+        "citation-impact": "read",
+        "enhance-citation": "read",
+        "find-open-access": "read",
+        "find-scholar-id": "read",
+        "get-citation": "read",
+        "list-providers": "read",
+        "paper-metrics": "read",
+        "related-papers": "read",
+        "resolve-paper": "read",
+        "search-papers": "read",
+        "verify-citation": "read"
+      }
+    }
+  }
+}

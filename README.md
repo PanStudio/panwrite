@@ -35,6 +35,11 @@ research actions run no search. Research actions reach it on PanCode only: the
 skills-only installs on Claude Code, Codex and Copilot CLI bind no `tool.execute`,
 so they run no bundled tool.
 
+The plugin's root `mcp.json` declares PanCite as the MCP server `pancite`,
+launched as `uvx --from pancite==0.4.0 pancite --no-env-file`. PanCode never
+starts it until the operator trusts it, but a host that auto-starts a plugin's
+MCP servers will launch that `uvx` command when it installs the plugin.
+
 ## Install on your agent
 
 **On PanCode, with PanCode's hub.** PanWrite ships to PanCode as two packages:
