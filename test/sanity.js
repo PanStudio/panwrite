@@ -36,6 +36,7 @@ const pkg = require(path.join(root, 'package.json'));
 check(pkg.name === '@panstudio/panwrite', 'package name is @panstudio/panwrite');
 check(pkg.private === true && !pkg.bin && !pkg.files, 'the package is private development tooling with nothing to publish');
 check(pkg.license === 'Apache-2.0', 'license is Apache-2.0');
+check(fs.readFileSync(path.join(root, 'CITATION.cff'), 'utf8').includes(`\nversion: "${pkg.version}"\n`), 'CITATION.cff version matches package.json');
 
 // Commands exist
 const commands = fs.readdirSync(path.join(root, 'pancode/plugin/dev.pancode/prompts/panwrite'));

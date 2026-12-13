@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use PanWrite in your work, please cite it using the metadata below."
+type: software
+title: "PanWrite"
+abstract: >-
+  PanWrite provides academic writing workflows for AI coding agents, covering papers, proposals, posters and presentations, with citation-aware drafting and hallucination checks.
+authors:
+  - family-names: Kougkas
+    given-names: Anthony
+    orcid: "https://orcid.org/0000-0003-3943-663X"
+    affiliation: PanStudio
+  - name: PanStudio
+    website: "https://github.com/PanStudio"
+contact:
+  - family-names: Kougkas
+    given-names: Anthony
+    orcid: "https://orcid.org/0000-0003-3943-663X"
+    affiliation: PanStudio
+repository-code: "https://github.com/PanStudio/panwrite"
+url: "https://www.npmjs.com/package/@panstudio/panwrite"
+license: Apache-2.0
+version: "1.2.0"
+date-released: "2026-12-01"
+keywords:
+  - "academic writing"
+  - "AI agents"
+  - "citations"
+  - "research software"
