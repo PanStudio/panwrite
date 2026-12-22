@@ -9,15 +9,15 @@ package that PanWrite never installs, registers or updates.
 
 ## Install the companion
 
-Install Python 3.11+ and PanCite 0.4.0 into an environment you control:
+Install Python 3.11+ and PanCite 0.5.0 into an environment you control:
 
 ```bash
 python3 -m venv ~/.local/share/pancite
-~/.local/share/pancite/bin/pip install pancite==0.4.0
+~/.local/share/pancite/bin/pip install pancite==0.5.0
 ~/.local/share/pancite/bin/pancite-panwrite --check
 ```
 
-`uv tool install pancite==0.4.0` is an equivalent route. The check launches a
+`uv tool install pancite==0.5.0` is an equivalent route. The check launches a
 real MCP stdio server and lists provider configuration without querying an API.
 PanWrite runs `pancite-panwrite` from `PATH`, or the absolute executable named in the
 environment that launches the host:
@@ -59,7 +59,7 @@ On PanCode, the PanWrite Agent Plugin declares PanCite as the MCP server `pancit
 
 ```json
 {"mcpServers": {"pancite": {"type": "stdio", "command": "uvx",
-  "args": ["--from", "pancite==0.4.0", "pancite", "--no-env-file"],
+  "args": ["--from", "pancite==0.5.0", "pancite", "--no-env-file"],
   "timeoutMs": 120000, "toolActionClasses": {"search-papers": "read", "...": "read"}}}}
 ```
 
@@ -109,7 +109,7 @@ The backend defaults to `crossref,datacite,europe_pmc`, with no mandatory keys.
 Use `--providers=crossref,arxiv` for a focused preprint search, or explicitly select
 `semantic_scholar`, `openalex`, `serpapi`, `scopus` or `wos`. Optional or required
 credentials use the names documented in the
-[PanCite 0.4.0 provider guide](https://github.com/PanStudio/pancite/blob/v0.4.0/docs/providers.md).
+[PanCite 0.5.0 provider guide](https://github.com/PanStudio/pancite/blob/v0.5.0/docs/providers.md).
 Declare the chosen providers and query scope in the workflow's network approval for any route outside the `yolo` public-index allowance or a host-authorized read-class MCP connection. Every route records that scope in the research artifact.
 Commercial/institutional APIs may incur cost or require an entitlement.
 
@@ -156,7 +156,7 @@ so its metadata cache is not shared across PanWrite searches.
 
 ## Verification and removal
 
-From a PanWrite checkout, with the PanCite 0.4.0 source checkout or source
+From a PanWrite checkout, with the PanCite 0.5.0 source checkout or source
 distribution alongside it:
 
 ```bash

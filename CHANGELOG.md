@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The PanCite MCP server declaration, its install instructions and provider guide link name PanCite 0.5.0 instead of 0.4.0.
+
 ## [1.4.0] - 2026-12-13
 
 Includes the changes listed under 1.3.0, which was prepared but never tagged.

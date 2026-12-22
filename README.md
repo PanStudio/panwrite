@@ -30,13 +30,13 @@ package name.
 queries Crossref, DataCite and Europe PMC by default, plus explicitly selected academic
 APIs, through the [PanCite](docs/PANCITE.md) MCP server. Results keep their source
 evidence and stay candidates. PanCite is a separate Python package
-(`pip install pancite==0.4.0`) that PanWrite never installs for you; without it the
+(`pip install pancite==0.5.0`) that PanWrite never installs for you; without it the
 research actions run no search. Research actions reach it on PanCode only: the
 skills-only installs on Claude Code, Codex and Copilot CLI bind no `tool.execute`,
 so they run no bundled tool.
 
 The plugin's root `mcp.json` declares PanCite as the MCP server `pancite`,
-launched as `uvx --from pancite==0.4.0 pancite --no-env-file`. PanCode never
+launched as `uvx --from pancite==0.5.0 pancite --no-env-file`. PanCode never
 starts it until the operator trusts it, but a host that auto-starts a plugin's
 MCP servers will launch that `uvx` command when it installs the plugin.
 
