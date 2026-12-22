@@ -897,7 +897,7 @@ record('the plugin and extension manifests resolve locally', () => {
   assert.deepStrictEqual(Object.keys(mcp), ['mcpServers']);
   assert.deepStrictEqual(Object.keys(mcp.mcpServers), ['pancite'], 'the plugin declares exactly the pancite server');
   const pancite = mcp.mcpServers.pancite;
-  assert.deepStrictEqual(pancite.args, ['--from', 'pancite==0.4.0', 'pancite', '--no-env-file'], 'PanCite is pinned and ignores .env files');
+  assert.deepStrictEqual(pancite.args, ['--from', 'pancite==0.5.0', 'pancite', '--no-env-file'], 'PanCite is pinned and ignores .env files');
   for (const field of ['network', 'allow', 'env', 'envVars']) {
     assert.ok(!(field in pancite), `the declaration grants no ${field}; only the operator does`);
   }
