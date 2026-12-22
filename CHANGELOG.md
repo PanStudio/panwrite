@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-22
+
 ### Changed
 
 - The PanCite MCP server declaration, its install instructions and provider guide link name PanCite 0.5.0 instead of 0.4.0.
@@ -1405,7 +1407,8 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/PanStudio/panwrite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
 [1.3.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
 [1.2.0]: https://github.com/PanStudio/panwrite/compare/v1.1.0...v1.2.0

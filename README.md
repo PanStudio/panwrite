@@ -52,8 +52,7 @@ pancode hub install plugin:panwrite
 pancode hub install extension:panwrite
 ```
 
-Until the PanCode hub lists `panwrite`, install the same two packages from a
-checkout of this repository:
+To run a development checkout instead, install the same two packages from it:
 
 ```bash
 git clone https://github.com/PanStudio/panwrite && cd panwrite
