@@ -19,8 +19,8 @@ contact:
 repository-code: "https://github.com/panmorphic/panwrite"
 url: "https://www.npmjs.com/package/@panstudio/panwrite"
 license: Apache-2.0
-version: "1.4.1"
-date-released: "2026-12-22"
+version: "1.4.2"
+date-released: "2026-12-23"
 keywords:
   - "academic writing"
   - "AI agents"
