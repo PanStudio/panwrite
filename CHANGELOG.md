@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The repository and marketplace moved from `PanStudio/panwrite` to `panmorphic/panwrite`; see [Moving from PanStudio](README.md#moving-from-panstudio) in the README to switch an existing install.
+- The npm package name is now `@panmorphic/panwrite` (private development tooling; nothing is published to npm).
 
 ## [1.4.1] - 2026-12-22
 

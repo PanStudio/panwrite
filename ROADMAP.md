@@ -9,8 +9,8 @@ Development direction for PanWrite. Community input welcome via [GitHub Discussi
 **Focus:** Multi-Runtime Parity + GSD-Inspired Architecture
 
 ### Multi-Runtime Support
-- [x] **Gemini CLI** — 36 TOML commands + 11 agents (`npx @panstudio/panwrite --global --gemini`)
-- [x] **OpenCode** — 36 Markdown commands + 11 agents (`npx @panstudio/panwrite --global --opencode`)
+- [x] **Gemini CLI** — 36 TOML commands + 11 agents
+- [x] **OpenCode** — 36 Markdown commands + 11 agents
 - [x] MANIFEST-based installer with per-runtime file tracking
 - [x] MANIFEST-based uninstaller for clean removal
 - [x] Vendor-specific linting (VENDOR_RULES)

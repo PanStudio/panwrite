@@ -33,7 +33,7 @@ check(!fs.existsSync(path.join(root, 'bin/install.js')), 'the npm installer is g
 
 // Package.json fields
 const pkg = require(path.join(root, 'package.json'));
-check(pkg.name === '@panstudio/panwrite', 'package name is @panstudio/panwrite');
+check(pkg.name === '@panmorphic/panwrite', 'package name is @panmorphic/panwrite');
 check(pkg.private === true && !pkg.bin && !pkg.files, 'the package is private development tooling with nothing to publish');
 check(pkg.license === 'Apache-2.0', 'license is Apache-2.0');
 check(fs.readFileSync(path.join(root, 'CITATION.cff'), 'utf8').includes(`\nversion: "${pkg.version}"\n`), 'CITATION.cff version matches package.json');
