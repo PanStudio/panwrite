@@ -228,7 +228,7 @@ These will NOT be built, even if they seem useful:
 
 ## Research Sources
 
-Analysis of earlier projects by the author informed the agentic architecture. They are prior work, not PanStudio products.
+Analysis of earlier projects by the author informed the agentic architecture. They are prior work, not Panmorphic products.
 
 | Prior work by the author | Key Learnings | Adopted |
 |--------------------------|---------------|---------|

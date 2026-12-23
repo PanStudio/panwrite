@@ -267,7 +267,7 @@ npm package is now private development tooling; nothing is published to npm.
 
 ## [1.0.0] - 2026-11-26
 
-WTF-P is now PanWrite, published by PanStudio. The package, commands,
+WTF-P is now PanWrite. The package, commands,
 plugins, desk extension, markers and environment variables all carry the new
 name. Nothing reads the old names and no aliases are installed: remove an
 existing WTF-P install with the old package's uninstaller, then install
@@ -291,8 +291,7 @@ PanWrite with `npx @panstudio/panwrite install <host>`.
   which `PANWRITE_PANCITE_COMMAND` may name. The exchange schema is
   `pancite.panwrite/v1` with each result's provenance under `pancite`, and the
   MCP server id is `pancite`. The setup guide is `docs/PANCITE.md`
-- The licence changes from MIT to Apache-2.0, copyright PanStudio, with a
-  `NOTICE` file
+- The licence changes from MIT to Apache-2.0, with a `NOTICE` file
 
 ### Removed
 

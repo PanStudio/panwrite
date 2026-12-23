@@ -218,4 +218,4 @@ To cite PanWrite in your work, use GitHub's **Cite this repository** button on [
 
 </div>
 
-Part of PanStudio. Questions: contact@pancode.dev
+Part of Panmorphic. Questions: contact@pancode.dev
