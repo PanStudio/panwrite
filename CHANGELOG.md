@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-23
+
+For people who evaluate PanWrite across models. The skills, commands and desk are unchanged.
+
+### Changed
+
+- The evaluation in `evaluation/campaign/` runs with its own script, `run.js`, over `pancode run --answers`. PanCode 0.9.14 removed the `pancode campaign` command it used.
+
 ## [1.4.2] - 2026-12-23
 
 The first release under Panmorphic, the new name of PanStudio. The skills, commands and desk are unchanged.
@@ -1414,7 +1422,8 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/panmorphic/panwrite/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/panmorphic/panwrite/compare/v1.4.3...HEAD
+[1.4.3]: https://github.com/panmorphic/panwrite/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/panmorphic/panwrite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/panmorphic/panwrite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/panmorphic/panwrite/compare/v1.2.0...v1.4.0

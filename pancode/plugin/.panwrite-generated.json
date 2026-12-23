@@ -2,7 +2,7 @@
   "schema": "panwrite.generated-adapter/v1",
   "generatorVersion": 5,
   "target": "pancode-plugin",
-  "sourceHash": "63c8bb94e8e999377c4423df2de8109286c9d5630351a7523f93ce7803e2a281",
+  "sourceHash": "8411f397c0a7d1ebe11a6ea783f9ebbe817373e4def92e4cc9540690a7d47629",
   "files": [
     {
       "path": "actions/add-todo.json",
@@ -274,7 +274,7 @@
     },
     {
       "path": "dev.pancode/prompts/panwrite/help.md",
-      "sha256": "3a205930e3d63927fe809485379b6f472f1c63b1b1fe13ed547e1cc04b31be82"
+      "sha256": "f57672c6c65678b5cfccaf804e2304ac82ef20e9637e2b19d75bf8a0f881fd7c"
     },
     {
       "path": "dev.pancode/prompts/panwrite/insert-section.md",
@@ -374,7 +374,7 @@
     },
     {
       "path": "plugin.json",
-      "sha256": "014babf814e4f3dbe5ae8942fd6a885faf0c047f5dd087b436a31a6e0abedc78"
+      "sha256": "c00184a821c239b2b7407e763d2d4c66c68291303235719a9241893cb77ef566"
     },
     {
       "path": "project/README.md",
@@ -474,7 +474,7 @@
     },
     {
       "path": "repository/CONTRIBUTING.md",
-      "sha256": "375fdb63a3458900a620d6768e3b9d4e82e66917a0e4bdeb349c67cf090bee24"
+      "sha256": "5c56e505fdd83b1e63961f045fcf94bfb899001385704588a4ccc159997159c3"
     },
     {
       "path": "roles/argument-verifier.md",

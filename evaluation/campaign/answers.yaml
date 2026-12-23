@@ -1,4 +1,4 @@
-# Scripted author for `pancode campaign run --answers`. PanCode uses the first
+# Scripted author for run.js, which passes it to `pancode run --answers`. PanCode uses the first
 # entry whose rule matches, so the specific entries come before the catch-all.
 answers:
   # The desk's "Apply this change?" question (lowering the author's controls)

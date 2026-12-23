@@ -59,7 +59,7 @@ pancode/                    generated PanCode packages; do not hand-edit
                             repository-root marketplaces through which Claude Code,
                             Codex and Copilot CLI install pancode/plugin for its skills
 
-evaluation/campaign/        the fixture for pancode campaign run
+evaluation/campaign/        run.js, its fixture project and scripted author, for comparing models
 
 test/                       contract and regression tests
 ```

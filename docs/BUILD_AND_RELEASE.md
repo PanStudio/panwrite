@@ -88,7 +88,7 @@ Record the commands, versions and results in `docs/HOST_CAPABILITIES.md`, and ma
 - [ ] PanCode's `hub validate` accepts `pancode/plugin` with no errors, and the desk's package tests pass
 - [ ] native discovery passes on PanCode, and the three skills-only hosts load exactly seven skills
 - [ ] certifying PanCode lifecycle evidence runs at `default` autonomy and fails on every undeclared tool call; exploratory `yolo` runs are labeled non-certifying
-- [ ] `pancode campaign run` over `evaluation/campaign/` stops at the first author gate for every roster entry; an author-led run is reported separately from it
+- [ ] `node evaluation/campaign/run.js` stops at the first author gate for every roster entry; an author-led run is reported separately from it
 - [ ] `git diff --check` passes
 - [ ] `CHANGELOG.md` and the README match observed behavior
 - [ ] normal-profile pre/post hashes match and all disposable credential copies are absent
