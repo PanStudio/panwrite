@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-23
+
+The first release under Panmorphic, the new name of PanStudio. The skills, commands and desk are unchanged.
+
 ### Changed
 
 - The repository and marketplace moved from `PanStudio/panwrite` to `panmorphic/panwrite`; see [Moving from PanStudio](README.md#moving-from-panstudio) in the README to switch an existing install.
@@ -1410,7 +1414,8 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/panmorphic/panwrite/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/panmorphic/panwrite/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/panmorphic/panwrite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/panmorphic/panwrite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/panmorphic/panwrite/compare/v1.2.0...v1.4.0
 [1.3.0]: https://github.com/panmorphic/panwrite/compare/v1.2.0...v1.4.0
