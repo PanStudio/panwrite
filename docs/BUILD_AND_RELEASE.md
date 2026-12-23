@@ -64,11 +64,11 @@ The version string is embedded in both package manifests, so the bump changes bo
 
 ## Tagging and the hub row
 
-After the release commit reaches `main`, the maintainer creates and pushes an annotated tag `v<version>`. PanCode installs PanWrite from a row in its own hub, `hub/community/panstudio/panwrite.yaml`, which names this repository, a full commit, the subdirectories `pancode/plugin` and `pancode/extension`, the licence (`Apache-2.0`) and the SHA-256 of each tree. Update that row in PanCode for the released commit; `pnpm hub:pin` there fetches the named commit and refuses a tree whose digest differs from the row. Until a row names the release, PanCode users install from a checkout.
+After the release commit reaches `main`, the maintainer creates and pushes an annotated tag `v<version>`. PanCode installs PanWrite from a row in its own hub, `hub/community/panmorphic/panwrite.yaml`, which names this repository, a full commit, the subdirectories `pancode/plugin` and `pancode/extension`, the licence (`Apache-2.0`) and the SHA-256 of each tree. Update that row in PanCode for the released commit; `pnpm hub:pin` there fetches the named commit and refuses a tree whose digest differs from the row. Until a row names the release, PanCode users install from a checkout.
 
 ## Native validation
 
-Qualify against a released PanCode, installed into a clean prefix with `npm install @panstudio/pancode@<version>`, not an operator's working checkout, and record its version. With `PANCODE` naming `<prefix>/node_modules/@panstudio/pancode/bin/pancode.cjs` and every PanCode root under a disposable directory:
+Qualify against a released PanCode, installed into a clean prefix with `npm install @panmorphic/pancode@<version>`, not an operator's working checkout, and record its version. With `PANCODE` naming `<prefix>/node_modules/@panmorphic/pancode/bin/pancode.cjs` and every PanCode root under a disposable directory:
 
 ```bash
 TMPDIR=<disposable-tmp> node "$PANCODE" hub validate ./pancode/plugin --json

@@ -1,5 +1,5 @@
 {
-  "name": "@panstudio/panwrite",
+  "name": "@panmorphic/panwrite",
   "version": "1.4.1",
   "private": true,
   "description": "Evidence-grounded academic writing workflows (papers, proposals, posters, presentations) for PanCode, as an Agent Plugin and a desk extension.",
