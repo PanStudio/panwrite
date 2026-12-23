@@ -109,7 +109,7 @@ The backend defaults to `crossref,datacite,europe_pmc`, with no mandatory keys.
 Use `--providers=crossref,arxiv` for a focused preprint search, or explicitly select
 `semantic_scholar`, `openalex`, `serpapi`, `scopus` or `wos`. Optional or required
 credentials use the names documented in the
-[PanCite 0.5.0 provider guide](https://github.com/PanStudio/pancite/blob/v0.5.0/docs/providers.md).
+[PanCite 0.5.0 provider guide](https://github.com/panmorphic/pancite/blob/v0.5.0/docs/providers.md).
 Declare the chosen providers and query scope in the workflow's network approval for any route outside the `yolo` public-index allowance or a host-authorized read-class MCP connection. Every route records that scope in the research artifact.
 Commercial/institutional APIs may incur cost or require an entitlement.
 

@@ -58,9 +58,9 @@ The repository marketplaces (`.claude-plugin/marketplace.json`, `.agents/plugins
 Exact install commands:
 
 ```bash
-claude plugin marketplace add PanStudio/panwrite && claude plugin install panwrite@panwrite
-codex plugin marketplace add PanStudio/panwrite && codex plugin add panwrite@panwrite
-copilot plugin marketplace add PanStudio/panwrite && copilot plugin install panwrite@panwrite
+claude plugin marketplace add panmorphic/panwrite && claude plugin install panwrite@panwrite
+codex plugin marketplace add panmorphic/panwrite && codex plugin add panwrite@panwrite
+copilot plugin marketplace add panmorphic/panwrite && copilot plugin install panwrite@panwrite
 ```
 
 These three hosts get the seven skills only: no `/panwrite:` slash commands, no role agents, no playbooks, and no writing desk. A skill stops when it reaches a capability that the host lacks.

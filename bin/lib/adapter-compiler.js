@@ -911,8 +911,8 @@ function standardPluginManifest(version, name = 'panwrite', pancodeExtension) {
     name, version,
     description: 'Portable, evidence-grounded academic research and writing workflows.',
     author: { name: 'Anthony Kougkas' },
-    homepage: 'https://github.com/PanStudio/panwrite',
-    repository: 'https://github.com/PanStudio/panwrite',
+    homepage: 'https://github.com/panmorphic/panwrite',
+    repository: 'https://github.com/panmorphic/panwrite',
     license: 'Apache-2.0',
     ...(pancodeExtension ? { extensions: { 'dev.pancode': pancodeExtension } } : {})
   });
