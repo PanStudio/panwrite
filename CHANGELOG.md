@@ -276,7 +276,7 @@ PanWrite with `npx @panstudio/panwrite install <host>`.
 ### Changed
 
 - **Breaking:** the product is renamed from WTF-P to PanWrite and the
-  repository moved to https://github.com/PanStudio/panwrite
+  repository moved to https://github.com/panmorphic/panwrite
 - **Breaking:** the npm package is `@panstudio/panwrite`. The `wtf-p`
   package receives no further releases
 - **Breaking:** the slash commands are `/panwrite-*` (`/panwrite:*` in plugin
@@ -1052,7 +1052,7 @@ after `0.6.0-rc.2`. npm `latest` now resolves to this line.
 - Repository-root marketplaces (`.claude-plugin/marketplace.json`,
   `.agents/plugins/marketplace.json`, `.github/plugin/marketplace.json`), so
   Claude Code, Codex, and Copilot CLI install the committed envelope straight
-  from Git with `<cli> plugin marketplace add PanStudio/panwrite` and
+  from Git with `<cli> plugin marketplace add panmorphic/panwrite` and
   `wtfp@wtf-p`, with no npm and no installer. The Codex route does not copy
   the role agents to `$CODEX_HOME/agents/`; the installer still does
 
@@ -1407,31 +1407,31 @@ Initial public release.
 - Git-based version control for drafts
 - `npx wtf-p` interactive installer with `--global`, `--local`, `--config-dir` options
 
-[Unreleased]: https://github.com/PanStudio/panwrite/compare/v1.4.1...HEAD
-[1.4.1]: https://github.com/PanStudio/panwrite/compare/v1.4.0...v1.4.1
-[1.4.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
-[1.3.0]: https://github.com/PanStudio/panwrite/compare/v1.2.0...v1.4.0
-[1.2.0]: https://github.com/PanStudio/panwrite/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/PanStudio/panwrite/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/PanStudio/panwrite/compare/v0.9.1...v1.0.0
-[0.9.1]: https://github.com/PanStudio/panwrite/compare/v0.9.0...v0.9.1
-[0.9.0]: https://github.com/PanStudio/panwrite/compare/v0.8.5...v0.9.0
-[0.8.5]: https://github.com/PanStudio/panwrite/compare/v0.8.4...v0.8.5
-[0.8.4]: https://github.com/PanStudio/panwrite/compare/v0.8.3...v0.8.4
-[0.8.3]: https://github.com/PanStudio/panwrite/compare/v0.8.2...v0.8.3
-[0.8.2]: https://github.com/PanStudio/panwrite/compare/v0.8.1...v0.8.2
-[0.8.1]: https://github.com/PanStudio/panwrite/compare/v0.8.0...v0.8.1
-[0.8.0]: https://github.com/PanStudio/panwrite/compare/v0.7.4...v0.8.0
-[0.7.4]: https://github.com/PanStudio/panwrite/compare/v0.7.3...v0.7.4
-[0.7.3]: https://github.com/PanStudio/panwrite/compare/v0.7.2...v0.7.3
-[0.7.2]: https://github.com/PanStudio/panwrite/compare/v0.7.1...v0.7.2
-[0.7.1]: https://github.com/PanStudio/panwrite/compare/v0.7.0...v0.7.1
-[0.7.0]: https://github.com/PanStudio/panwrite/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/PanStudio/panwrite/compare/v0.6.0-rc.2...v0.6.0
-[0.6.0-rc.2]: https://github.com/PanStudio/panwrite/compare/v0.6.0-rc.1...v0.6.0-rc.2
-[0.6.0-rc.1]: https://github.com/PanStudio/panwrite/compare/v0.5.0...v0.6.0-rc.1
-[0.5.0]: https://github.com/PanStudio/panwrite/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/PanStudio/panwrite/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/PanStudio/panwrite/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/PanStudio/panwrite/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/PanStudio/panwrite/releases/tag/v0.1.0
+[Unreleased]: https://github.com/panmorphic/panwrite/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/panmorphic/panwrite/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/panmorphic/panwrite/compare/v1.2.0...v1.4.0
+[1.3.0]: https://github.com/panmorphic/panwrite/compare/v1.2.0...v1.4.0
+[1.2.0]: https://github.com/panmorphic/panwrite/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/panmorphic/panwrite/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/panmorphic/panwrite/compare/v0.9.1...v1.0.0
+[0.9.1]: https://github.com/panmorphic/panwrite/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/panmorphic/panwrite/compare/v0.8.5...v0.9.0
+[0.8.5]: https://github.com/panmorphic/panwrite/compare/v0.8.4...v0.8.5
+[0.8.4]: https://github.com/panmorphic/panwrite/compare/v0.8.3...v0.8.4
+[0.8.3]: https://github.com/panmorphic/panwrite/compare/v0.8.2...v0.8.3
+[0.8.2]: https://github.com/panmorphic/panwrite/compare/v0.8.1...v0.8.2
+[0.8.1]: https://github.com/panmorphic/panwrite/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/panmorphic/panwrite/compare/v0.7.4...v0.8.0
+[0.7.4]: https://github.com/panmorphic/panwrite/compare/v0.7.3...v0.7.4
+[0.7.3]: https://github.com/panmorphic/panwrite/compare/v0.7.2...v0.7.3
+[0.7.2]: https://github.com/panmorphic/panwrite/compare/v0.7.1...v0.7.2
+[0.7.1]: https://github.com/panmorphic/panwrite/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/panmorphic/panwrite/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/panmorphic/panwrite/compare/v0.6.0-rc.2...v0.6.0
+[0.6.0-rc.2]: https://github.com/panmorphic/panwrite/compare/v0.6.0-rc.1...v0.6.0-rc.2
+[0.6.0-rc.1]: https://github.com/panmorphic/panwrite/compare/v0.5.0...v0.6.0-rc.1
+[0.5.0]: https://github.com/panmorphic/panwrite/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/panmorphic/panwrite/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/panmorphic/panwrite/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/panmorphic/panwrite/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/panmorphic/panwrite/releases/tag/v0.1.0

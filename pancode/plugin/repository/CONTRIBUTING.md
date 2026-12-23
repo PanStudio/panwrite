@@ -152,8 +152,8 @@ Common types are `feat`, `fix`, `docs`, `refactor`, `test`, and `chore`. Useful 
 
 ## Questions and responsible reports
 
-- Use [Discussions](https://github.com/PanStudio/panwrite/discussions) for design questions.
-- Search existing [Issues](https://github.com/PanStudio/panwrite/issues) before filing a report.
+- Use [Discussions](https://github.com/panmorphic/panwrite/discussions) for design questions.
+- Search existing [Issues](https://github.com/panmorphic/panwrite/issues) before filing a report.
 - Do not include credentials, unpublished manuscripts, private bibliographies, or isolated live-test traces in an issue.
 
 Thank you for helping make rigorous academic workflows portable across agent platforms.

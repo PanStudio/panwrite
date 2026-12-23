@@ -50,7 +50,7 @@ pancode hub install extension:panwrite
 Until the PanCode hub lists `panwrite`, install both packages from a checkout:
 
 ```bash
-git clone https://github.com/PanStudio/panwrite && cd panwrite
+git clone https://github.com/panmorphic/panwrite && cd panwrite
 pancode hub install ./pancode/plugin --user
 pancode extensions install ./pancode/extension --user
 ```

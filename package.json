@@ -31,13 +31,13 @@
   ],
   "author": "Anthony Kougkas",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/PanStudio/panwrite",
+  "homepage": "https://github.com/panmorphic/panwrite",
   "bugs": {
-    "url": "https://github.com/PanStudio/panwrite/issues"
+    "url": "https://github.com/panmorphic/panwrite/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PanStudio/panwrite.git"
+    "url": "git+https://github.com/panmorphic/panwrite.git"
   },
   "engines": {
     "node": ">=20.0.0"

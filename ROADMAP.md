@@ -1,6 +1,6 @@
 # PanWrite Roadmap
 
-Development direction for PanWrite. Community input welcome via [GitHub Discussions](https://github.com/PanStudio/panwrite/discussions).
+Development direction for PanWrite. Community input welcome via [GitHub Discussions](https://github.com/panmorphic/panwrite/discussions).
 
 ---
 

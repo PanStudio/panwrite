@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/PanStudio/panwrite/main/assets/panwrite-banner.jpg" alt="PanWrite Banner" width="600">
+<img src="https://raw.githubusercontent.com/panmorphic/panwrite/main/assets/panwrite-banner.jpg" alt="PanWrite Banner" width="600">
 
 # PanWrite
 
@@ -17,7 +17,7 @@ author, map the evidence, record decisions, build an outline, plan and draft
 one section at a time, review it, and resume later from durable state. You keep
 the scientific judgment. The agent keeps the bookkeeping and does bounded jobs.
 
-It runs on [PanCode](https://github.com/PanStudio/pancode) as two packages a
+It runs on [PanCode](https://github.com/panmorphic/pancode) as two packages a
 deterministic compiler builds from one protocol: an
 [Agent Plugins 1.0.0](https://agent-plugins.org) plugin with the skills,
 prompts, role agents and playbooks, and the writing desk extension that runs
@@ -55,7 +55,7 @@ pancode hub install extension:panwrite
 To run a development checkout instead, install the same two packages from it:
 
 ```bash
-git clone https://github.com/PanStudio/panwrite && cd panwrite
+git clone https://github.com/panmorphic/panwrite && cd panwrite
 pancode hub install ./pancode/plugin --user
 pancode extensions install ./pancode/extension --user
 ```
@@ -72,9 +72,9 @@ a marketplace straight from this repository and install the Agent Plugin in
 agents, playbooks and the desk are PanCode's:
 
 ```bash
-claude plugin marketplace add PanStudio/panwrite && claude plugin install panwrite@panwrite
-codex plugin marketplace add PanStudio/panwrite && codex plugin add panwrite@panwrite
-copilot plugin marketplace add PanStudio/panwrite && copilot plugin install panwrite@panwrite
+claude plugin marketplace add panmorphic/panwrite && claude plugin install panwrite@panwrite
+codex plugin marketplace add panmorphic/panwrite && codex plugin add panwrite@panwrite
+copilot plugin marketplace add panmorphic/panwrite && copilot plugin install panwrite@panwrite
 ```
 
 The commands and what each host loaded are recorded in
@@ -210,7 +210,7 @@ Another process resumes from those files rather than from chat history.
 
 ## Citing
 
-To cite PanWrite in your work, use GitHub's **Cite this repository** button on [the repository page](https://github.com/PanStudio/panwrite). It gives APA and BibTeX entries from the repository's `CITATION.cff`.
+To cite PanWrite in your work, use GitHub's **Cite this repository** button on [the repository page](https://github.com/panmorphic/panwrite). It gives APA and BibTeX entries from the repository's `CITATION.cff`.
 
 <div align="center">
 

@@ -24,7 +24,7 @@ pancode hub install extension:panwrite
 Until the PanCode hub lists `panwrite`, install both packages from a checkout:
 
 ```bash
-git clone https://github.com/PanStudio/panwrite && cd panwrite
+git clone https://github.com/panmorphic/panwrite && cd panwrite
 pancode hub install ./pancode/plugin --user
 pancode extensions install ./pancode/extension --user
 ```
@@ -34,9 +34,9 @@ pancode extensions install ./pancode/extension --user
 The repository marketplaces (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `.github/plugin/marketplace.json`) point directly at `./pancode/plugin`, the portable Agent Plugin:
 
 ```bash
-claude plugin marketplace add PanStudio/panwrite && claude plugin install panwrite@panwrite
-codex plugin marketplace add PanStudio/panwrite && codex plugin add panwrite@panwrite
-copilot plugin marketplace add PanStudio/panwrite && copilot plugin install panwrite@panwrite
+claude plugin marketplace add panmorphic/panwrite && claude plugin install panwrite@panwrite
+codex plugin marketplace add panmorphic/panwrite && codex plugin add panwrite@panwrite
+copilot plugin marketplace add panmorphic/panwrite && copilot plugin install panwrite@panwrite
 ```
 
 These three hosts get the seven skills only: no `/panwrite:` slash commands, no role agents, no playbooks, and no writing desk. A skill stops when it reaches a capability that the host lacks. See [HOST_CAPABILITIES.md](HOST_CAPABILITIES.md#skills-only-hosts) for observed installation checks.
