@@ -80,6 +80,35 @@ copilot plugin marketplace add panmorphic/panwrite && copilot plugin install pan
 The commands and what each host loaded are recorded in
 [Host capabilities](docs/HOST_CAPABILITIES.md).
 
+## Moving from PanStudio
+
+The GitHub organization PanStudio is now panmorphic; you need these steps if
+you installed PanWrite from `PanStudio/panwrite`, or with npm as
+`@panstudio/panwrite` or `wtf-p`.
+
+**Claude Code, Codex and Copilot CLI.** Remove the plugin and the old
+marketplace first. Both marketplaces are named `panwrite`, so adding the new
+one fails while the old one is registered:
+
+```bash
+claude plugin uninstall panwrite@panwrite && claude plugin marketplace remove panwrite && claude plugin marketplace add panmorphic/panwrite && claude plugin install panwrite@panwrite
+codex plugin remove panwrite@panwrite && codex plugin marketplace remove panwrite && codex plugin marketplace add panmorphic/panwrite && codex plugin add panwrite@panwrite
+copilot plugin uninstall panwrite@panwrite && copilot plugin marketplace remove panwrite && copilot plugin marketplace add panmorphic/panwrite && copilot plugin install panwrite@panwrite
+```
+
+**npm installs.** The npm installer's own `uninstall` command removes the files
+it put into an agent. Run it for each agent you installed to (`claude` below is
+an example), then install from the marketplace as shown under
+[Install on your agent](#install-on-your-agent):
+
+```bash
+npx @panstudio/panwrite@1.0.0 uninstall claude --yes
+npx wtf-p@0.9.1 uninstall claude --yes
+```
+
+If you installed either package globally, also run
+`npm uninstall -g @panstudio/panwrite wtf-p`.
+
 ## Sixty-second start
 
 ```bash

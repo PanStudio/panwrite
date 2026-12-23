@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The repository and marketplace moved from `PanStudio/panwrite` to `panmorphic/panwrite`; see [Moving from PanStudio](README.md#moving-from-panstudio) in the README to switch an existing install.
+
 ## [1.4.1] - 2026-12-22
 
 ### Changed
